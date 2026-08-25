@@ -105,6 +105,7 @@ export type KeyboardKey =
     | "Pause";
 //#endregion
 
+// Very simple keyboard detection
 const keysPressed = new Set<KeyboardKey>();
 const keysReleased = new Set<KeyboardKey>();
 const keysDown = new Set<KeyboardKey>();
@@ -121,20 +122,43 @@ onkeyup = ev => {
     keysDown.delete(ev.code as KeyboardKey);
 }
 
+// Very simple mouse detection
+export type MouseButton = 0 | 1 | 2;
+const mousePressed = new Set<MouseButton>();
+const mouseReleased = new Set<MouseButton>();
+const mouseDown = new Set<MouseButton>();
+
+const mousePosition = { x: 0, y: 0 };
 onmousedown = ev => {
     ev.preventDefault();
+    mousePressed.add(ev.button as MouseButton);
+    mouseDown.add(ev.button as MouseButton);
 }
 onmouseup = ev => {
     ev.preventDefault();
+    mouseReleased.add(ev.button as MouseButton);
+    mouseDown.delete(ev.button as MouseButton);
+}
+onmousemove = ev => {
+    ev.preventDefault();
+    mousePosition.x = ev.clientX, mousePosition.y = ev.clientY;
 }
 
 oncontextmenu = ev => ev.preventDefault();
 
+// Very simple communication
 export function updateInput() {
     keysPressed.clear();
     keysReleased.clear();
+    mousePressed.clear();
+    mouseReleased.clear();
 }
 export function isKeyDown(key: KeyboardKey) { return keysDown.has(key); }
 export function isKeyPressed(key: KeyboardKey) { return keysPressed.has(key); }
 export function isKeyReleased(key: KeyboardKey) { return keysReleased.has(key); }
 export function getKeyAxis(neg: KeyboardKey, pos: KeyboardKey) { return ((isKeyDown(pos)?1:0)-(isKeyDown(neg)?1:0)); }
+
+export function isMouseDown(button: MouseButton) { return mouseDown.has(button); }
+export function isMousePressed(button: MouseButton) { return mousePressed.has(button); }
+export function isMouseReleased(button: MouseButton) { return mouseReleased.has(button); }
+export function getMousePos(): { readonly x: number, readonly y: number, readonly xy: [number, number] } { return { x: mousePosition.x, y: mousePosition.y, xy: [mousePosition.x, mousePosition.y] } }

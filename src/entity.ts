@@ -211,7 +211,7 @@ export class Entity {
             q.splice(qI, 1);
         }
         // Add to new ones
-        const overlap = Entity.getQuadsInRect(...Entity.worldRectToQuad(this.x, this.y, this.width, this.height));
+        const overlap = Entity.getQuadsInRect(...Entity.worldRectToQuad(this.x, this.y, this.width+128, this.height+128));
         for (let i = 0; i < overlap.length; i++) {
             const qCoords = overlap[i]!;
             this.overlapsQuads.push(qCoords);
@@ -284,12 +284,13 @@ export class Entity {
 
         if (this.vx != 0) {
         
-        this.x += this.vx;
-        myBounds = this.getBounds();
+        const step = this.vx;
+        this.x += step;
         collisions = this.getCollisions();
         collisions.forEach(col => {
+            myBounds = this.getBounds();
             const bounds = col.getBounds();
-            if (this.vx > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right - 0.01);
+            if (step > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right - 0.01);
             else this.x = Math.max(this.x, this.x + bounds.right-myBounds.left + 0.01);
             this.vx = 0;
         });
@@ -297,12 +298,13 @@ export class Entity {
         }
         if (this.vy != 0) {
         
-        this.y += this.vy;
-        myBounds = this.getBounds();
+        const step = this.vy;
+        this.y += step;
         collisions = this.getCollisions();
         collisions.forEach(col => {
+            myBounds = this.getBounds();
             const bounds = col.getBounds();
-            if (this.vy > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom - 0.01);
+            if (step > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom - 0.01);
             else this.y = Math.max(this.y, this.y + bounds.bottom-myBounds.top + 0.01);
             this.vy = 0;
         });
