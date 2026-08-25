@@ -289,8 +289,8 @@ export class Entity {
         collisions = this.getCollisions();
         collisions.forEach(col => {
             const bounds = col.getBounds();
-            if (this.vx > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right);
-            else this.x = Math.max(this.x, this.x + bounds.right-myBounds.left);
+            if (this.vx > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right - 0.01);
+            else this.x = Math.max(this.x, this.x + bounds.right-myBounds.left + 0.01);
             this.vx = 0;
         });
 
@@ -302,8 +302,8 @@ export class Entity {
         collisions = this.getCollisions();
         collisions.forEach(col => {
             const bounds = col.getBounds();
-            if (this.vy > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom);
-            else this.y = Math.max(this.y, this.y + bounds.bottom-myBounds.top);
+            if (this.vy > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom - 0.01);
+            else this.y = Math.max(this.y, this.y + bounds.bottom-myBounds.top + 0.01);
             this.vy = 0;
         });
 
