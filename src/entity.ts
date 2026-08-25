@@ -1,0 +1,313 @@
+import { Assets, Rectangle, Sprite, Texture } from "pixi.js";
+import { container } from "./main";
+
+//#region Constructor types
+type EntityTransform = {
+    x: number, y: number,
+    rotation: number,
+    sx: number, sy: number
+}
+type EntityCollisionBox = {
+    width: number,
+    height: number
+}
+type EntityImageQuad = {
+    x: number, y: number,
+    width: number, height: number
+}
+type EntityImage = {
+    readonly textures: Texture[],
+    startQuad: number
+}
+//#endregion
+
+//#region Misc types
+type EntityBounds = {
+    left: number, right: number,
+    top: number, bottom: number
+}
+//#endregion
+
+export class Entity {
+    //#region Constructor
+    // I don't want a trillion constructor parameters so I js split them up in types
+    public static transform(x: number, y: number, rotation: number, sx: number, sy: number): EntityTransform {
+        return {
+            x: x, y: y,
+            rotation: rotation,
+            sx: sx, sy: sy
+        };
+    }
+    public static collisionBox(width: number, height: number): EntityCollisionBox {
+        return {
+            width: width,
+            height: height
+        };
+    }
+    public static async image(path: string, quads: EntityImageQuad[], startQuad: number): Promise<EntityImage> {
+        const texture: Texture = await Assets.load(path);
+        texture.source.scaleMode = "nearest";
+        const textures: Texture[] = [];
+        // Create a new texture for each quad
+        for (let i = 0; i < quads.length; i++) {
+            const quad = quads[i]!;
+            textures.push(new Texture({
+                source: texture.source,
+                frame: new Rectangle(quad.x, quad.y, quad.width, quad.height),
+                defaultAnchor: { x: 0.5, y: 0.5 }
+            }));
+        }
+        return {
+            textures: textures,
+            startQuad: startQuad
+        };
+    }
+
+    protected constructor(transform: EntityTransform, box: EntityCollisionBox, image: EntityImage) {
+        this.x = transform.x;
+        this.y = transform.y;
+        this.rotation = transform.rotation;
+        this.sx = transform.sx;
+        this.sy = transform.sy;
+
+        this.vx = 0;
+        this.vy = 0;
+
+        this.width = box.width;
+        this.height = box.height;
+
+        this.textures = [...image.textures];
+        this.sprite = new Sprite(this.textures[image.startQuad]);
+        this.updateSprite();
+
+        this.updateEnabled = false;
+        this.hitboxEnabled = false;
+        this.destroyed = false;
+
+        this.overlapsQuads = [];
+    }
+    //#endregion
+
+    //#region Fields
+    public x: number;
+    public y: number;
+    public rotation: number;
+    public sx: number;
+    public sy: number;
+
+    public vx: number;
+    public vy: number;
+
+    public width: number;
+    public height: number;
+
+    private readonly textures: Texture[];
+    private readonly sprite: Sprite;
+    //#endregion
+
+    //#region Graphics stuff
+    public setFrame(index: number) {
+        const tex = this.textures[index];
+        if (!tex) return;
+        this.sprite.texture = tex;
+    }
+    public show() {
+        // Don't show destroyed entities
+        if (this.destroyed) return;
+        container.addChild(this.sprite);
+    }
+    public hide() {
+        container.removeChild(this.sprite);
+    }
+    public updateSprite() {
+        this.sprite.position.set(this.x, this.y);
+        this.sprite.rotation = this.rotation;
+        this.sprite.scale.set(this.sx, this.sy);
+    }
+    //#endregion
+
+    //#region Lifecycle stuff
+    private static readonly updateEntities: Entity[] = [];
+
+    private updateEnabled: boolean;
+    public enableUpdate(enable: boolean) {
+        // Don't enable update on destroyed entities
+        if (this.destroyed) return;
+
+        if (this.updateEnabled == enable) return;
+        this.updateEnabled = enable;
+
+        if (enable) { Entity.updateEntities.push(this); return; }
+        // Js brute force and find the index I'm too lazy to do a more performant method
+        const i = Entity.updateEntities.indexOf(this);
+        // What if i == -1!? That can't happen cuz of how this func works
+        Entity.updateEntities.splice(i, 1);
+    }
+
+    private destroyed: boolean;
+    public isDestroyed(): boolean {
+        return this.destroyed;
+    }
+    public destroy() {
+        this.enableUpdate(false);
+        this.hide();
+        this.enableHitbox(false);
+        this.destroyed = true;
+    }
+
+    protected onUpdate() { }
+    public static updateAll() {
+        for (let i = 0; i < this.updateEntities.length; i++) {
+            const ent = this.updateEntities[i]!;
+            ent.onUpdate();
+            ent.updateHitbox();
+            ent.updateSprite();
+        }
+    }
+    //#endregion
+
+    //#region Collision detection and allat
+    private static collidingEntities: Record<string, Entity[]> = {};
+
+    // private static worldToQuad(x: number, y: number): [number, number] {
+    //     return [Math.floor(x/64), Math.floor(y/64)];
+    // }
+    private static getQuad(x: number, y: number): Entity[] {
+        // Convert x and y ints to one string.
+        const idx = `${x},${y}`;
+        let quad = this.collidingEntities[idx];
+        if (!quad) {
+            quad = [];
+            this.collidingEntities[idx] = quad;
+        }
+        return quad;
+    }
+    private static worldRectToQuad(x: number, y: number, width: number, height: number): [number, number, number, number] {
+        const hWidth = width/2, hHeight = height/2;
+        const qX = Math.floor((x-hWidth)/64), qY = Math.floor((y-hHeight)/64);
+        return [qX, qY, Math.ceil((x+hWidth)/64)-qX, Math.ceil((y+hHeight)/64)-qY];
+    }
+    private static getQuadsInRect(x: number, y: number, width: number, height: number): [number, number][] {
+        const result: [number, number][] = [];
+        // Really clean 2D loop syntax
+        for (let addY = 0; addY < height; addY++) for (let addX = 0; addX < width; addX++) {
+            result.push([x+addX, y+addY]);
+        }
+        return result;
+    }
+
+    private overlapsQuads: [number, number][];
+    public updateHitbox() {
+        // We don't need the destroyed check cuz we can't enable the hitbox if the entity is destroyed in the first place
+        // We don't want anything to happen when the hitbox is disabled
+        if (!this.hitboxEnabled) return;
+
+        // Remove from old quads
+        while (this.overlapsQuads.length > 0) {
+            const qCoords = this.overlapsQuads.pop()!;
+            const q = Entity.getQuad(...qCoords);
+            const qI = q.indexOf(this);
+            // We know qI != -1 so no need to check
+            q.splice(qI, 1);
+        }
+        // Add to new ones
+        const overlap = Entity.getQuadsInRect(...Entity.worldRectToQuad(this.x, this.y, this.width, this.height));
+        for (let i = 0; i < overlap.length; i++) {
+            const qCoords = overlap[i]!;
+            this.overlapsQuads.push(qCoords);
+            const q = Entity.getQuad(...qCoords);
+            q.push(this);
+        }
+    }
+
+    private hitboxEnabled: boolean;
+    public enableHitbox(enable: boolean) {
+        // Don't enable hitbox on destroyed entities
+        if (this.destroyed) return;
+
+        if (enable == this.hitboxEnabled) return;
+        this.hitboxEnabled = enable;
+
+        if (enable) { this.updateHitbox(); return; }
+        // Remove from all quads
+        for (let i = 0; i < this.overlapsQuads.length; i++) {
+            const qCoords = this.overlapsQuads.pop()!;
+            const q = Entity.getQuad(...qCoords);
+            const qI = q.indexOf(this);
+            q.splice(qI, 1);
+        }
+    }
+
+    public getBounds(): EntityBounds {
+        // Cache these cuz that's two divisions saved (really doesn't matter lol)
+        const hWidth = this.width/2, hHeight = this.height/2;
+        return {
+            left: this.x-hWidth, right: this.x+hWidth,
+            top: this.y-hHeight, bottom: this.y+hHeight
+        }
+    }
+
+    public collidesWith(ent: Entity): boolean {
+        const myBounds = this.getBounds();
+        const oBounds = ent.getBounds();
+        // Just a simple AABB check does the trick
+        return (
+            (myBounds.left < oBounds.right) && (myBounds.right > oBounds.left) &&
+            (myBounds.top < oBounds.bottom) && (myBounds.bottom > oBounds.top) );
+    }
+
+    public getCollisions(): Set<Entity> {
+        // Auto-update hitbox cuz why not
+        this.updateHitbox();
+        const collisions = new Set<Entity>();
+        // Loop over our current overlapping quads
+        for (let i = 0; i < this.overlapsQuads.length; i++) {
+            const qCoords = this.overlapsQuads[i]!;
+            // Get the quad and loop over it to find the relevant entities
+            const q = Entity.getQuad(...qCoords);
+            for (let entI = 0; entI < q.length; entI++) {
+                const ent = q[entI]!;
+                // We're not allowed to touch ourselves lol ayoo sus
+                if (ent == this) continue;
+                // If we collide then add it to the list
+                if (this.collidesWith(ent)) collisions.add(ent);
+            }
+        }
+        return collisions;
+    }
+    //#endregion
+
+    //#region Physics!
+    public physicsTick() {
+        let collisions;
+        let myBounds: EntityBounds;
+
+        if (this.vx != 0) {
+        
+        this.x += this.vx;
+        myBounds = this.getBounds();
+        collisions = this.getCollisions();
+        collisions.forEach(col => {
+            const bounds = col.getBounds();
+            if (this.vx > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right);
+            else this.x = Math.max(this.x, this.x + bounds.right-myBounds.left);
+            this.vx = 0;
+        });
+
+        }
+        if (this.vy != 0) {
+        
+        this.y += this.vy;
+        myBounds = this.getBounds();
+        collisions = this.getCollisions();
+        collisions.forEach(col => {
+            const bounds = col.getBounds();
+            if (this.vy > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom);
+            else this.y = Math.max(this.y, this.y + bounds.bottom-myBounds.top);
+            this.vy = 0;
+        });
+
+        }
+    }
+    //#endregion
+}
