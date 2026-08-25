@@ -18,7 +18,7 @@ export let container: Container;
     
     new Player(100, 100);
 
-    app.ticker.maxFPS = 10;
+    app.ticker.maxFPS = 60;
     app.ticker.add(() => {
         Entity.updateAll();
         Input.updateInput();
