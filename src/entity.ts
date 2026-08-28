@@ -279,16 +279,13 @@ export class Entity {
 
     //#region Physics!
     public physicsTick() {
-        let collisions;
-        let myBounds: EntityBounds;
-
         if (this.vx != 0) {
         
         const step = this.vx;
         this.x += step;
-        collisions = this.getCollisions();
+        const collisions = this.getCollisions();
         collisions.forEach(col => {
-            myBounds = this.getBounds();
+            const myBounds = this.getBounds();
             const bounds = col.getBounds();
             if (step > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right - 0.01);
             else this.x = Math.max(this.x, this.x + bounds.right-myBounds.left + 0.01);
@@ -300,9 +297,9 @@ export class Entity {
         
         const step = this.vy;
         this.y += step;
-        collisions = this.getCollisions();
+        const collisions = this.getCollisions();
         collisions.forEach(col => {
-            myBounds = this.getBounds();
+            const myBounds = this.getBounds();
             const bounds = col.getBounds();
             if (step > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom - 0.01);
             else this.y = Math.max(this.y, this.y + bounds.bottom-myBounds.top + 0.01);

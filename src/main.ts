@@ -7,8 +7,8 @@ import * as Input from "./input";
 export let container: Container;
 export let scale: number;
 
-export const GAME_SIZE = { width: 640, height: 360 };
-export const GLOBAL_SPRITE_SCALE = 2;
+export const GAME_SIZE: { readonly width: number, readonly height: number } = { width: 1920, height: 1080 };
+export const GLOBAL_SPRITE_SCALE = 4;
 
 (async () => {
     // Just some PixiJS setup
