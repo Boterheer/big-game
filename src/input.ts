@@ -145,7 +145,7 @@ window.onmousemove = ev => {
     mousePosition.x = ((ev.clientX-window.innerWidth/2)/scale+GAME_SIZE.width/2)/GLOBAL_SPRITE_SCALE, mousePosition.y = ((ev.clientY-window.innerHeight/2)/scale+GAME_SIZE.height/2)/GLOBAL_SPRITE_SCALE;
 }
 
-// window.oncontextmenu = ev => ev.preventDefault();
+window.oncontextmenu = ev => ev.preventDefault();
 
 // Very simple communication
 export function updateInput() {
