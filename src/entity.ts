@@ -281,30 +281,63 @@ export class Entity {
     public physicsTick() {
         if (this.vx != 0) {
         
-        const step = this.vx;
-        this.x += step;
+        const startVel = this.vx;
+        const target = this.x + startVel;
+        this.x = target;
         const collisions = this.getCollisions();
-        collisions.forEach(col => {
+        for (const col of collisions) {
             const myBounds = this.getBounds();
             const bounds = col.getBounds();
-            if (step > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right - 0.01);
+            if (startVel > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right - 0.01);
             else this.x = Math.max(this.x, this.x + bounds.right-myBounds.left + 0.01);
             this.vx = 0;
-        });
+            const diffY = (bounds.top-0.01)-myBounds.bottom;
+            if (diffY >= -8) {
+                const colX = this.x;
+                this.x = target;
+                this.y += diffY;
+                if (this.getCollisions().size > 0) { this.y -= diffY; this.x = colX; } else {
+                    this.vx = startVel;
+                    break;
+                }
+            }
+        };
 
         }
         if (this.vy != 0) {
         
-        const step = this.vy;
-        this.y += step;
+        const startVel = this.vy;
+        const target = this.y + startVel;
+        this.y = target;
         const collisions = this.getCollisions();
-        collisions.forEach(col => {
+        for (const col of collisions) {
             const myBounds = this.getBounds();
             const bounds = col.getBounds();
-            if (step > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom - 0.01);
+            if (startVel > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom - 0.01);
             else this.y = Math.max(this.y, this.y + bounds.bottom-myBounds.top + 0.01);
             this.vy = 0;
-        });
+            if (startVel < 0) {
+                const diffXL = (bounds.left-0.01)-myBounds.right, diffXR = (bounds.right+0.01)-myBounds.left;
+                if (Math.abs(diffXL) < 8) {
+                    const colY = this.y;
+                    this.x += diffXL;
+                    this.y = target;
+                    if (this.getCollisions().size > 0) { this.x -= diffXL; this.y = colY; } else {
+                        this.vy = startVel;
+                        break;
+                    }
+                }
+                if (Math.abs(diffXR) < 8) {
+                    const colY = this.y;
+                    this.x += diffXR;
+                    this.y = target;
+                    if (this.getCollisions().size > 0) { this.x -= diffXR; this.y = colY; } else {
+                        this.vy = startVel;
+                        break;
+                    }
+                }
+            }
+        };
 
         }
     }
