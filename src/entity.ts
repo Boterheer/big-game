@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Sprite, Texture } from "pixi.js";
-import { container } from "./main";
+import { container, GLOBAL_SPRITE_SCALE } from "./main";
 
 //#region Constructor types
 type EntityTransform = {
@@ -120,9 +120,9 @@ export class Entity {
         container.removeChild(this.sprite);
     }
     public updateSprite() {
-        this.sprite.position.set(this.x, this.y);
+        this.sprite.position.set(this.x*GLOBAL_SPRITE_SCALE, this.y*GLOBAL_SPRITE_SCALE);
         this.sprite.rotation = this.rotation;
-        this.sprite.scale.set(this.sx, this.sy);
+        this.sprite.scale.set(this.sx*GLOBAL_SPRITE_SCALE, this.sy*GLOBAL_SPRITE_SCALE);
     }
     //#endregion
 

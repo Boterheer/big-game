@@ -1,3 +1,4 @@
+import { scale, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "./main";
 //#region KeyboardKey union
 export type KeyboardKey =
     | "AltLeft" | "AltRight" | "ControlLeft" | "ControlRight" | "MetaLeft" | "MetaRight" | "ShiftLeft" | "ShiftRight"
@@ -110,13 +111,13 @@ const keysPressed = new Set<KeyboardKey>();
 const keysReleased = new Set<KeyboardKey>();
 const keysDown = new Set<KeyboardKey>();
 
-onkeydown = ev => {
+window.onkeydown = ev => {
     ev.preventDefault();
     if (ev.repeat) return;
     keysPressed.add(ev.code as KeyboardKey);
     keysDown.add(ev.code as KeyboardKey);
 }
-onkeyup = ev => {
+window.onkeyup = ev => {
     ev.preventDefault();
     keysReleased.add(ev.code as KeyboardKey);
     keysDown.delete(ev.code as KeyboardKey);
@@ -129,22 +130,23 @@ const mouseReleased = new Set<MouseButton>();
 const mouseDown = new Set<MouseButton>();
 
 const mousePosition = { x: 0, y: 0 };
-onmousedown = ev => {
+window.onmousedown = ev => {
     ev.preventDefault();
     mousePressed.add(ev.button as MouseButton);
     mouseDown.add(ev.button as MouseButton);
 }
-onmouseup = ev => {
+window.onmouseup = ev => {
     ev.preventDefault();
     mouseReleased.add(ev.button as MouseButton);
     mouseDown.delete(ev.button as MouseButton);
 }
-onmousemove = ev => {
+window.onmousemove = ev => {
     ev.preventDefault();
-    mousePosition.x = ev.clientX, mousePosition.y = ev.clientY;
+    mousePosition.x = ((ev.clientX-window.innerWidth/2)/scale+GAME_SIZE.width/2)/GLOBAL_SPRITE_SCALE, mousePosition.y = ((ev.clientY-window.innerHeight/2)/scale+GAME_SIZE.height/2)/GLOBAL_SPRITE_SCALE;
+    console.log(mousePosition);
 }
 
-oncontextmenu = ev => ev.preventDefault();
+window.oncontextmenu = ev => ev.preventDefault();
 
 // Very simple communication
 export function updateInput() {

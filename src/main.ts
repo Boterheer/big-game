@@ -5,17 +5,35 @@ import { Block } from "./block";
 import * as Input from "./input";
 
 export let container: Container;
+export let scale: number;
+
+export const GAME_SIZE = { width: 640, height: 360 };
+export const GLOBAL_SPRITE_SCALE = 2;
 
 (async () => {
-    // Just do some simple PixiJS shenanigans
+    // Just some PixiJS setup
     const app = new Application();
-    await app.init({ antialias: false, resizeTo: window });
+
+    await app.init({ width: GAME_SIZE.width, height: GAME_SIZE.height, antialias: false });
     document.body.appendChild(app.canvas);
 
     container = new Container();
     app.stage.addChild(container);
-    
+
     new Player(100, 100);
+
+    function resize() {
+        scale = Math.min(
+            window.innerWidth / GAME_SIZE.width,
+            window.innerHeight / GAME_SIZE.height
+        );
+
+        app.canvas.style.width = `${GAME_SIZE.width * scale}px`;
+        app.canvas.style.height = `${GAME_SIZE.height * scale}px`;
+    }
+
+    window.onresize = resize;
+    resize();
 
     app.ticker.maxFPS = 60;
     app.ticker.add(() => {
