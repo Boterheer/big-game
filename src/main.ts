@@ -35,13 +35,29 @@ export const GLOBAL_SPRITE_SCALE = 4;
     window.onresize = resize;
     resize();
 
-    app.ticker.maxFPS = 60;
-    app.ticker.add(() => {
-        if (Input.isMousePressed(0)) {
-            new Block(...Input.getMousePos().xy);
-        }
+    // Fixed 120 ticks per second for high precision movement and gameplay
+    const FIXED_DT = 1000 / 120;
 
-        Entity.updateAll();
-        Input.updateInput();
+    let accum = 0;
+    let lastTick = performance.now();
+    app.ticker.add(() => {
+        const now = performance.now();
+        let dt = now - lastTick;
+        lastTick = now;
+
+        // Prevent huge catchups
+        dt = Math.min(dt, 250);
+        accum += dt;
+
+        while (accum >= FIXED_DT) {
+            if (Input.isMousePressed(0)) {
+                new Block(...Input.getMousePos().xy);
+            }
+
+            Entity.updateAll();
+            Input.updateInput();
+
+            accum -= FIXED_DT;
+        }
     });
 })();

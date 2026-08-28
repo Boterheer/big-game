@@ -76,6 +76,11 @@ export class Entity {
         this.width = box.width;
         this.height = box.height;
 
+        this.onGround = false;
+        this.airTime = Number.MAX_SAFE_INTEGER;
+        this.onWall = 0;
+        this.onCeiling = false;
+
         this.textures = [...image.textures];
         this.sprite = new Sprite(this.textures[image.startQuad]);
         this.updateSprite();
@@ -100,6 +105,11 @@ export class Entity {
 
     public width: number;
     public height: number;
+
+    public onGround: boolean;
+    public airTime: number;
+    public onWall: number;
+    public onCeiling: boolean;
 
     private readonly textures: Texture[];
     private readonly sprite: Sprite;
@@ -281,6 +291,8 @@ export class Entity {
     public physicsTick() {
         if (this.vx != 0) {
         
+        this.onWall = 0;
+
         const startVel = this.vx;
         const target = this.x + startVel;
         this.x = target;
@@ -291,6 +303,7 @@ export class Entity {
             if (startVel > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right - 0.01);
             else this.x = Math.max(this.x, this.x + bounds.right-myBounds.left + 0.01);
             this.vx = 0;
+            this.onWall = -Math.sign(startVel);
             const diffY = (bounds.top-0.01)-myBounds.bottom;
             if (diffY >= -8) {
                 const colX = this.x;
@@ -306,6 +319,10 @@ export class Entity {
         }
         if (this.vy != 0) {
         
+        this.onGround = false;
+        this.onCeiling = false;
+        this.airTime += 1;
+
         const startVel = this.vy;
         const target = this.y + startVel;
         this.y = target;
@@ -317,6 +334,7 @@ export class Entity {
             else this.y = Math.max(this.y, this.y + bounds.bottom-myBounds.top + 0.01);
             this.vy = 0;
             if (startVel < 0) {
+                this.onCeiling = true;
                 const diffXL = (bounds.left-0.01)-myBounds.right, diffXR = (bounds.right+0.01)-myBounds.left;
                 if (Math.abs(diffXL) < 8) {
                     const colY = this.y;
@@ -324,6 +342,7 @@ export class Entity {
                     this.y = target;
                     if (this.getCollisions().size > 0) { this.x -= diffXL; this.y = colY; } else {
                         this.vy = startVel;
+                        this.onCeiling = false;
                         break;
                     }
                 }
@@ -333,9 +352,13 @@ export class Entity {
                     this.y = target;
                     if (this.getCollisions().size > 0) { this.x -= diffXR; this.y = colY; } else {
                         this.vy = startVel;
+                        this.onCeiling = false;
                         break;
                     }
                 }
+            } else {
+                this.onGround = true;
+                this.airTime = 0;
             }
         };
 
