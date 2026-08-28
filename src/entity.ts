@@ -211,7 +211,7 @@ export class Entity {
             q.splice(qI, 1);
         }
         // Add to new ones
-        const overlap = Entity.getQuadsInRect(...Entity.worldRectToQuad(this.x, this.y, this.width+128, this.height+128));
+        const overlap = Entity.getQuadsInRect(...Entity.worldRectToQuad(this.x, this.y, this.width+4, this.height+4));
         for (let i = 0; i < overlap.length; i++) {
             const qCoords = overlap[i]!;
             this.overlapsQuads.push(qCoords);
