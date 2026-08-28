@@ -50,8 +50,12 @@ export const GLOBAL_SPRITE_SCALE = 4;
         accum += dt;
 
         while (accum >= FIXED_DT) {
-            if (Input.isMousePressed(0)) {
+            if (Input.isMouseDown(0)) {
                 new Block(...Input.getMousePos().xy);
+            }
+            if (Input.isMouseDown(2)) {
+                for (const ent of Entity.queryPoint(...Input.getMousePos().xy)) if (ent instanceof Block)
+                    ent.destroy();
             }
 
             Entity.updateAll();

@@ -169,6 +169,7 @@ export class Entity {
     public static updateAll() {
         for (let i = 0; i < this.updateEntities.length; i++) {
             const ent = this.updateEntities[i]!;
+            if (!ent.updateEnabled) continue;
             ent.onUpdate();
             ent.updateHitbox();
             ent.updateSprite();
@@ -179,9 +180,9 @@ export class Entity {
     //#region Collision detection and allat
     private static collidingEntities: Record<string, Entity[]> = {};
 
-    // private static worldToQuad(x: number, y: number): [number, number] {
-    //     return [Math.floor(x/64), Math.floor(y/64)];
-    // }
+    private static worldToQuad(x: number, y: number): [number, number] {
+        return [Math.floor(x/64), Math.floor(y/64)];
+    }
     private static getQuad(x: number, y: number): Entity[] {
         // Convert x and y ints to one string.
         const idx = `${x},${y}`;
@@ -240,7 +241,7 @@ export class Entity {
 
         if (enable) { this.updateHitbox(); return; }
         // Remove from all quads
-        for (let i = 0; i < this.overlapsQuads.length; i++) {
+        while (this.overlapsQuads.length > 0) {
             const qCoords = this.overlapsQuads.pop()!;
             const q = Entity.getQuad(...qCoords);
             const qI = q.indexOf(this);
@@ -257,13 +258,38 @@ export class Entity {
         }
     }
 
-    public collidesWith(ent: Entity): boolean {
+    public intersectsBounds(bounds: EntityBounds): boolean {
         const myBounds = this.getBounds();
-        const oBounds = ent.getBounds();
-        // Just a simple AABB check does the trick
+        // Simple AABB vs AABB check
         return (
-            (myBounds.left < oBounds.right) && (myBounds.right > oBounds.left) &&
-            (myBounds.top < oBounds.bottom) && (myBounds.bottom > oBounds.top) );
+            (myBounds.left < bounds.right) && (myBounds.right > bounds.left) &&
+            (myBounds.top < bounds.bottom) && (myBounds.bottom > bounds.top) );
+    }
+    public intersectsPoint(x: number, y: number): boolean {
+        const myBounds = this.getBounds();
+        // Easy AABB vs point check
+        return (
+            (myBounds.left < x) && (myBounds.right > x) &&
+            (myBounds.top < y) && (myBounds.bottom > y) );
+    }
+    public collidesWith(ent: Entity): boolean {
+        return this.intersectsBounds(ent.getBounds());
+    }
+
+    public static queryPoint(x: number, y: number): Set<Entity> {
+        const result = new Set<Entity>();
+        for (const ent of this.getQuad(...this.worldToQuad(x, y))) {
+            if (ent.intersectsPoint(x, y)) result.add(ent);
+        }
+        return result;
+    }
+    public static queryRect(x: number, y: number, width: number, height: number): Set<Entity> {
+        const result = new Set<Entity>();
+        const hWidth = width/2, hHeight = height/2;
+        const bounds: EntityBounds = { left: x-hWidth, right: x+hWidth, top: y-hHeight, bottom: y+hHeight };
+        for (const q of this.getQuadsInRect(...this.worldRectToQuad(x, y, width, height))) for (const ent of this.getQuad(...q))
+            if (ent.intersectsBounds(bounds)) result.add(ent);
+        return result;
     }
 
     public getCollisions(): Set<Entity> {

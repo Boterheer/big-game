@@ -39,6 +39,7 @@ export class Player extends Entity {
         this.show();
     }
 
+    // I'll improve the stats later.
     public stats: PlayerStats = {
         baseAcceleration: 0.05,
         turnAccelerationAdd: 0.04,
@@ -61,38 +62,59 @@ export class Player extends Entity {
     protected override onUpdate(): void {
         const stats = this.stats;
 
+        // Reset to start position
         if (Input.isKeyPressed("KeyR")) {
             this.x = this.startX, this.y = this.startY;
             this.vx = 0, this.vy = 0;
         }
 
+        //#region Horizontal movement
+
+        // Get the arrow keys
         const ax = Input.getKeyAxis("ArrowLeft", "ArrowRight");
+        // Standing still? Slow down until you come to a full stop
         if ((ax == 0) && this.onGround) {
             const sign = Math.sign(this.vx);
             this.vx -= sign * stats.friction;
             if (Math.sign(this.vx) != sign) this.vx = 0;
         } else {
+            // If you want to move, add the base acceleration.
             this.vx += ax * stats.baseAcceleration;
-            if (Math.sign(this.vx) == -Math.sign(ax)) this.vx += ax * stats.turnAccelerationAdd;
+            if (Math.sign(this.vx) == -Math.sign(ax)) this.vx += ax * stats.turnAccelerationAdd; // Turn around? Add the turning modifier!
+
             const speed = Input.isKeyDown("KeyX") ? stats.runSpeed : stats.walkSpeed;
+            // Limit the player's speed so you can't just go infinitely fast.
             if (this.vx > speed) { this.vx -= stats.deceleration; if (this.vx < speed) this.vx = speed; }
             if (this.vx < -speed) { this.vx += stats.deceleration; if (this.vx > -speed) this.vx = -speed; }
         }
 
+        //#endregion
+        //#region Gravity
+
+        // Add gravity with modifiers
         this.vy += stats.baseGravity;
-        if (this.vy > 0) this.vy += stats.fallGravityAdd;
-        if (!Input.isKeyDown("KeyZ")) this.falling = true;
-        if (this.falling && (this.vy < 0)) this.vy += stats.stopJumpGravityAdd;
+        if (this.vy > 0) this.vy += stats.fallGravityAdd; // Moving down modifier.
+        if ((!Input.isKeyDown("KeyZ")) || (this.vy > 0)) this.falling = true; // Releasing Z or moving down enables 'falling'
+        if (this.falling && (this.vy < 0)) this.vy += stats.stopJumpGravityAdd; // Falling and moving up adds the stop-jump modifier.
+        // Limit falling speed
         if (this.vy > stats.maxFallSpeed) this.vy = stats.maxFallSpeed;
 
+        //#endregion
+        //#region Jumping and jump peak
+
+        // Check for jumping using coyotetime
         if (this.airTime < stats.coyoteTime) {
             if (Input.isKeyDown("KeyZ")) {
+                // Airtime turns huge, move up and disable falling.
                 this.airTime = Number.MAX_SAFE_INTEGER;
                 this.vy = -stats.jumpForce;
                 this.falling = false;
             }
-        } else if (Math.abs(this.vy) < stats.jumpPeakWindow) { this.vx += ax * stats.jumpPeakAccelerationAdd; this.vy -= stats.jumpPeakGravityDecrease; }
+        } else if (Math.abs(this.vy) < stats.jumpPeakWindow) // At your jump peak,
+            { this.vx += ax * stats.jumpPeakAccelerationAdd; this.vy -= stats.jumpPeakGravityDecrease; } // Give a speed boost and lower gravity
+        
+        //#endregion
 
-        this.physicsTick();
+        this.physicsTick(); // Move the player with arcadey physics
     }
 }
