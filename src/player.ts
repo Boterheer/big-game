@@ -18,7 +18,8 @@ type PlayerStats = {
 
     jumpForce: number,
     jumpPeakWindow: number,
-    coyoteTime: number
+    coyoteTime: number,
+    jumpBuffer: number
 }
 
 const image = await Entity.image("./src/assets/player.png", [{ x: 0, y: 0, width: 16, height: 16 }], 0);
@@ -27,12 +28,14 @@ export class Player extends Entity {
     private readonly startY: number;
 
     private falling: boolean;
+    private jumpBuffer: number;
 
     public constructor(x: number, y: number) {
         super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(16, 16), image);
 
         this.startX = x; this.startY = y;
         this.falling = false;
+        this.jumpBuffer = 0;
 
         this.enableHitbox(true);
         this.enableUpdate(true);
@@ -57,7 +60,8 @@ export class Player extends Entity {
 
         jumpForce: 2.4,
         jumpPeakWindow: 0.4,
-        coyoteTime: 20
+        coyoteTime: 20,
+        jumpBuffer: 60
     }
     protected override onUpdate(): void {
         const stats = this.stats;
@@ -102,13 +106,17 @@ export class Player extends Entity {
         //#endregion
         //#region Jumping and jump peak
 
+        this.jumpBuffer -= 1;
+        // Reset buffer
+        if (Input.isKeyPressed("KeyZ")) this.jumpBuffer = stats.jumpBuffer;
         // Check for jumping using coyotetime
         if (this.airTime < stats.coyoteTime) {
-            if (Input.isKeyDown("KeyZ")) {
-                // Airtime turns huge, move up and disable falling.
+            if (Input.isKeyDown("KeyZ") && (this.jumpBuffer > 0)) {
+                // Airtime turns huge, consume buffer, move up and disable falling.
                 this.airTime = Number.MAX_SAFE_INTEGER;
                 this.vy = -stats.jumpForce;
                 this.falling = false;
+                this.jumpBuffer = 0;
             }
         } else if (Math.abs(this.vy) < stats.jumpPeakWindow) // At your jump peak,
             { this.vx += ax * stats.jumpPeakAccelerationAdd; this.vy -= stats.jumpPeakGravityDecrease; } // Give a speed boost and lower gravity
