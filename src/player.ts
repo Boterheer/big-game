@@ -3,7 +3,9 @@ import * as Input from "./input";
 
 type PlayerStats = {
     baseAcceleration: number,
+    airAcceleration: number,
     turnAccelerationAdd: number,
+    airTurnAccelerationAdd: number,
     jumpPeakAccelerationAdd: number,
     friction: number,
     walkSpeed: number,
@@ -44,22 +46,24 @@ export class Player extends Entity {
 
     // I'll improve the stats later.
     public stats: PlayerStats = {
-        baseAcceleration: 0.05,
+        baseAcceleration: 0.03,
+        airAcceleration: 0.04,
         turnAccelerationAdd: 0.04,
+        airTurnAccelerationAdd: 0.06,
         jumpPeakAccelerationAdd: 0.04,
         friction: 0.15,
         walkSpeed: 1.0,
         runSpeed: 1.7,
-        deceleration: 0.07,
+        deceleration: 0.06,
 
-        baseGravity: 0.06,
-        fallGravityAdd: 0.04,
-        stopJumpGravityAdd: 0.1,
-        jumpPeakGravityDecrease: 0.03,
+        baseGravity: 0.04,
+        fallGravityAdd: 0.05,
+        stopJumpGravityAdd: 0.12,
+        jumpPeakGravityDecrease: 0.02,
         maxFallSpeed: 8.0,
 
-        jumpForce: 2.4,
-        jumpPeakWindow: 0.4,
+        jumpForce: 2.0,
+        jumpPeakWindow: 0.6,
         coyoteTime: 20,
         jumpBuffer: 60
     }
@@ -82,14 +86,18 @@ export class Player extends Entity {
             this.vx -= sign * stats.friction;
             if (Math.sign(this.vx) != sign) this.vx = 0;
         } else {
-            // If you want to move, add the base acceleration.
-            this.vx += ax * stats.baseAcceleration;
-            if (Math.sign(this.vx) == -Math.sign(ax)) this.vx += ax * stats.turnAccelerationAdd; // Turn around? Add the turning modifier!
-
             const speed = Input.isKeyDown("KeyX") ? stats.runSpeed : stats.walkSpeed;
-            // Limit the player's speed so you can't just go infinitely fast.
-            if (this.vx > speed) { this.vx -= stats.deceleration; if (this.vx < speed) this.vx = speed; }
-            if (this.vx < -speed) { this.vx += stats.deceleration; if (this.vx > -speed) this.vx = -speed; }
+            if ((this.vx * ax) < speed) {
+                // If you want to move, add the base acceleration.
+                this.vx += ax * (this.onGround ? stats.baseAcceleration : stats.airAcceleration);
+                if (Math.sign(this.vx) == -Math.sign(ax)) this.vx += ax * (this.onGround ? stats.turnAccelerationAdd : stats.airTurnAccelerationAdd); // Turn around? Add the turning modifier!
+            }
+
+            if (this.onGround) {
+                // Limit the player's speed so you can't just go infinitely fast.
+                if (this.vx > speed) { this.vx -= stats.deceleration; if (this.vx < speed) this.vx = speed; }
+                if (this.vx < -speed) { this.vx += stats.deceleration; if (this.vx > -speed) this.vx = -speed; }
+            }
         }
 
         //#endregion
