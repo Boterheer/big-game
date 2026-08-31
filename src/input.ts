@@ -1,4 +1,4 @@
-import { scale, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "./main";
+import { scale, GAME_SIZE, GLOBAL_SPRITE_SCALE, camera } from "./main";
 //#region KeyboardKey union
 export type KeyboardKey =
     | "AltLeft" | "AltRight" | "ControlLeft" | "ControlRight" | "MetaLeft" | "MetaRight" | "ShiftLeft" | "ShiftRight"
@@ -142,7 +142,7 @@ window.onmouseup = ev => {
 }
 window.onmousemove = ev => {
     ev.preventDefault();
-    mousePosition.x = ((ev.clientX-window.innerWidth/2)/scale+GAME_SIZE.width/2)/GLOBAL_SPRITE_SCALE, mousePosition.y = ((ev.clientY-window.innerHeight/2)/scale+GAME_SIZE.height/2)/GLOBAL_SPRITE_SCALE;
+    mousePosition.x = ((ev.clientX-window.innerWidth/2)/scale)/GLOBAL_SPRITE_SCALE, mousePosition.y = ((ev.clientY-window.innerHeight/2)/scale)/GLOBAL_SPRITE_SCALE;
 }
 
 window.oncontextmenu = ev => ev.preventDefault();
@@ -163,3 +163,4 @@ export function isMouseDown(button: MouseButton) { return mouseDown.has(button);
 export function isMousePressed(button: MouseButton) { return mousePressed.has(button); }
 export function isMouseReleased(button: MouseButton) { return mouseReleased.has(button); }
 export function getMousePos(): { readonly x: number, readonly y: number, readonly xy: [number, number] } { return { x: mousePosition.x, y: mousePosition.y, xy: [mousePosition.x, mousePosition.y] } }
+export function getMousePosWorld(): { readonly x: number, readonly y: number, readonly xy: [number, number] } { return { x: mousePosition.x+camera.x, y: mousePosition.y+camera.y, xy: [mousePosition.x+camera.x, mousePosition.y+camera.y] } }

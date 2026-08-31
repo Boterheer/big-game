@@ -9,6 +9,7 @@ export let scale: number;
 
 export const GAME_SIZE: { readonly width: number, readonly height: number } = { width: 1920, height: 1080 };
 export const GLOBAL_SPRITE_SCALE = 4;
+export const camera: { x: number, y: number } = { x: 0, y: 0 };
 
 (async () => {
     // Just some PixiJS setup
@@ -51,15 +52,17 @@ export const GLOBAL_SPRITE_SCALE = 4;
 
         while (accum >= FIXED_DT) {
             if (Input.isMouseDown(0)) {
-                new Block(...Input.getMousePos().xy);
+                new Block(...Input.getMousePosWorld().xy);
             }
             if (Input.isMouseDown(2)) {
-                for (const ent of Entity.queryPoint(...Input.getMousePos().xy)) if (ent instanceof Block)
+                for (const ent of Entity.queryPoint(...Input.getMousePosWorld().xy)) if (ent instanceof Block)
                     ent.destroy();
             }
 
             Entity.updateAll();
             Input.updateInput();
+
+            container.pivot.set(camera.x*GLOBAL_SPRITE_SCALE-GAME_SIZE.width/2, camera.y*GLOBAL_SPRITE_SCALE-GAME_SIZE.height/2);
 
             accum -= FIXED_DT;
         }

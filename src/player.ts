@@ -1,5 +1,6 @@
 import { Entity } from "./entity";
 import * as Input from "./input";
+import { camera } from "./main";
 
 type PlayerStats = {
     baseAcceleration: number,
@@ -24,13 +25,19 @@ type PlayerStats = {
     jumpBuffer: number
 }
 
-const image = await Entity.image("./src/assets/player.png", [{ x: 0, y: 0, width: 16, height: 16 }], 0);
+const image = await Entity.image("./src/assets/player.png", [
+    { x: 18*0, y: 0, width: 16, height: 16 },
+    { x: 18*1, y: 0, width: 16, height: 16 },
+    { x: 18*2, y: 0, width: 16, height: 16 },
+    { x: 18*3, y: 0, width: 16, height: 16 },
+], 0);
 export class Player extends Entity {
     private readonly startX: number;
     private readonly startY: number;
 
     private falling: boolean;
     private jumpBuffer: number;
+    private walkFrame: number;
 
     public constructor(x: number, y: number) {
         super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(16, 16), image);
@@ -38,6 +45,7 @@ export class Player extends Entity {
         this.startX = x; this.startY = y;
         this.falling = false;
         this.jumpBuffer = 0;
+        this.walkFrame = 0;
 
         this.enableHitbox(true);
         this.enableUpdate(true);
@@ -80,8 +88,10 @@ export class Player extends Entity {
 
         // Get the arrow keys
         const ax = Input.getKeyAxis("ArrowLeft", "ArrowRight");
+        // Turn
+        if (ax != 0) this.sx = ax;
         // Standing still? Slow down until you come to a full stop
-        if ((ax == 0) && this.onGround) {
+        if ((ax == 0) && (this.airTime < stats.coyoteTime)) {
             const sign = Math.sign(this.vx);
             this.vx -= sign * stats.friction;
             if (Math.sign(this.vx) != sign) this.vx = 0;
@@ -93,10 +103,12 @@ export class Player extends Entity {
                 if (Math.sign(this.vx) == -Math.sign(ax)) this.vx += ax * (this.onGround ? stats.turnAccelerationAdd : stats.airTurnAccelerationAdd); // Turn around? Add the turning modifier!
             }
 
-            if (this.onGround) {
+            if (this.airTime < stats.coyoteTime) {
                 // Limit the player's speed so you can't just go infinitely fast.
                 if (this.vx > speed) { this.vx -= stats.deceleration; if (this.vx < speed) this.vx = speed; }
                 if (this.vx < -speed) { this.vx += stats.deceleration; if (this.vx > -speed) this.vx = -speed; }
+                this.walkFrame += Math.abs(this.vx)*0.08;
+                this.walkFrame %= 2;
             }
         }
 
@@ -131,6 +143,12 @@ export class Player extends Entity {
         
         //#endregion
 
+        if (this.airTime < stats.coyoteTime) {
+            if (this.vx != 0) this.setFrame(Math.floor(this.walkFrame)+1); else this.setFrame(0);
+        } else this.setFrame(3);
+
         this.physicsTick(); // Move the player with arcadey physics
+
+        camera.x = this.x, camera.y = this.y;
     }
 }
