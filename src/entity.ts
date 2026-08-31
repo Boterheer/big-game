@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Sprite, Texture } from "pixi.js";
-import { container, GLOBAL_SPRITE_SCALE } from "./main";
+import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "./main";
 
 //#region Constructor types
 type EntityTransform = {
@@ -17,7 +17,8 @@ type EntityImageQuad = {
 }
 type EntityImage = {
     readonly textures: Texture[],
-    startQuad: number
+    startQuad: number,
+    order: number
 }
 //#endregion
 
@@ -44,7 +45,7 @@ export class Entity {
             height: height
         };
     }
-    public static async image(path: string, quads: EntityImageQuad[], startQuad: number): Promise<EntityImage> {
+    public static async image(path: string, quads: EntityImageQuad[], startQuad: number, order: number): Promise<EntityImage> {
         const texture: Texture = await Assets.load(path);
         texture.source.scaleMode = "nearest";
         const textures: Texture[] = [];
@@ -59,13 +60,16 @@ export class Entity {
         }
         return {
             textures: textures,
-            startQuad: startQuad
+            startQuad: startQuad,
+            order: order
         };
     }
 
     protected constructor(transform: EntityTransform, box: EntityCollisionBox, image: EntityImage) {
         this.x = transform.x;
         this.y = transform.y;
+        this.spriteOffX = 0;
+        this.spriteOffY = 0;
         this.rotation = transform.rotation;
         this.sx = transform.sx;
         this.sy = transform.sy;
@@ -83,6 +87,7 @@ export class Entity {
 
         this.textures = [...image.textures];
         this.sprite = new Sprite(this.textures[image.startQuad]);
+        this.sprite.zIndex = image.order;
         this.updateSprite();
 
         this.updateEnabled = false;
@@ -96,6 +101,8 @@ export class Entity {
     //#region Fields
     public x: number;
     public y: number;
+    public spriteOffX: number;
+    public spriteOffY: number;
     public rotation: number;
     public sx: number;
     public sy: number;
@@ -130,7 +137,7 @@ export class Entity {
         container.removeChild(this.sprite);
     }
     public updateSprite() {
-        this.sprite.position.set(this.x*GLOBAL_SPRITE_SCALE, this.y*GLOBAL_SPRITE_SCALE);
+        this.sprite.position.set((this.x+this.spriteOffX)*GLOBAL_SPRITE_SCALE, (this.y+this.spriteOffY)*GLOBAL_SPRITE_SCALE);
         this.sprite.rotation = this.rotation;
         this.sprite.scale.set(this.sx*GLOBAL_SPRITE_SCALE, this.sy*GLOBAL_SPRITE_SCALE);
     }
@@ -167,6 +174,7 @@ export class Entity {
 
     protected onUpdate() { }
     public static updateAll() {
+        this.CheckOnScreen();
         for (let i = 0; i < this.updateEntities.length; i++) {
             const ent = this.updateEntities[i]!;
             if (!ent.updateEnabled) continue;
@@ -390,5 +398,31 @@ export class Entity {
 
         }
     }
+    //#endregion
+
+    //#region On-screen detection
+
+    protected onScreenEnter() { }
+    protected onScreenLeave() { }
+
+    public static GetOnScreen(): Entity[] {
+        return Array.from(this.onScreen);
+    }
+
+    private static onScreen = new Set<Entity>();
+    private static CheckOnScreen() {
+        const onScreenNow = this.queryRect(camera.x, camera.y, GAME_SIZE.width+128, GAME_SIZE.height+128);
+        for (const ent of onScreenNow) {
+            if (!this.onScreen.has(ent)) {
+                ent.onScreenEnter();
+                this.onScreen.add(ent);
+            }
+        }
+        for (const ent of this.onScreen) if (!onScreenNow.has(ent)) {
+            ent.onScreenLeave();
+            this.onScreen.delete(ent);
+        }
+    }
+
     //#endregion
 }

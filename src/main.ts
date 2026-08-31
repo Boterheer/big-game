@@ -15,7 +15,7 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
     // Just some PixiJS setup
     const app = new Application();
 
-    await app.init({ width: GAME_SIZE.width, height: GAME_SIZE.height, antialias: false });
+    await app.init({ width: GAME_SIZE.width, height: GAME_SIZE.height, antialias: false, backgroundColor: "blue" });
     document.body.appendChild(app.canvas);
 
     container = new Container();
@@ -52,7 +52,8 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
 
         while (accum >= FIXED_DT) {
             if (Input.isMouseDown(0)) {
-                new Block(...Input.getMousePosWorld().xy);
+                const [x, y] = Input.getMousePosWorld().xy;
+                new Block(Math.floor(x/16)*16+8, Math.floor(y/16)*16+8);
             }
             if (Input.isMouseDown(2)) {
                 for (const ent of Entity.queryPoint(...Input.getMousePosWorld().xy)) if (ent instanceof Block)

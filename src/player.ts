@@ -22,7 +22,20 @@ type PlayerStats = {
     jumpForce: number,
     jumpPeakWindow: number,
     coyoteTime: number,
-    jumpBuffer: number
+    jumpBuffer: number,
+
+    wallSlideGravityDecrease: number,
+    downwardsWallSlideGravityDecrease: number,
+    wallSlideSpeed: number,
+    wallSlideDeceleration: number,
+
+    wallJumpForce: number,
+    wallJumpAwayForce: number,
+
+    wallStick: number,
+    wallBoost: number,
+
+    wallJumpMargin: number
 }
 
 const image = await Entity.image("./src/assets/player.png", [
@@ -30,7 +43,8 @@ const image = await Entity.image("./src/assets/player.png", [
     { x: 18*1, y: 0, width: 16, height: 16 },
     { x: 18*2, y: 0, width: 16, height: 16 },
     { x: 18*3, y: 0, width: 16, height: 16 },
-], 0);
+    { x: 18*4, y: 0, width: 16, height: 16 },
+], 0, 1);
 export class Player extends Entity {
     private readonly startX: number;
     private readonly startY: number;
@@ -38,14 +52,18 @@ export class Player extends Entity {
     private falling: boolean;
     private jumpBuffer: number;
     private walkFrame: number;
+    private lastWallJump: number;
 
     public constructor(x: number, y: number) {
-        super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(16, 16), image);
+        super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(14, 14), image);
+
+        this.spriteOffY = -1;
 
         this.startX = x; this.startY = y;
         this.falling = false;
         this.jumpBuffer = 0;
         this.walkFrame = 0;
+        this.lastWallJump = 0;
 
         this.enableHitbox(true);
         this.enableUpdate(true);
@@ -54,11 +72,11 @@ export class Player extends Entity {
 
     // I'll improve the stats later.
     public stats: PlayerStats = {
-        baseAcceleration: 0.03,
-        airAcceleration: 0.04,
+        baseAcceleration: 0.04,
+        airAcceleration: 0.06,
         turnAccelerationAdd: 0.04,
         airTurnAccelerationAdd: 0.06,
-        jumpPeakAccelerationAdd: 0.04,
+        jumpPeakAccelerationAdd: 0.02,
         friction: 0.15,
         walkSpeed: 1.0,
         runSpeed: 1.7,
@@ -73,7 +91,20 @@ export class Player extends Entity {
         jumpForce: 2.0,
         jumpPeakWindow: 0.6,
         coyoteTime: 20,
-        jumpBuffer: 60
+        jumpBuffer: 60,
+
+        wallSlideGravityDecrease: 0.01,
+        downwardsWallSlideGravityDecrease: 0.04,
+        wallSlideSpeed: 0.6,
+        wallSlideDeceleration: 0.1,
+
+        wallJumpForce: 1.6,
+        wallJumpAwayForce: 1.4,
+
+        wallStick: 1,
+        wallBoost: 2,
+
+        wallJumpMargin: 1
     }
     protected override onUpdate(): void {
         const stats = this.stats;
@@ -131,6 +162,7 @@ export class Player extends Entity {
         if (Input.isKeyPressed("KeyZ")) this.jumpBuffer = stats.jumpBuffer;
         // Check for jumping using coyotetime
         if (this.airTime < stats.coyoteTime) {
+            this.lastWallJump = Number.MAX_VALUE; // Reset last wallJump
             if (Input.isKeyDown("KeyZ") && (this.jumpBuffer > 0)) {
                 // Airtime turns huge, consume buffer, move up and disable falling.
                 this.airTime = Number.MAX_SAFE_INTEGER;
@@ -142,10 +174,41 @@ export class Player extends Entity {
             { this.vx += ax * stats.jumpPeakAccelerationAdd; this.vy -= stats.jumpPeakGravityDecrease; } // Give a speed boost and lower gravity
         
         //#endregion
+        //#region WallJumping
+
+        // If your're on a wall, wallslide
+        if (this.onWall != 0) {
+            this.sx = -this.onWall;
+            // Gravity stuff
+            this.vy -= stats.wallSlideGravityDecrease;
+            if (this.vy > 0) this.vy -= stats.downwardsWallSlideGravityDecrease;
+            if (this.vy > stats.wallSlideSpeed) {
+                this.vy -= stats.wallSlideDeceleration;
+                if (this.vy < stats.wallSlideSpeed) this.vy = stats.wallSlideSpeed;
+            }
+            // Stick
+            this.vx = -this.onWall * stats.wallStick;
+            // Don't walljump twice on the same wall.
+            if ((Math.abs(this.x-this.lastWallJump) > stats.wallJumpMargin) && (Input.isKeyDown("KeyZ") && (this.jumpBuffer > 0))) {
+                // Jump
+                this.jumpBuffer = 0;
+                this.vy = -stats.wallJumpForce;
+                this.falling = false;
+                this.vx = this.onWall * stats.wallJumpAwayForce;
+                this.sx *= -1;
+                this.lastWallJump = this.x;
+            }
+            if (ax == this.onWall) this.vx += this.onWall * stats.wallBoost; // Wallboost
+        }
+
+        //#endregion
+        //#region Animation
 
         if (this.airTime < stats.coyoteTime) {
-            if (this.vx != 0) this.setFrame(Math.floor(this.walkFrame)+1); else this.setFrame(0);
-        } else this.setFrame(3);
+            if ((this.vx == 0) || (this.onWall != 0)) this.setFrame(0); else this.setFrame(Math.floor(this.walkFrame)+1);
+        } else if (this.onWall == 0) this.setFrame(3); else this.setFrame(4);
+
+        //#endregion
 
         this.physicsTick(); // Move the player with arcadey physics
 

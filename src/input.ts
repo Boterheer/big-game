@@ -1,4 +1,4 @@
-import { scale, GAME_SIZE, GLOBAL_SPRITE_SCALE, camera } from "./main";
+import { scale, GLOBAL_SPRITE_SCALE, camera } from "./main";
 //#region KeyboardKey union
 export type KeyboardKey =
     | "AltLeft" | "AltRight" | "ControlLeft" | "ControlRight" | "MetaLeft" | "MetaRight" | "ShiftLeft" | "ShiftRight"
