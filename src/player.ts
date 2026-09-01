@@ -96,13 +96,13 @@ export class Player extends Entity {
         wallSlideGravityDecrease: 0.01,
         downwardsWallSlideGravityDecrease: 0.04,
         wallSlideSpeed: 0.6,
-        wallSlideDeceleration: 0.1,
+        wallSlideDeceleration: 0.2,
 
         wallJumpForce: 1.6,
         wallJumpAwayForce: 1.4,
 
-        wallStick: 1,
-        wallBoost: 2,
+        wallStick: 0.5,
+        wallBoost: 1.5,
 
         wallJumpMargin: 1
     }
@@ -113,6 +113,7 @@ export class Player extends Entity {
         if (Input.isKeyPressed("KeyR")) {
             this.x = this.startX, this.y = this.startY;
             this.vx = 0, this.vy = 0;
+            this.onWall = 0;
         }
 
         //#region Horizontal movement

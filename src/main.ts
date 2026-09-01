@@ -36,6 +36,8 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
     window.onresize = resize;
     resize();
 
+    const lastMousePos = { x: 0, y: 0, noPlace: true };
+
     // Fixed 120 ticks per second for high precision movement and gameplay
     const FIXED_DT = 1000 / 120;
 
@@ -51,9 +53,13 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
         accum += dt;
 
         while (accum >= FIXED_DT) {
-            if (Input.isMouseDown(0)) {
-                const [x, y] = Input.getMousePosWorld().xy;
-                new Block(Math.floor(x/16)*16+8, Math.floor(y/16)*16+8);
+            const [x, y] = Input.getMousePosWorld().xy;
+            const gx = Math.floor(x/16)*16+8, gy = Math.floor(y/16)*16+8;
+            if (!Input.isMouseDown(0)) lastMousePos.noPlace = true;
+            if (Input.isMouseDown(0) && (lastMousePos.noPlace || ((gx != lastMousePos.x) || (gy != lastMousePos.y)))) {
+                lastMousePos.x = gx, lastMousePos.y = gy;
+                new Block(gx, gy);
+                lastMousePos.noPlace = false;
             }
             if (Input.isMouseDown(2)) {
                 for (const ent of Entity.queryPoint(...Input.getMousePosWorld().xy)) if (ent instanceof Block)

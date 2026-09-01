@@ -345,6 +345,7 @@ export class Entity {
                 this.y += diffY;
                 if (this.getCollisions().size > 0) { this.y -= diffY; this.x = colX; } else {
                     this.vx = startVel;
+                    this.onWall = 0;
                     break;
                 }
             }
@@ -377,6 +378,7 @@ export class Entity {
                     if (this.getCollisions().size > 0) { this.x -= diffXL; this.y = colY; } else {
                         this.vy = startVel;
                         this.onCeiling = false;
+                        if (this.vx >= 0) this.onWall = -1;
                         break;
                     }
                 }
@@ -387,6 +389,7 @@ export class Entity {
                     if (this.getCollisions().size > 0) { this.x -= diffXR; this.y = colY; } else {
                         this.vy = startVel;
                         this.onCeiling = false;
+                        if (this.vx <= 0) this.onWall = 1;
                         break;
                     }
                 }
