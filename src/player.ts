@@ -32,6 +32,8 @@ type PlayerStats = {
 
     wallJumpForce: number,
     wallJumpAwayForce: number,
+    wallClimbForce: number,
+    wallClimbForceAddFall: number,
 
     wallStick: number,
     wallBoost: number,
@@ -45,6 +47,7 @@ const image = await Entity.image("./src/assets/player.png", [
     { x: 18*2, y: 0, width: 16, height: 16 },
     { x: 18*3, y: 0, width: 16, height: 16 },
     { x: 18*4, y: 0, width: 16, height: 16 },
+    { x: 18*5, y: 0, width: 16, height: 16 },
 ], 0, 1);
 export class Player extends Entity {
     private readonly startX: number;
@@ -56,6 +59,7 @@ export class Player extends Entity {
     private lastWallJump: number;
     private rotVel: number;
     private onWallBef: number;
+    private wallClimbed: boolean;
 
     public constructor(x: number, y: number) {
         super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(14, 14), image);
@@ -69,6 +73,7 @@ export class Player extends Entity {
         this.lastWallJump = 0;
         this.rotVel = 0;
         this.onWallBef = 0;
+        this.wallClimbed = false;
 
         this.enableHitbox(true);
         this.enableUpdate(true);
@@ -102,10 +107,12 @@ export class Player extends Entity {
         downwardsWallSlideGravityDecrease: 0.04,
         wallSlideSpeed: 0.6,
         wallSlideDeceleration: 0.2,
-        wallRunForce: 0.6,
+        wallRunForce: 0.4,
 
         wallJumpForce: 1.6,
         wallJumpAwayForce: 1.4,
+        wallClimbForce: 1.2,
+        wallClimbForceAddFall: 0.2,
 
         wallStick: 0.5,
         wallBoost: 1.5,
@@ -171,6 +178,7 @@ export class Player extends Entity {
         if (this.airTime < stats.coyoteTime) {
             this.lastWallJump = Number.MAX_VALUE; // Reset last wallJump
             this.rotation = 0; // Stand upright
+            this.wallClimbed = false; // Stop wallclimbing
             if (Input.isKeyDown("KeyZ") && (this.jumpBuffer > 0)) {
                 // Airtime turns huge, consume buffer, move up and disable falling.
                 this.airTime = Number.MAX_SAFE_INTEGER;
@@ -199,9 +207,11 @@ export class Player extends Entity {
                 this.vy -= stats.downwardsWallSlideGravityDecrease;
                 this.rotation *= 0.9;
             } else {
-                this.rotation += (rot-this.rotation) * 0.1;
-                this.walkFrame += Math.abs(this.vy)*0.08;
-                this.walkFrame %= 2;
+                if (this.wallClimbed) this.rotation = 0; else {
+                    this.rotation += (rot-this.rotation) * 0.1;
+                    this.walkFrame += Math.abs(this.vy)*0.08;
+                    this.walkFrame %= 2;
+                }
             }
             if (this.vy > stats.wallSlideSpeed) {
                 this.vy -= stats.wallSlideDeceleration;
@@ -210,17 +220,28 @@ export class Player extends Entity {
             // Stick
             this.vx = -this.onWall * stats.wallStick;
             // Don't walljump twice on the same wall.
-            if ((!onSameWall) && (Input.isKeyDown("KeyZ") && (this.jumpBuffer > 0))) {
-                // Jump
-                this.jumpBuffer = 0;
-                this.vy = -stats.wallJumpForce;
-                this.falling = false;
-                this.vx = this.onWall * stats.wallJumpAwayForce;
-                this.sx *= -1;
-                this.lastWallJump = this.x;
-                this.rotation = rot * 0.75;
+            if (((!onSameWall) || this.wallClimbed) && (Input.isKeyDown("KeyZ") && (this.jumpBuffer > 0))) {
+                if ((ax == -this.onWall) && (!(this.wallClimbed && onSameWall))) {
+                    // Climb
+                    this.jumpBuffer = 0;
+                    this.vy = -stats.wallClimbForce - ((this.vy > 0) ? (this.vy * stats.wallClimbForceAddFall) : 0);
+                    this.falling = false;
+                    this.rotation = 0;
+                    this.lastWallJump = this.x;
+                    this.wallClimbed = true;
+                } else {
+                    // Jump
+                    this.jumpBuffer = 0;
+                    this.vy = -stats.wallJumpForce;
+                    this.falling = false;
+                    this.vx = this.onWall * stats.wallJumpAwayForce;
+                    this.sx *= -1;
+                    this.lastWallJump = this.x;
+                    this.rotation = rot * 0.75;
+                    this.wallClimbed = false;
+                }
             }
-            if (ax == this.onWall) { this.vx += this.onWall * stats.wallBoost; this.lastWallJump = this.x; } // Wallboost
+            if (ax == this.onWall) { this.vx += this.onWall * stats.wallBoost; this.lastWallJump = this.x; this.wallClimbed = false; } // Wallboost
         } else {
             this.rotVel -= this.rotation * 0.01;
             this.rotVel *= 0.9;
@@ -230,7 +251,7 @@ export class Player extends Entity {
         //#endregion
         //#region Animation
 
-        if ((this.onWall != 0) && (this.vy <= 0)) this.setFrame(Math.floor(this.walkFrame)+1);
+        if ((this.onWall != 0) && (this.vy <= 0)) { if (this.wallClimbed) this.setFrame(5); else this.setFrame(Math.floor(this.walkFrame)+1); }
         else if (this.airTime < stats.coyoteTime) {
             if ((this.vx == 0) || (this.onWall != 0)) this.setFrame(0); else this.setFrame(Math.floor(this.walkFrame)+1);
         } else if (this.onWall == 0) this.setFrame(3); else this.setFrame(4);
