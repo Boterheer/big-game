@@ -5,6 +5,13 @@ export class Block extends Entity {
     public constructor(x: number, y: number) {
         super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(16, 16), image);
 
+        this.isSolid = {
+            left: true,
+            right: true,
+            top: true,
+            bottom: true
+        };
+
         this.enableHitbox(true);
     }
 

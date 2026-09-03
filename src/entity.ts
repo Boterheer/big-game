@@ -21,12 +21,14 @@ type EntityImage = {
     order: number
 }
 //#endregion
-
 //#region Misc types
 type EntityBounds = {
     left: number, right: number,
     top: number, bottom: number
-}
+};
+type EntitySolid = {
+    left: boolean, right: boolean, top: boolean, bottom: boolean
+};
 //#endregion
 
 export class Entity {
@@ -85,6 +87,8 @@ export class Entity {
         this.onWall = 0;
         this.onCeiling = false;
 
+        this.isSolid = { left: false, right: false, top: false, bottom: false };
+
         this.textures = [...image.textures];
         this.sprite = new Sprite(this.textures[image.startQuad]);
         this.sprite.zIndex = image.order;
@@ -97,7 +101,6 @@ export class Entity {
         this.overlapsQuads = [];
     }
     //#endregion
-
     //#region Fields
     public x: number;
     public y: number;
@@ -118,10 +121,11 @@ export class Entity {
     public onWall: number;
     public onCeiling: boolean;
 
+    public isSolid: EntitySolid;
+
     private readonly textures: Texture[];
     private readonly sprite: Sprite;
     //#endregion
-
     //#region Graphics stuff
     public setFrame(index: number) {
         const tex = this.textures[index];
@@ -142,7 +146,6 @@ export class Entity {
         this.sprite.scale.set(this.sx*GLOBAL_SPRITE_SCALE, this.sy*GLOBAL_SPRITE_SCALE);
     }
     //#endregion
-
     //#region Lifecycle stuff
     private static readonly updateEntities: Entity[] = [];
 
@@ -184,7 +187,6 @@ export class Entity {
         }
     }
     //#endregion
-
     //#region Collision detection and allat
     private static collidingEntities: Record<string, Entity[]> = {};
 
@@ -320,7 +322,6 @@ export class Entity {
         return collisions;
     }
     //#endregion
-
     //#region Physics!
     public physicsTick() {
         if (this.vx != 0) {
@@ -332,10 +333,19 @@ export class Entity {
         this.x = target;
         const collisions = this.getCollisions();
         for (const col of collisions) {
+            if (((startVel > 0) && (!col.isSolid.left)) || ((startVel < 0) && (!col.isSolid.right))) continue;
+
             const myBounds = this.getBounds();
             const bounds = col.getBounds();
-            if (startVel > 0) this.x = Math.min(this.x, this.x + bounds.left-myBounds.right - 0.01);
-            else this.x = Math.max(this.x, this.x + bounds.right-myBounds.left + 0.01);
+            let overlap: number;
+            if (startVel > 0) overlap = bounds.left-0.01-myBounds.right;
+            else overlap = bounds.right+0.01-myBounds.left;
+
+            if (Math.abs(overlap) > (Math.abs(startVel)+4)) continue;
+
+            if (startVel > 0) this.x = Math.min(this.x, this.x+overlap);
+            else this.x = Math.max(this.x, this.x+overlap);
+
             this.vx = 0;
             this.onWall = -Math.sign(startVel);
             const diffY = (bounds.top-0.01)-myBounds.bottom;
@@ -363,10 +373,19 @@ export class Entity {
         this.y = target;
         const collisions = this.getCollisions();
         for (const col of collisions) {
+            if (((startVel > 0) && (!col.isSolid.top)) || ((startVel < 0) && (!col.isSolid.bottom))) continue;
+
             const myBounds = this.getBounds();
             const bounds = col.getBounds();
-            if (startVel > 0) this.y = Math.min(this.y, this.y + bounds.top-myBounds.bottom - 0.01);
-            else this.y = Math.max(this.y, this.y + bounds.bottom-myBounds.top + 0.01);
+            let overlap: number;
+            if (startVel > 0) overlap = bounds.top-0.01-myBounds.bottom;
+            else overlap = bounds.bottom+0.01-myBounds.top;
+
+            if (Math.abs(overlap) > (Math.abs(startVel)+4)) continue;
+
+            if (startVel > 0) this.y = Math.min(this.y, this.y+overlap);
+            else this.y = Math.max(this.y, this.y+overlap);
+
             this.vy = 0;
             if (startVel < 0) {
                 this.onCeiling = true;
@@ -402,7 +421,6 @@ export class Entity {
         }
     }
     //#endregion
-
     //#region On-screen detection
 
     protected onScreenEnter() { }
