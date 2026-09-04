@@ -15,13 +15,6 @@ export class Npc extends Entity {
 
         this.spriteOffY = -1;
 
-        this.isSolid = {
-            left: [Npc],
-            right: [Npc],
-            top: [Npc],
-            bottom: []
-        }
-
         this.leaveAgain = false;
 
         this.startX = x, this.startY = y;
@@ -32,26 +25,29 @@ export class Npc extends Entity {
     }
 
     protected override onUpdate(): void {
-        this.vx = 0.8 * this.sx;
+        this.vx = 0.6 * this.sx;
         this.vy += 0.05;
         this.physicsTick();
         if (this.onWall != 0) this.sx = this.onWall;
+
+        for (const ent of this.getCollisions()) if (ent instanceof Npc) {
+            if (ent.x == this.x) continue;
+            this.sx = Math.sign(this.x-ent.x)
+        }
 
         if (Math.abs(this.x-camera.x) > (GAME_SIZE.width + 512)) this.despawn();
     }
 
     // Loading mechanics.
     protected override onScreenEnter(): void {
-        this.show();
-
         if (this.leaveAgain) return;
 
         this.hitboxActive = true;
         this.enableUpdate(true);
+        this.show();
     }
     protected override onScreenLeave(): void {
         this.leaveAgain = false;
-        this.hide();
     }
     private despawn() {
         this.x = this.startX, this.y = this.startY;
@@ -60,5 +56,6 @@ export class Npc extends Entity {
         if (this.isOnScreen()) this.leaveAgain = true;
         this.hitboxActive = false;
         this.enableUpdate(false);
+        this.hide();
     }
 }

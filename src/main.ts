@@ -39,6 +39,9 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
 
     let accum = 0;
     let lastTick = performance.now();
+
+    Editor.loadLevel();
+
     app.ticker.add(() => {
         const now = performance.now();
         let dt = now - lastTick;
