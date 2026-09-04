@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Sprite, Texture } from "pixi.js";
-import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "./main";
+import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "../main";
 
 //#region Constructor types
 type EntityTransform = {
@@ -29,6 +29,12 @@ type EntityBounds = {
 type EntitySolid = {
     left: boolean, right: boolean, top: boolean, bottom: boolean
 };
+//#endregion
+//#region Editor types
+export type IPlaceable = {
+    new (x: number, y: number): Entity,
+    editorImage: EntityImage
+}
 //#endregion
 
 export class Entity {
@@ -67,6 +73,7 @@ export class Entity {
         };
     }
 
+    private static entities = new Set<Entity>();
     protected constructor(transform: EntityTransform, box: EntityCollisionBox, image: EntityImage) {
         this.x = transform.x;
         this.y = transform.y;
@@ -96,9 +103,10 @@ export class Entity {
 
         this.updateEnabled = false;
         this.hitboxEnabled = false;
-        this.destroyed = false;
 
         this.overlapsQuads = [];
+
+        Entity.entities.add(this);
     }
     //#endregion
     //#region Fields
@@ -134,7 +142,7 @@ export class Entity {
     }
     public show() {
         // Don't show destroyed entities
-        if (this.destroyed) return;
+        if (this.isDestroyed()) return;
         container.addChild(this.sprite);
     }
     public hide() {
@@ -152,7 +160,7 @@ export class Entity {
     private updateEnabled: boolean;
     public enableUpdate(enable: boolean) {
         // Don't enable update on destroyed entities
-        if (this.destroyed) return;
+        if (this.isDestroyed()) return;
 
         if (this.updateEnabled == enable) return;
         this.updateEnabled = enable;
@@ -164,15 +172,14 @@ export class Entity {
         Entity.updateEntities.splice(i, 1);
     }
 
-    private destroyed: boolean;
     public isDestroyed(): boolean {
-        return this.destroyed;
+        return !Entity.entities.has(this);
     }
     public destroy() {
         this.enableUpdate(false);
         this.hide();
         this.enableHitbox(false);
-        this.destroyed = true;
+        Entity.entities.delete(this);
     }
 
     protected onUpdate() { }
@@ -184,6 +191,12 @@ export class Entity {
             ent.onUpdate();
             ent.updateHitbox();
             ent.updateSprite();
+        }
+    }
+    public static clear() {
+        const arr = Array.from(this.entities);
+        for (const ent of arr) {
+            ent.destroy();
         }
     }
     //#endregion
@@ -244,7 +257,7 @@ export class Entity {
     private hitboxEnabled: boolean;
     public enableHitbox(enable: boolean) {
         // Don't enable hitbox on destroyed entities
-        if (this.destroyed) return;
+        if (this.isDestroyed()) return;
 
         if (enable == this.hitboxEnabled) return;
         this.hitboxEnabled = enable;
@@ -324,6 +337,7 @@ export class Entity {
     //#endregion
     //#region Physics!
     public physicsTick() {
+        // Move and loop over collisions
         if (this.vx != 0) {
         
         this.onWall = 0;
@@ -333,14 +347,17 @@ export class Entity {
         this.x = target;
         const collisions = this.getCollisions();
         for (const col of collisions) {
+            // Check solid
             if (((startVel > 0) && (!col.isSolid.left)) || ((startVel < 0) && (!col.isSolid.right))) continue;
 
+            // Check overlap
             const myBounds = this.getBounds();
             const bounds = col.getBounds();
             let overlap: number;
             if (startVel > 0) overlap = bounds.left-0.01-myBounds.right;
             else overlap = bounds.right+0.01-myBounds.left;
 
+            // Don't fix too deep collisions
             if (Math.abs(overlap) > (Math.abs(startVel)+4)) continue;
 
             if (startVel > 0) this.x = Math.min(this.x, this.x+overlap);
@@ -353,7 +370,21 @@ export class Entity {
                 const colX = this.x;
                 this.x = target;
                 this.y += diffY;
-                if (this.getCollisions().size > 0) { this.y -= diffY; this.x = colX; } else {
+                // Check if we're colliding now in this very not clean and bad way but if it works it works, right?
+                const myUpdBounds = this.getBounds();
+                const cols = this.getCollisions();
+                let stop = false;
+                for (const movedCol of cols) {
+                    // Repeat same solid check instead of using a function cuz this physics code isn't clean
+                    if (((startVel > 0) && (!col.isSolid.left)) || ((startVel < 0) && (!col.isSolid.right))) continue;
+
+                    const movedBounds = movedCol.getBounds();
+                    if (startVel > 0) overlap = movedBounds.left-0.01-myUpdBounds.right;
+                    else overlap = movedBounds.right+0.01-myUpdBounds.left;
+
+                    if (Math.abs(overlap) <= (Math.abs(startVel)+4)) { stop = true; break; }
+                }
+                if (stop) { this.y -= diffY; this.x = colX; } else {
                     this.vx = startVel;
                     this.onWall = 0;
                     break;
@@ -387,6 +418,7 @@ export class Entity {
             else this.y = Math.max(this.y, this.y+overlap);
 
             this.vy = 0;
+            // Absolutely HORRIBLE code but it works
             if (startVel < 0) {
                 this.onCeiling = true;
                 const diffXL = (bounds.left-0.01)-myBounds.right, diffXR = (bounds.right+0.01)-myBounds.left;
@@ -394,7 +426,20 @@ export class Entity {
                     const colY = this.y;
                     this.x += diffXL;
                     this.y = target;
-                    if (this.getCollisions().size > 0) { this.x -= diffXL; this.y = colY; } else {
+
+                    // First check if there's anything in the way
+                    const myUpdBounds = this.getBounds();
+                    const cols = this.getCollisions();
+                    let stop = false;
+                    for (const movedCol of cols) {
+                        if (!movedCol.isSolid.right) continue;
+
+                        const movedBounds = movedCol.getBounds();
+                        overlap = movedBounds.left-0.01-myUpdBounds.right;
+                        if (Math.abs(overlap) <= (Math.abs(startVel)+4)) { stop = true; break; }
+                    }
+                    // If so, move back, else, update position
+                    if (stop) { this.x -= diffXL; this.y = colY; } else {
                         this.vy = startVel;
                         this.onCeiling = false;
                         if (this.vx >= 0) this.onWall = -1;
@@ -405,7 +450,18 @@ export class Entity {
                     const colY = this.y;
                     this.x += diffXR;
                     this.y = target;
-                    if (this.getCollisions().size > 0) { this.x -= diffXR; this.y = colY; } else {
+
+                    const myUpdBounds = this.getBounds();
+                    const cols = this.getCollisions();
+                    let stop = false;
+                    for (const movedCol of cols) {
+                        if (!movedCol.isSolid.left) continue;
+
+                        const movedBounds = movedCol.getBounds();
+                        overlap = movedBounds.right+0.01-myUpdBounds.left;
+                        if (Math.abs(overlap) <= (Math.abs(startVel)+4)) { stop = true; break; }
+                    }
+                    if (stop) { this.x -= diffXR; this.y = colY; } else {
                         this.vy = startVel;
                         this.onCeiling = false;
                         if (this.vx <= 0) this.onWall = 1;

@@ -1,8 +1,7 @@
 import { Application, Container } from "pixi.js";
-import { Player } from "./player";
-import { Entity } from "./entity";
-import { Block } from "./block";
-import * as Input from "./input";
+import { Entity } from "./entityBases/entity";
+import * as Editor from "./gameSystems/editor";
+import * as Input from "./gameSystems/input";
 
 export let container: Container;
 export let scale: number;
@@ -21,8 +20,6 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
     container = new Container();
     app.stage.addChild(container);
 
-    new Player(100, 100);
-
     function resize() {
         scale = Math.min(
             window.innerWidth / GAME_SIZE.width,
@@ -35,8 +32,6 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
 
     window.onresize = resize;
     resize();
-
-    const lastMousePos = { x: 0, y: 0, noPlace: true };
 
     // Fixed 120 ticks per second for high precision movement and gameplay
     const FIXED_DT = 1000 / 120;
@@ -53,20 +48,8 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
         accum += dt;
 
         while (accum >= FIXED_DT) {
-            const [x, y] = Input.getMousePosWorld().xy;
-            const gx = Math.floor(x/16)*16+8, gy = Math.floor(y/16)*16+8;
-            if (!Input.isMouseDown(0)) lastMousePos.noPlace = true;
-            if (Input.isMouseDown(0) && (lastMousePos.noPlace || ((gx != lastMousePos.x) || (gy != lastMousePos.y)))) {
-                lastMousePos.x = gx, lastMousePos.y = gy;
-                new Block(gx, gy);
-                lastMousePos.noPlace = false;
-            }
-            if (Input.isMouseDown(2)) {
-                for (const ent of Entity.queryPoint(...Input.getMousePosWorld().xy)) if (ent instanceof Block)
-                    ent.destroy();
-            }
-
-            Entity.updateAll();
+            // Update editor or entities.
+            if (Editor.isActive()) Editor.update(); else Entity.updateAll();
             Input.updateInput();
 
             container.pivot.set(camera.x*GLOBAL_SPRITE_SCALE-GAME_SIZE.width/2, camera.y*GLOBAL_SPRITE_SCALE-GAME_SIZE.height/2);

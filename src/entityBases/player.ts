@@ -1,6 +1,6 @@
 import { Entity } from "./entity";
-import * as Input from "./input";
-import { camera } from "./main";
+import * as Input from "../gameSystems/input";
+import { camera } from "../main";
 
 type PlayerStats = {
     baseAcceleration: number,
@@ -49,10 +49,8 @@ const image = await Entity.image("./src/assets/player.png", [
     { x: 18*4, y: 0, width: 16, height: 16 },
     { x: 18*5, y: 0, width: 16, height: 16 },
 ], 0, 1);
+// The player baseclass.
 export class Player extends Entity {
-    private readonly startX: number;
-    private readonly startY: number;
-
     private falling: boolean;
     private jumpBuffer: number;
     private walkFrame: number;
@@ -61,12 +59,12 @@ export class Player extends Entity {
     private onWallBef: number;
     private wallClimbed: boolean;
 
+    public static editorImage = image;
     public constructor(x: number, y: number) {
         super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(14, 14), image);
 
         this.spriteOffY = -1;
-
-        this.startX = x; this.startY = y;
+        
         this.falling = false;
         this.jumpBuffer = 0;
         this.walkFrame = 0;
@@ -121,13 +119,6 @@ export class Player extends Entity {
     }
     protected override onUpdate(): void {
         const stats = this.stats;
-
-        // Reset to start position
-        if (Input.isKeyPressed("KeyR")) {
-            this.x = this.startX, this.y = this.startY;
-            this.vx = 0, this.vy = 0;
-            this.onWall = 0;
-        }
 
         //#region Horizontal movement
 

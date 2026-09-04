@@ -1,4 +1,5 @@
-import { scale, GLOBAL_SPRITE_SCALE, camera } from "./main";
+import { scale, GLOBAL_SPRITE_SCALE, camera } from "../main";
+import * as Editor from "./editor";
 //#region KeyboardKey union
 export type KeyboardKey =
     | "AltLeft" | "AltRight" | "ControlLeft" | "ControlRight" | "MetaLeft" | "MetaRight" | "ShiftLeft" | "ShiftRight"
@@ -111,17 +112,38 @@ const keysPressed = new Set<KeyboardKey>();
 const keysReleased = new Set<KeyboardKey>();
 const keysDown = new Set<KeyboardKey>();
 
+const numKeys: Partial<Record<KeyboardKey, number>> = {
+    Digit0: 0,
+    Digit1: 1,
+    Digit2: 2,
+    Digit3: 3,
+    Digit4: 4,
+    Digit5: 5,
+    Digit6: 6,
+    Digit7: 7,
+    Digit8: 8,
+    Digit9: 9
+}
+
 window.onkeydown = ev => {
     ev.preventDefault();
     if (ev.repeat) return;
     keysPressed.add(ev.code as KeyboardKey);
     keysDown.add(ev.code as KeyboardKey);
-}
+    if (Editor.isActive() && (numKeys[ev.code as KeyboardKey] != undefined))
+        Editor.brushSwitch(numKeys[ev.code as KeyboardKey]!);
+    if (ev.code == "KeyE")
+        Editor.switchActive();
+};
 window.onkeyup = ev => {
     ev.preventDefault();
     keysReleased.add(ev.code as KeyboardKey);
     keysDown.delete(ev.code as KeyboardKey);
-}
+};
+window.onwheel = ev => {
+    ev.preventDefault();
+    if (Editor.isActive()) Editor.cycleEntity(Math.sign(ev.deltaY));
+};
 
 // Very simple mouse detection
 export type MouseButton = 0 | 1 | 2;
@@ -134,16 +156,16 @@ window.onmousedown = ev => {
     ev.preventDefault();
     mousePressed.add(ev.button as MouseButton);
     mouseDown.add(ev.button as MouseButton);
-}
+};
 window.onmouseup = ev => {
     ev.preventDefault();
     mouseReleased.add(ev.button as MouseButton);
     mouseDown.delete(ev.button as MouseButton);
-}
+};
 window.onmousemove = ev => {
     ev.preventDefault();
     mousePosition.x = ((ev.clientX-window.innerWidth/2)/scale)/GLOBAL_SPRITE_SCALE, mousePosition.y = ((ev.clientY-window.innerHeight/2)/scale)/GLOBAL_SPRITE_SCALE;
-}
+};
 
 window.oncontextmenu = ev => ev.preventDefault();
 
