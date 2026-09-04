@@ -65,9 +65,6 @@ export function switchActive() {
     if (active) {
         Entity.clear();
         camera.x = 0, camera.y = 0;
-        for (const obj of ents) {
-            container.addChild(obj.sprite);
-        }
     } else {
         for (const obj of ents) {
             new obj.brush(obj.x, obj.y);
