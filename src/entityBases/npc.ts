@@ -1,3 +1,4 @@
+import { camera, GAME_SIZE } from "../main";
 import { Entity } from "./entity";
 
 const image = await Entity.image("./src/assets/npc.png", [{ x: 0, y: 0, width: 16, height: 16 }], 0, 50);
@@ -14,13 +15,19 @@ export class Npc extends Entity {
 
         this.spriteOffY = -1;
 
-        this.isSolid.top = [Npc];
+        this.isSolid = {
+            left: [Npc],
+            right: [Npc],
+            top: [Npc],
+            bottom: []
+        }
 
         this.leaveAgain = false;
 
         this.startX = x, this.startY = y;
         this.sx = -1;
 
+        this.hitboxActive = false;
         this.enableHitbox(true);
     }
 
@@ -29,22 +36,29 @@ export class Npc extends Entity {
         this.vy += 0.05;
         this.physicsTick();
         if (this.onWall != 0) this.sx = this.onWall;
+
+        if (Math.abs(this.x-camera.x) > (GAME_SIZE.width + 512)) this.despawn();
     }
 
     // Loading mechanics.
     protected override onScreenEnter(): void {
+        this.show();
+
         if (this.leaveAgain) return;
 
-        this.show();
+        this.hitboxActive = true;
         this.enableUpdate(true);
     }
     protected override onScreenLeave(): void {
         this.leaveAgain = false;
+        this.hide();
+    }
+    private despawn() {
         this.x = this.startX, this.y = this.startY;
         this.vx = 0, this.vy = 0;
         this.sx = -1;
         if (this.isOnScreen()) this.leaveAgain = true;
-        this.hide();
+        this.hitboxActive = false;
         this.enableUpdate(false);
     }
 }

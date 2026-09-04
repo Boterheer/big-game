@@ -96,6 +96,7 @@ export class Entity {
         this.onCeiling = false;
 
         this.isSolid = { left: [], right: [], top: [], bottom: [] };
+        this.hitboxActive = true;
 
         this.textures = [...image.textures];
         this.sprite = new Sprite(this.textures[image.startQuad]);
@@ -131,6 +132,7 @@ export class Entity {
     public onCeiling: boolean;
 
     public isSolid: EntitySolid;
+    public hitboxActive: boolean;
 
     private readonly textures: Texture[];
     private readonly sprite: Sprite;
@@ -331,7 +333,7 @@ export class Entity {
                 // We're not allowed to touch ourselves lol ayoo sus
                 if (ent == this) continue;
                 // If we collide then add it to the list
-                if (this.collidesWith(ent)) collisions.add(ent);
+                if (ent.hitboxActive && this.collidesWith(ent)) collisions.add(ent);
             }
         }
         return collisions;
