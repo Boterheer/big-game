@@ -5,6 +5,7 @@ import * as Input from "./gameSystems/input";
 
 export let container: Container;
 export let scale: number;
+export let time: number = 0;
 
 export const GAME_RESOLUTION: { readonly width: number, readonly height: number } = { width: 1920, height: 1080 };
 export const GLOBAL_SPRITE_SCALE = 4;
@@ -55,6 +56,8 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
             // Update editor or entities.
             if (Editor.isActive()) Editor.update(); else Entity.updateAll();
             Input.updateInput();
+
+            time++;
 
             container.pivot.set(camera.x*GLOBAL_SPRITE_SCALE-GAME_RESOLUTION.width/2, camera.y*GLOBAL_SPRITE_SCALE-GAME_RESOLUTION.height/2);
 

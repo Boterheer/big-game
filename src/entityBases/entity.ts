@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Sprite, Texture } from "pixi.js";
-import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "../main";
+import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE, time } from "../main";
 
 //#region Constructor types
 type EntityTransform = {
@@ -90,6 +90,8 @@ export class Entity {
         this.width = box.width;
         this.height = box.height;
 
+        this.spawnTime = time;
+
         this.onGround = false;
         this.airTime = Number.MAX_SAFE_INTEGER;
         this.onWall = 0;
@@ -126,6 +128,8 @@ export class Entity {
     public width: number;
     public height: number;
 
+    private spawnTime: number;
+
     public onGround: boolean;
     public airTime: number;
     public onWall: number;
@@ -158,6 +162,8 @@ export class Entity {
     }
     //#endregion
     //#region Lifecycle stuff
+    public lifeTime() { return time-this.spawnTime; }
+
     private static readonly updateEntities: Entity[] = [];
 
     private updateEnabled: boolean;
@@ -175,6 +181,7 @@ export class Entity {
         Entity.updateEntities.splice(i, 1);
     }
 
+    protected onDestroyed() { }
     public isDestroyed(): boolean {
         return !Entity.entities.has(this);
     }
@@ -184,6 +191,7 @@ export class Entity {
         this.enableHitbox(false);
         Entity.onScreen.delete(this);
         Entity.entities.delete(this);
+        this.onDestroyed();
     }
 
     protected onUpdate() { }
@@ -202,6 +210,13 @@ export class Entity {
         for (const ent of arr) {
             ent.destroy();
         }
+    }
+
+    protected onLevelStart() { }
+    public static levelStart() {
+        this.forceActiveHitbox = true;
+        for (const ent of this.entities) ent.onLevelStart();
+        this.forceActiveHitbox = false;
     }
     //#endregion
     //#region Collision detection and allat
@@ -319,6 +334,7 @@ export class Entity {
         return result;
     }
 
+    private static forceActiveHitbox = false;
     public getCollisions(): Set<Entity> {
         // Auto-update hitbox cuz why not
         this.updateHitbox();
@@ -333,7 +349,7 @@ export class Entity {
                 // We're not allowed to touch ourselves lol ayoo sus
                 if (ent == this) continue;
                 // If we collide then add it to the list
-                if (ent.hitboxActive && this.collidesWith(ent)) collisions.add(ent);
+                if ((ent.hitboxActive || Entity.forceActiveHitbox) && this.collidesWith(ent)) collisions.add(ent);
             }
         }
         return collisions;

@@ -6,8 +6,14 @@ const image = await Entity.image("./src/assets/npc.png", [{ x: 0, y: 0, width: 1
 export class Npc extends Entity {
     private leaveAgain: boolean;
 
+    // Stacking is a literal hell to implement but this is prob a stable approach.
+    private stacked: boolean;
+    private stackedUp: Npc|null;
+
     private startX: number;
     private startY: number;
+
+    private spawned: boolean;
 
     public static editorImage = image;
     public constructor(x: number, y: number) {
@@ -17,14 +23,35 @@ export class Npc extends Entity {
 
         this.leaveAgain = false;
 
+        this.stacked = false;
+        this.stackedUp = null;
+
         this.startX = x, this.startY = y;
+
+        this.spawned = false;
+
         this.sx = -1;
 
         this.hitboxActive = false;
         this.enableHitbox(true);
     }
 
+    protected override onLevelStart(): void {
+        const bottom = this.getBounds().bottom;
+        this.y += 8;
+        for (const ent of this.getCollisions()) if (ent instanceof Npc) {
+            if (bottom < ent.getBounds().top) {
+                this.stacked = true;
+                ent.stackedUp = this;
+                break;
+            }
+        }
+        this.y -= 8;
+    }
+
     protected override onUpdate(): void {
+        this.spriteOffX = 0;
+        
         this.vx = 0.6 * this.sx;
         this.vy += 0.05;
         this.physicsTick();
@@ -35,16 +62,49 @@ export class Npc extends Entity {
             this.sx = Math.sign(this.x-ent.x)
         }
 
+        let i = 0;
+        let stack: Npc = this;
+        while (stack.stackedUp != null) {
+            const stackedUp = stack.stackedUp;
+            stackedUp.x = stack.x;
+            stackedUp.y = stack.y-16;
+            stackedUp.spriteOffX = Math.sin(stackedUp.lifeTime()*0.04+i*Math.PI/2)*2;
+            stackedUp.updateHitbox();
+            stackedUp.updateSprite();
+
+            stack = stackedUp;
+            i++;
+        }
+
         if (Math.abs(this.x-camera.x) > (GAME_SIZE.width + 512)) this.despawn();
+    }
+
+    protected override onDestroyed(): void {
+        if (!this.spawned) return;
+
+        if (this.stackedUp != null) this.stackedUp.enableUpdate(true);
+        this.stackedUp = null;
+        this.stacked = false;
     }
 
     // Loading mechanics.
     protected override onScreenEnter(): void {
+        if (this.stacked) return;
         if (this.leaveAgain) return;
 
         this.hitboxActive = true;
         this.enableUpdate(true);
         this.show();
+        this.spawned = true;
+
+        let stack: Npc = this;
+        while (stack.stackedUp != null) {
+            const stackedUp = stack.stackedUp;
+            stackedUp.hitboxActive = true;
+            stackedUp.show();
+            stack = stackedUp;
+            stackedUp.spawned = true;
+        }
     }
     protected override onScreenLeave(): void {
         this.leaveAgain = false;
@@ -54,7 +114,16 @@ export class Npc extends Entity {
         this.vx = 0, this.vy = 0;
         this.sx = -1;
         if (this.isOnScreen()) this.leaveAgain = true;
+        let stack: Npc = this;
+        while (stack.stackedUp != null) {
+            const stackedUp = stack.stackedUp;
+            stackedUp.hitboxActive = false;
+            stackedUp.hide();
+            stackedUp.spawned = false;
+            stack = stackedUp;
+        }
         this.hitboxActive = false;
+        this.spawned = false;
         this.enableUpdate(false);
         this.hide();
     }

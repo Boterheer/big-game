@@ -129,7 +129,6 @@ export function switchActive() {
     active = !active;
     if (active) {
         Entity.clear();
-        camera.x = 0, camera.y = 0;
         updateVisible();
     } else {
         visibleEnts.clear();
@@ -137,6 +136,7 @@ export function switchActive() {
             container.removeChild(sprites.get(obj)!);
             new brushes[obj.brush[0]]![obj.brush[1]]!(obj.x, obj.y);
         }
+        Entity.levelStart();
     }
 }
 export function loadLevel() {
