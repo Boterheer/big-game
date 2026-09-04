@@ -26,8 +26,9 @@ type EntityBounds = {
     left: number, right: number,
     top: number, bottom: number
 };
+type EntityConstructor = new (...args: any[]) => Entity;
 type EntitySolid = {
-    left: boolean, right: boolean, top: boolean, bottom: boolean
+    left: EntityConstructor[], right: EntityConstructor[], top: EntityConstructor[], bottom: EntityConstructor[]
 };
 //#endregion
 //#region Editor types
@@ -74,7 +75,7 @@ export class Entity {
     }
 
     private static entities = new Set<Entity>();
-    protected constructor(transform: EntityTransform, box: EntityCollisionBox, image: EntityImage) {
+    public constructor(transform: EntityTransform, box: EntityCollisionBox, image: EntityImage) {
         this.x = transform.x;
         this.y = transform.y;
         this.spriteOffX = 0;
@@ -94,7 +95,7 @@ export class Entity {
         this.onWall = 0;
         this.onCeiling = false;
 
-        this.isSolid = { left: false, right: false, top: false, bottom: false };
+        this.isSolid = { left: [], right: [], top: [], bottom: [] };
 
         this.textures = [...image.textures];
         this.sprite = new Sprite(this.textures[image.startQuad]);
@@ -179,12 +180,12 @@ export class Entity {
         this.enableUpdate(false);
         this.hide();
         this.enableHitbox(false);
+        Entity.onScreen.delete(this);
         Entity.entities.delete(this);
     }
 
     protected onUpdate() { }
     public static updateAll() {
-        this.CheckOnScreen();
         for (let i = 0; i < this.updateEntities.length; i++) {
             const ent = this.updateEntities[i]!;
             if (!ent.updateEnabled) continue;
@@ -192,6 +193,7 @@ export class Entity {
             ent.updateHitbox();
             ent.updateSprite();
         }
+        this.CheckOnScreen();
     }
     public static clear() {
         const arr = Array.from(this.entities);
@@ -336,6 +338,12 @@ export class Entity {
     }
     //#endregion
     //#region Physics!
+    private solidCollisionWith(ent: Entity, side: keyof EntitySolid): boolean {
+        const solid = ent.isSolid[side];
+        for (const constr of solid)
+            if (this instanceof constr) return true;
+        return false;
+    }
     public physicsTick() {
         // Move and loop over collisions
         if (this.vx != 0) {
@@ -348,7 +356,7 @@ export class Entity {
         const collisions = this.getCollisions();
         for (const col of collisions) {
             // Check solid
-            if (((startVel > 0) && (!col.isSolid.left)) || ((startVel < 0) && (!col.isSolid.right))) continue;
+            if (((startVel > 0) && (!this.solidCollisionWith(col, "left"))) || ((startVel < 0) && (!this.solidCollisionWith(col, "right")))) continue;
 
             // Check overlap
             const myBounds = this.getBounds();
@@ -376,7 +384,7 @@ export class Entity {
                 let stop = false;
                 for (const movedCol of cols) {
                     // Repeat same solid check instead of using a function cuz this physics code isn't clean
-                    if (((startVel > 0) && (!col.isSolid.left)) || ((startVel < 0) && (!col.isSolid.right))) continue;
+                    if (((startVel > 0) && (!this.solidCollisionWith(col, "left"))) || ((startVel < 0) && (!this.solidCollisionWith(col, "right")))) continue;
 
                     const movedBounds = movedCol.getBounds();
                     if (startVel > 0) overlap = movedBounds.left-0.01-myUpdBounds.right;
@@ -404,7 +412,7 @@ export class Entity {
         this.y = target;
         const collisions = this.getCollisions();
         for (const col of collisions) {
-            if (((startVel > 0) && (!col.isSolid.top)) || ((startVel < 0) && (!col.isSolid.bottom))) continue;
+            if (((startVel > 0) && (!this.solidCollisionWith(col, "top"))) || ((startVel < 0) && (!this.solidCollisionWith(col, "bottom")))) continue;
 
             const myBounds = this.getBounds();
             const bounds = col.getBounds();
@@ -421,7 +429,7 @@ export class Entity {
             // Absolutely HORRIBLE code but it works
             if (startVel < 0) {
                 this.onCeiling = true;
-                const diffXL = (bounds.left-0.01)-myBounds.right, diffXR = (bounds.right+0.01)-myBounds.left;
+                const diffXL = bounds.left-0.01-myBounds.right, diffXR = bounds.right+0.01-myBounds.left;
                 if (Math.abs(diffXL) < 8) {
                     const colY = this.y;
                     this.x += diffXL;
@@ -432,10 +440,10 @@ export class Entity {
                     const cols = this.getCollisions();
                     let stop = false;
                     for (const movedCol of cols) {
-                        if (!movedCol.isSolid.right) continue;
+                        if (!this.solidCollisionWith(movedCol, "bottom")) continue;
 
                         const movedBounds = movedCol.getBounds();
-                        overlap = movedBounds.left-0.01-myUpdBounds.right;
+                        overlap = movedBounds.bottom+0.01-myUpdBounds.top;
                         if (Math.abs(overlap) <= (Math.abs(startVel)+4)) { stop = true; break; }
                     }
                     // If so, move back, else, update position
@@ -455,10 +463,10 @@ export class Entity {
                     const cols = this.getCollisions();
                     let stop = false;
                     for (const movedCol of cols) {
-                        if (!movedCol.isSolid.left) continue;
+                        if (!this.solidCollisionWith(movedCol, "bottom")) continue;
 
                         const movedBounds = movedCol.getBounds();
-                        overlap = movedBounds.right+0.01-myUpdBounds.left;
+                        overlap = movedBounds.bottom+0.01-myUpdBounds.top;
                         if (Math.abs(overlap) <= (Math.abs(startVel)+4)) { stop = true; break; }
                     }
                     if (stop) { this.x -= diffXR; this.y = colY; } else {
@@ -479,25 +487,32 @@ export class Entity {
     //#endregion
     //#region On-screen detection
 
+    private static readonly EXPAND_X = 128;
+    private static readonly EXPAND_Y = 512;
+
     protected onScreenEnter() { }
     protected onScreenLeave() { }
 
     public static GetOnScreen(): Entity[] {
         return Array.from(this.onScreen);
     }
+    public isOnScreen(): boolean {
+        this.updateHitbox();
+        return Entity.queryRect(camera.x, camera.y, GAME_SIZE.width+Entity.EXPAND_X, GAME_SIZE.height+Entity.EXPAND_Y).has(this);
+    }
 
     private static onScreen = new Set<Entity>();
     private static CheckOnScreen() {
-        const onScreenNow = this.queryRect(camera.x, camera.y, GAME_SIZE.width+128, GAME_SIZE.height+128);
+        const onScreenNow = this.queryRect(camera.x, camera.y, GAME_SIZE.width+this.EXPAND_X, GAME_SIZE.height+this.EXPAND_Y);
         for (const ent of onScreenNow) {
             if (!this.onScreen.has(ent)) {
-                ent.onScreenEnter();
                 this.onScreen.add(ent);
+                ent.onScreenEnter();
             }
         }
         for (const ent of this.onScreen) if (!onScreenNow.has(ent)) {
-            ent.onScreenLeave();
             this.onScreen.delete(ent);
+            ent.onScreenLeave();
         }
     }
 

@@ -2,6 +2,7 @@ import { Sprite } from "pixi.js";
 import { Block } from "../entityBases/block";
 import { Entity, type IPlaceable } from "../entityBases/entity";
 import { Player } from "../entityBases/player";
+import { Npc } from "../entityBases/npc";
 import { camera, container, GLOBAL_SPRITE_SCALE } from "../main";
 import * as Input from "./input";
 
@@ -9,8 +10,9 @@ type PlacedEnt = { x: number, y: number, brush: IPlaceable, sprite: Sprite };
 const ents: PlacedEnt[] = [];
 
 const brushes: Record<number, IPlaceable[]> = {
-    1: [Player],
-    2: [Block]
+    0: [Player],
+    1: [Block],
+    2: [Npc]
 };
 let brush: [number, number] = [0, 0];
 

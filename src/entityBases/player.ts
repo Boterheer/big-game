@@ -1,6 +1,8 @@
 import { Entity } from "./entity";
 import * as Input from "../gameSystems/input";
 import { camera } from "../main";
+import { Npc } from "./npc";
+import * as Editor from "../gameSystems/editor";
 
 type PlayerStats = {
     baseAcceleration: number,
@@ -20,6 +22,8 @@ type PlayerStats = {
     maxFallSpeed: number,
 
     jumpForce: number,
+    stompForce: number,
+    stompBoost: number,
     jumpPeakWindow: number,
     coyoteTime: number,
     jumpBuffer: number,
@@ -48,7 +52,7 @@ const image = await Entity.image("./src/assets/player.png", [
     { x: 18*3, y: 0, width: 16, height: 16 },
     { x: 18*4, y: 0, width: 16, height: 16 },
     { x: 18*5, y: 0, width: 16, height: 16 },
-], 0, 1);
+], 0, 100);
 // The player baseclass.
 export class Player extends Entity {
     private falling: boolean;
@@ -97,9 +101,11 @@ export class Player extends Entity {
         maxFallSpeed: 8.0,
 
         jumpForce: 2.0,
+        stompForce: 2.6,
+        stompBoost: 0.6,
         jumpPeakWindow: 0.6,
         coyoteTime: 20,
-        jumpBuffer: 60,
+        jumpBuffer: 20,
 
         wallSlideGravityDecrease: 0.01,
         downwardsWallSlideGravityDecrease: 0.04,
@@ -252,6 +258,18 @@ export class Player extends Entity {
         this.onWallBef = this.onWall;
         if (this.airTime < stats.coyoteTime) this.onWallBef = 0; // So you can wallrun from the ground
         this.physicsTick(); // Move the player with arcadey physics
+
+        const myBounds = this.getBounds();
+        for (const col of this.getCollisions()) if (col instanceof Npc) {
+            const oBounds = col.getBounds();
+            const overlap = oBounds.top-myBounds.bottom;
+            if (Math.abs(overlap) > (Math.abs(this.vy)+4)) { Editor.switchActive(); return; }
+            this.vx = (Math.abs(this.vx)+stats.stompBoost)*ax;
+            this.vy = -stats.stompForce;
+            this.jumpBuffer = 0;
+            this.falling = false;
+            col.destroy();
+        }
 
         camera.x = this.x, camera.y = this.y;
     }
