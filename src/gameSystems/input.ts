@@ -126,7 +126,7 @@ const numKeys: Partial<Record<KeyboardKey, number>> = {
 }
 
 window.onkeydown = ev => {
-    ev.preventDefault();
+    if (ev.code != "F11") ev.preventDefault();
     if (ev.repeat) return;
     keysPressed.add(ev.code as KeyboardKey);
     keysDown.add(ev.code as KeyboardKey);
