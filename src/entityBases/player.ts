@@ -63,7 +63,7 @@ export class Player extends Entity {
     private onWallBef: number;
     private wallClimbed: boolean;
 
-    public static editorImage = image;
+    public static editorImages = [image];
     public constructor(x: number, y: number) {
         super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(14, 14), image);
 

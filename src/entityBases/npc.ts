@@ -12,12 +12,15 @@ export class Npc extends Entity {
 
     private startX: number;
     private startY: number;
+    private startRot: number;
+    private startSx: number;
+    private startSy: number;
 
     private spawned: boolean;
 
-    public static editorImage = image;
-    public constructor(x: number, y: number) {
-        super(Entity.transform(x, y, 0, 1, 1), Entity.collisionBox(14, 14), image);
+    public static editorImages = [image];
+    public constructor(x: number, y: number, r: number, sx: number, sy: number, subType: number) {
+        super(Entity.transform(x, y, r, sx, sy), Entity.collisionBox(14, 14), image);
 
         this.spriteOffY = -1;
 
@@ -27,10 +30,10 @@ export class Npc extends Entity {
         this.stackedUp = null;
 
         this.startX = x, this.startY = y;
+        this.startRot = r;
+        this.startSx = sx, this.startSy = sy;
 
         this.spawned = false;
-
-        this.sx = -1;
 
         this.hitboxActive = false;
         this.enableHitbox(true);
@@ -55,11 +58,11 @@ export class Npc extends Entity {
         this.vx = 0.6 * this.sx;
         this.vy += 0.05;
         this.physicsTick();
-        if (this.onWall != 0) this.sx = this.onWall;
+        if (this.onWall != 0) this.sx = this.onWall*Math.abs(this.sx);
 
         for (const ent of this.getCollisions()) if (ent instanceof Npc) {
             if (ent.x == this.x) continue;
-            this.sx = Math.sign(this.x-ent.x)
+            this.sx = Math.sign(this.x-ent.x)*Math.abs(this.sx);
         }
 
         let i = 0;
@@ -76,7 +79,7 @@ export class Npc extends Entity {
             i++;
         }
 
-        if (Math.abs(this.x-camera.x) > (GAME_SIZE.width + 512)) this.despawn();
+        if (Math.abs(this.x-camera.x) > (GAME_SIZE.width + 256)) this.despawn();
     }
 
     protected override onDestroyed(): void {
@@ -111,8 +114,9 @@ export class Npc extends Entity {
     }
     private despawn() {
         this.x = this.startX, this.y = this.startY;
+        this.rotation = this.startRot;
+        this.sx = this.startSx, this.sy = this.startSy;
         this.vx = 0, this.vy = 0;
-        this.sx = -1;
         if (this.isOnScreen()) this.leaveAgain = true;
         let stack: Npc = this;
         while (stack.stackedUp != null) {

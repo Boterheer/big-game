@@ -16,7 +16,7 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
     // Just some PixiJS setup
     const app = new Application();
 
-    await app.init({ width: GAME_RESOLUTION.width, height: GAME_RESOLUTION.height, antialias: false, backgroundColor: "blue" });
+    await app.init({ width: GAME_RESOLUTION.width, height: GAME_RESOLUTION.height, antialias: false, backgroundColor: "#248df0" });
     document.body.appendChild(app.canvas);
 
     container = new Container();

@@ -15,7 +15,7 @@ type EntityImageQuad = {
     x: number, y: number,
     width: number, height: number
 }
-type EntityImage = {
+export type EntityImage = {
     readonly textures: Texture[],
     startQuad: number,
     order: number
@@ -33,8 +33,8 @@ type EntitySolid = {
 //#endregion
 //#region Editor types
 export type IPlaceable = {
-    new (x: number, y: number): Entity,
-    editorImage: EntityImage
+    new (x: number, y: number, r: number, sx: number, sy: number, subType: number): Entity,
+    editorImages: EntityImage[],
 }
 //#endregion
 

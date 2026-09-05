@@ -1,18 +1,21 @@
 import { Sprite } from "pixi.js";
-import { Block } from "../entityBases/block";
 import { Entity, type IPlaceable } from "../entityBases/entity";
 import { Player } from "../entityBases/player";
 import { Npc } from "../entityBases/npc";
 import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "../main";
 import * as Input from "./input";
+import { Flower } from "../entities/flower";
+import { Grass } from "../entities/grass";
+import { Dirt } from "../entities/dirt";
 
 const brushes: Record<number, IPlaceable[]> = {
     0: [Player],
-    1: [Block],
-    2: [Npc]
+    1: [Grass, Dirt],
+    2: [Npc],
+    3: [Flower]
 };
 
-type PlacedEnt = { x: number, y: number, brush: [number, number] };
+type PlacedEnt = { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number] };
 const ents: PlacedEnt[] = [];
 const sprites = new Map<PlacedEnt, Sprite>();
 
@@ -69,7 +72,9 @@ function updateVisible() {
     }
 }
 
-let brush: [number, number] = [0, 0];
+// Omg the subtype code is so bad :sob:
+// But it works lol
+let brush: [number, number, number] = [0, 0, 0];
 
 let active = true;
 
@@ -77,25 +82,45 @@ export function isActive() { return active; }
 
 let placing = false;
 let gmx = 0, gmy = 0;
+let rot = 0;
+let sx = 1, sy = 1;
+const spr = new Sprite(brushes[0]![0]!.editorImages[0]!.textures[0]!);
+spr.zIndex = 100_000;
 export function update() {
     const speed = Input.isKeyDown("KeyX") ? 8.0 : 2.4;
     camera.x += Input.getKeyAxis("ArrowLeft", "ArrowRight") * speed, camera.y += Input.getKeyAxis("ArrowUp", "ArrowDown") * speed;
 
     // Get mouse grid location
     const [mx, my] = Input.getMousePosWorld().xy;
-    const newGmx = Math.floor(mx/16)*16+8, newGmy = Math.floor(my/16)*16+8;
+    const newGmx = Input.isKeyDown("AltLeft") ? mx : Math.floor(mx/16)*16+8, newGmy = Input.isKeyDown("AltLeft") ? my : Math.floor(my/16)*16+8;
+    const mMoveX = newGmx-gmx, mMoveY = newGmy-gmy;
+    if (Input.isKeyDown("KeyR")) {
+        rot += mMoveX*0.02;
+    }
+    if (Input.isKeyDown("KeyF")) {
+        sx += mMoveX/16;
+        sy += mMoveY/16;
+    }
+    if (Input.isKeyPressed("KeyG")) {
+        sx = 1, sy = 1;
+        rot = 0;
+    }
+    spr.position.set(gmx*GLOBAL_SPRITE_SCALE, gmy*GLOBAL_SPRITE_SCALE);
+    spr.rotation = rot;
+    spr.scale.set(sx*GLOBAL_SPRITE_SCALE, sy*GLOBAL_SPRITE_SCALE);
     // Stop placing
     if (!Input.isMouseDown(0)) placing = false;
     // Check if the mouse moved
-    if (((gmx != newGmx) || (gmy != newGmy)) || (!placing)) {
+    if (((!Input.isKeyDown("AltLeft")) && ((gmx != newGmx) || (gmy != newGmy))) || (!placing)) {
         gmx = newGmx, gmy = newGmy;
         if (Input.isMouseDown(0)) {
             const br = brushes[brush[0]]![brush[1]]!
-            const spr = new Sprite(br.editorImage.textures[0]);
+            const spr = new Sprite(br.editorImages[brush[2]]!.textures[0]);
             spr.position.set(gmx*GLOBAL_SPRITE_SCALE, gmy*GLOBAL_SPRITE_SCALE);
-            spr.scale.set(GLOBAL_SPRITE_SCALE);
+            spr.rotation = rot;
+            spr.scale.set(sx*GLOBAL_SPRITE_SCALE, sy*GLOBAL_SPRITE_SCALE);
             container.addChild(spr);
-            const newEnt = { x: gmx, y: gmy, brush: [...brush] as [number, number] };
+            const newEnt = { x: gmx, y: gmy, r: rot, sx: sx, sy: sy, brush: [...brush] as [number, number, number] };
             ents.push(newEnt);
             sprites.set(newEnt, spr);
             addHash(newEnt);
@@ -118,11 +143,23 @@ export function update() {
 }
 export function brushSwitch(n: number) {
     if (brushes[n] != undefined) brush[0] = n;
-    brush[1] %= brushes[brush[0]]!.length;
+    brush[1] = 0;
+    brush[2] = 0;
+    spr.texture = brushes[n]![brush[1]]!.editorImages[brush[2]]!.textures[0]!;
 }
 export function cycleEntity(upOrDown: number) {
+    if (Input.isKeyDown("ShiftLeft")) {
+        brush[2] += upOrDown;
+        if (brush[2] < 0) brush[2] = brushes[brush[0]]![brush[1]]!.editorImages.length-1;
+        brush[2] %= brushes[brush[0]]![brush[1]]!.editorImages.length;
+        spr.texture = brushes[brush[0]]![brush[1]]!.editorImages[brush[2]]!.textures[0]!;
+        return;
+    }
+
     brush[1] += upOrDown;
+    if (brush[1] < 0) brush[1] = brushes[brush[0]]!.length-1;
     brush[1] %= brushes[brush[0]]!.length;
+    spr.texture = brushes[brush[0]]![brush[1]]!.editorImages[brush[2]]!.textures[0]!;
 }
 export function switchActive() {
     localStorage.setItem("level", JSON.stringify(ents));
@@ -130,24 +167,29 @@ export function switchActive() {
     if (active) {
         Entity.clear();
         updateVisible();
+        container.addChild(spr);
     } else {
+        container.removeChild(spr);
         visibleEnts.clear();
         for (const obj of ents) {
             container.removeChild(sprites.get(obj)!);
-            new brushes[obj.brush[0]]![obj.brush[1]]!(obj.x, obj.y);
+            new brushes[obj.brush[0]]![obj.brush[1]]!(obj.x, obj.y, obj.r, obj.sx, obj.sy, obj.brush[2]);
         }
         Entity.levelStart();
     }
 }
 export function loadLevel() {
+    container.addChild(spr);
     const dataStr = localStorage.getItem("level");
     if (dataStr == null) return;
     const data: PlacedEnt[] = JSON.parse(dataStr);
+    if (data == null) return;
     for (const obj of data) {
         const br = brushes[obj.brush[0]]![obj.brush[1]]!
-        const spr = new Sprite(br.editorImage.textures[0]);
+        const spr = new Sprite(br.editorImages[obj.brush[2]]!.textures[0]);
         spr.position.set(obj.x*GLOBAL_SPRITE_SCALE, obj.y*GLOBAL_SPRITE_SCALE);
-        spr.scale.set(GLOBAL_SPRITE_SCALE);
+        spr.rotation = obj.r;
+        spr.scale.set(obj.sx*GLOBAL_SPRITE_SCALE, obj.sy*GLOBAL_SPRITE_SCALE);
         container.addChild(spr);
         ents.push(obj);
         sprites.set(obj, spr);

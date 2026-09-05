@@ -141,7 +141,6 @@ window.onkeyup = ev => {
     keysDown.delete(ev.code as KeyboardKey);
 };
 window.onwheel = ev => {
-    ev.preventDefault();
     if (Editor.isActive()) Editor.cycleEntity(Math.sign(ev.deltaY));
 };
 
