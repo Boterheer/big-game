@@ -20,6 +20,7 @@ export const camera: { x: number, y: number } = { x: 0, y: 0 };
     document.body.appendChild(app.canvas);
 
     container = new Container();
+    container.sortableChildren = true;
     app.stage.addChild(container);
 
     function resize() {
