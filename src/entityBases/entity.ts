@@ -402,7 +402,7 @@ export class Entity {
                 let stop = false;
                 for (const movedCol of cols) {
                     // Repeat same solid check instead of using a function cuz this physics code isn't clean
-                    if (((startVel > 0) && (!this.solidCollisionWith(col, "left"))) || ((startVel < 0) && (!this.solidCollisionWith(col, "right")))) continue;
+                    if (((startVel > 0) && (!this.solidCollisionWith(movedCol, "left"))) || ((startVel < 0) && (!this.solidCollisionWith(movedCol, "right")))) continue;
 
                     const movedBounds = movedCol.getBounds();
                     if (startVel > 0) overlap = movedBounds.left-0.01-myUpdBounds.right;

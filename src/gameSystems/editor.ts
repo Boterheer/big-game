@@ -5,6 +5,7 @@ import { Npc } from "../entityBases/npc";
 import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "../main";
 import * as Input from "./input";
 import { Flower } from "../entities/flower";
+import { Vine } from "../entities/vine";
 import { Grass } from "../entities/grass";
 import { Dirt } from "../entities/dirt";
 
@@ -12,7 +13,7 @@ const brushes: Record<number, IPlaceable[]> = {
     0: [Player],
     1: [Grass, Dirt],
     2: [Npc],
-    3: [Flower]
+    3: [Flower, Vine]
 };
 
 type PlacedEnt = { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number] };
