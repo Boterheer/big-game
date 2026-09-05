@@ -70,6 +70,7 @@ function updateVisible() {
         container.removeChild(sprites.get(ent)!);
         visibleEnts.delete(ent);
     }
+    container.sortChildren();
 }
 
 // Omg the subtype code is so bad :sob:
@@ -192,9 +193,9 @@ export function loadLevel() {
         spr.rotation = obj.r;
         spr.scale.set(obj.sx*GLOBAL_SPRITE_SCALE, obj.sy*GLOBAL_SPRITE_SCALE);
         spr.zIndex = br.editorImages[obj.brush[2]]!.order;
-        container.addChild(spr);
         ents.push(obj);
         sprites.set(obj, spr);
         addHash(obj);
     }
+    updateVisible();
 }
