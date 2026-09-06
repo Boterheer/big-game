@@ -7,6 +7,7 @@ const images = [
 ]
 export class Flower extends BGO {
     public static editorImages = images;
+    public static numKey = 2;
     public constructor(x: number, y: number, r: number, sx: number, sy: number, subType: number) {
         super(x, y, r, sx, sy, subType, images[subType]!);
     }

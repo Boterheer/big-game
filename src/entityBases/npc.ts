@@ -19,6 +19,7 @@ export class Npc extends Entity {
     private spawned: boolean;
 
     public static editorImages = [image];
+    public static numKey = 3;
     public constructor(x: number, y: number, r: number, sx: number, sy: number, subType: number) {
         super(Entity.transform(x, y, r, sx, sy), Entity.collisionBox(14, 14), image);
 

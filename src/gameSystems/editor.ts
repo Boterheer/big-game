@@ -1,20 +1,20 @@
 import { Sprite } from "pixi.js";
 import { Entity, type IPlaceable } from "../entityBases/entity";
-import { Player } from "../entityBases/player";
-import { Npc } from "../entityBases/npc";
 import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "../main";
 import * as Input from "./input";
-import { Flower } from "../entities/flower";
-import { Vine } from "../entities/vine";
-import { Grass } from "../entities/grass";
-import { Dirt } from "../entities/dirt";
+import * as Placeables from  "../entities";
 
-const brushes: Record<number, IPlaceable[]> = {
-    0: [Player],
-    1: [Grass, Dirt],
-    2: [Npc],
-    3: [Flower, Vine]
-};
+const brushes: Record<number, IPlaceable[]> = {};
+
+function addBrush(ent: IPlaceable, brush: number) {
+    const br = brushes[brush] ?? [];
+    br.push(ent);
+    brushes[brush] = br;
+}
+
+for (const placeable of Object.values(Placeables)) {
+    addBrush(placeable, placeable.numKey);
+}
 
 type PlacedEnt = { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number] };
 const ents: PlacedEnt[] = [];
@@ -148,7 +148,7 @@ export function brushSwitch(n: number) {
     if (brushes[n] != undefined) brush[0] = n;
     brush[1] = 0;
     brush[2] = 0;
-    selection.texture = brushes[n]![brush[1]]!.editorImages[brush[2]]!.textures[0]!;
+    selection.texture = brushes[brush[0]]![brush[1]]!.editorImages[brush[2]]!.textures[0]!;
 }
 export function cycleEntity(upOrDown: number) {
     if (Input.isKeyDown("ShiftLeft")) {

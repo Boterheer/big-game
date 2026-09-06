@@ -35,6 +35,7 @@ type EntitySolid = {
 export type IPlaceable = {
     new (x: number, y: number, r: number, sx: number, sy: number, subType: number): Entity,
     editorImages: EntityImage[],
+    numKey: number
 }
 //#endregion
 
