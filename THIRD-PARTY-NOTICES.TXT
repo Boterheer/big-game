@@ -1,5 +1,12 @@
------------------------------------------------------------------
-PixiJS by PixiJS Team
-https://pixijs.com/
-Licensed under the MIT license
------------------------------------------------------------------
+--------------------------------------
+LÖVE (Love2D)
+--------------------------------------
+
+This game uses LÖVE, an open-source game framework for Lua.
+
+Copyright © 2006–2026 LÖVE development team.
+Licensed under the zlib License.
+
+https://love2d.org/
+
+--------------------------------------

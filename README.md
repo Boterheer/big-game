@@ -1,6 +1,6 @@
-Developed by Jipjang Games
+Developed by Jipjang Studios
 
 Third-party libraries used:
-PixiJS - awesome fast graphics lib
+- LÖVE (Love2D) — https://love2d.org/
 
 Js don't steal ts it's officially licensed

@@ -1,0 +1,533 @@
+---@class class.entity
+Entity = {}
+Entity.__index = Entity
+
+---@type {[instance.entity]: true}
+Entity.entities = {}
+local uid = 0
+
+--#region Constructor
+
+---@alias entityTransform { x: number, y: number, r: number, sx: number, sy: number }
+
+---@param x number
+---@param y number
+---@param r number
+---@param sx number
+---@param sy number
+---@return entityTransform
+function Entity.constructTr(x, y, r, sx, sy)
+    return { x = x, y = y, r = r, sx = sx, sy = sy }
+end
+---@alias entityCollisionBox { width: number, height: number }
+
+---@param width number
+---@param height number
+---@return entityCollisionBox
+function Entity.constructCol(width, height)
+    return { width = width, height = height }
+end
+---@alias entityImage { image: userdata, quads: entityQuadProcessed[], width: number, height: number, zIndex: number }
+---@alias entityQuad { x: number, y: number, width: number, height: number }
+---@alias entityQuadProcessed entityQuad|{quad: userdata}
+
+local newImage = love.graphics.newImage
+local newQuad = love.graphics.newQuad
+---@param source string
+---@param quads entityQuad[]
+---@param width number
+---@param height number
+---@param zIndex number
+---@return entityImage
+function Entity.constructImg(source, quads, width, height, zIndex)
+    local img = newImage(source)
+    local imgW, imgH = img:getDimensions()
+    local qs = {}
+    for i = 1, #quads do
+        local q = quads[i]
+        qs[#qs+1] = { x = q.x, y = q.y, width = q.width, height = q.height, quad = newQuad(q.x, q.y, q.width, q.height, imgW, imgH) }
+    end
+    return { image = img, quads = qs, width = width, height = height, zIndex = zIndex }
+end
+
+---@param transform entityTransform
+---@param collisionBox entityCollisionBox
+---@param image entityImage
+function Entity.new(transform, collisionBox, image)
+    ---@class instance.entity: class.entity
+    local self = setmetatable({}, Entity)
+    self.x, self.y, self.rotation, self.sx, self.sy = transform.x, transform.y, transform.r, transform.sx, transform.sy
+    self.sprOffX, self.sprOffY = 0, 0
+    self.vx, self.vy = 0, 0
+    self.timeSpawned = TIME
+    self.visibleWidth, self.visibleHeight = image.width, image.height
+    self.width, self.height = collisionBox.width, collisionBox.height
+    self.image = image.image
+    self.quads = image.quads
+    self.quad = 1
+    self.onGround, self.airTime, self.onWall, self.onCeil = false, math.huge, 0, false
+    ---@type {[string]: true}
+    self.solidFlags = {all=true}
+    ---@type { left: {[string]: true}, right: {[string]: true}, top: {[string]: true}, bottom: {[string]: true} }
+    self.isSolid = { left = {}, right = {}, top = {}, bottom = {} }
+    self.zIndex = image.zIndex
+    self.updateEnabled = false
+    ---@type {x: number, y: number}[]
+    self.overlappingQuads = {}
+    ---@type {x: number, y: number}[]
+    self.overlappingDrawingQuads = {}
+    self.hitboxEnabled = false
+    self.visible = false
+    self.uid = uid
+    uid = uid + 1
+    Entity.entities[self] = true
+    self:updateHitbox()
+    self:updateSprite()
+    return self
+end
+
+--#endregion
+--#region Lifecycle
+
+---@type instance.entity[]
+Entity.updateEntities = {}
+
+---@param self instance.entity
+function Entity:getLifetime() return TIME-self.timeSpawned end
+---@param self instance.entity
+---@param enable boolean
+function Entity:enableUpdate(enable)
+    if enable == self.updateEnabled then return end
+
+    local upd = self.updateEntities
+    if enable then
+        upd[#upd+1] = self
+        self.updateEnabled = true
+        return
+    end
+    for i = 1, #upd do
+        if upd[i] == self then table.remove(upd, i) break end
+    end
+    self.updateEnabled = false
+end
+---@param self instance.entity
+function Entity:onUpdate() end
+---@param self class.entity
+function Entity:updateAll()
+    ---@type instance.entity[]
+    local upd = {}
+    for i = 1, #self.updateEntities do upd[#upd+1] = self.updateEntities[i] end
+    for i = 1, #upd do
+        local ent = upd[i]
+        ent:onUpdate()
+        ent:updateHitbox()
+        ent:updateSprite()
+    end
+end
+---@param self instance.entity
+---@return boolean
+function Entity:isDestroyed()
+    return self.entities[self] or false
+end
+---@param self instance.entity
+function Entity:destroy()
+    self.entities[self] = nil
+    self:enableHitbox(false)
+    self:enableUpdate(false)
+    self:enableVisible(false)
+end
+---@param self class.entity
+function Entity:clearAll()
+    for ent in pairs(self.entities) do
+        ent:destroy()
+    end
+end
+---@param self instance.entity
+function Entity:onLevelStarted() end
+---@param self class.entity
+function Entity:levelStarted()
+    for ent in pairs(self.entities) do
+        ent:onLevelStarted()
+    end
+end
+
+--#endregion
+--#region Collision detection
+
+Entity.QUAD_SIZE = 128
+---@type {[string]: {[instance.entity]: true}}
+Entity.collidingEntities = {}
+
+---@param x number
+---@param y number
+---@return string
+local function toKey(x, y)
+    return x..","..y
+end
+
+---@param self instance.entity
+---@param x number
+---@param y number
+function Entity:addToQuad(x, y)
+    local key = toKey(x, y)
+    local col = self.collidingEntities
+    local q = col[key] or {}
+    q[self] = true
+    col[key] = q
+end
+---@param self instance.entity
+---@param x number
+---@param y number
+function Entity:removeFromQuad(x, y)
+    local key = toKey(x, y)
+    local col = self.collidingEntities
+    local q = col[key] or {}
+    q[self] = nil
+    col[key] = q
+end
+---@param self class.entity
+---@param x number
+---@param y number
+---@param width number
+---@param height number
+---@return { x: number, y: number }[]
+function Entity:getQuadsInRect(x, y, width, height)
+    local qSize = self.QUAD_SIZE
+    local hWidth, hHeight = width/2, height/2
+    local minX, maxX, minY, maxY = math.floor((x-hWidth)/qSize), math.floor((x+hWidth)/qSize), math.floor((y-hHeight)/qSize), math.floor((y+hHeight)/qSize)
+    local result = {}
+    for qY = minY, maxY do
+        for qX = minX, maxX do
+            result[#result+1] = { x = qX, y = qY }
+        end
+    end
+    return result
+end
+---@param self instance.entity
+function Entity:updateHitbox()
+    if not self.hitboxEnabled then return end
+
+    while #self.overlappingQuads > 0 do
+        local q = table.remove(self.overlappingQuads)
+        self:removeFromQuad(q.x, q.y)
+    end
+    local overlaps = self:getQuadsInRect(self.x, self.y, self.width, self.height)
+    for i = 1, #overlaps do
+        local q = overlaps[i]
+        self:addToQuad(q.x, q.y)
+        self.overlappingQuads[#self.overlappingQuads+1] = q
+    end
+end
+---@param self instance.entity
+---@param enable boolean
+function Entity:enableHitbox(enable)
+    if self.hitboxEnabled == enable then return end
+
+    if enable then
+        self.hitboxEnabled = true
+        self:updateHitbox()
+        return
+    end
+    while #self.overlappingQuads > 0 do
+        local q = table.remove(self.overlappingQuads)
+        self:removeFromQuad(q.x, q.y)
+    end
+    self.hitboxEnabled = false
+end
+---@param self instance.entity
+---@return { left: number, right: number, top: number, bottom: number }
+function Entity:getBounds()
+    local hWidth, hHeight = self.width/2, self.height/2
+    return {
+        left = self.x-hWidth, right = self.x+hWidth,
+        top = self.y-hHeight, bottom = self.y+hHeight
+    }
+end
+---@param self instance.entity
+---@param bounds { left: number, right: number, top: number, bottom: number }
+function Entity:intersectsBounds(bounds)
+    local myBounds = self:getBounds()
+    return (
+        (myBounds.left<bounds.right) and (myBounds.right>bounds.left)
+        and
+        (myBounds.top<bounds.bottom) and (myBounds.bottom>bounds.top)
+    )
+end
+---@param self instance.entity
+---@param ent instance.entity
+function Entity:touches(ent)
+    return self:intersectsBounds(ent:getBounds())
+end
+---@param self instance.entity
+---@return {[instance.entity]: true}
+function Entity:getCollisions()
+    local result = {}
+    self:updateHitbox()
+    for i = 1, #self.overlappingQuads do
+        local qKey = self.overlappingQuads[i]
+        local q = self.collidingEntities[toKey(qKey.x, qKey.y)]
+        if q then
+            for ent in pairs(q) do
+                if ent ~= self then
+                    if self:touches(ent) then result[ent] = true end
+                end
+            end
+        end
+    end
+    return result
+end
+
+--#endregion
+--#region Graphics
+
+---@type {[string]: {[instance.entity]: true}}
+Entity.visibleEntities = {}
+
+---@param self instance.entity
+---@param x number
+---@param y number
+function Entity:addToDrawingQuad(x, y)
+    local key = toKey(x, y)
+    local vis = self.visibleEntities
+    local q = vis[key] or {}
+    q[self] = true
+    vis[key] = q
+end
+---@param self instance.entity
+---@param x number
+---@param y number
+function Entity:removeFromDrawingQuad(x, y)
+    local key = toKey(x, y)
+    local vis = self.visibleEntities
+    local q = vis[key] or {}
+    q[self] = nil
+    vis[key] = q
+end
+---@param self instance.entity
+function Entity:updateSprite()
+    if not self.visible then return end
+
+    while #self.overlappingDrawingQuads > 0 do
+        local q = table.remove(self.overlappingDrawingQuads)
+        self:removeFromDrawingQuad(q.x, q.y)
+    end
+    local overlaps = self:getQuadsInRect(self.x, self.y, self.visibleWidth, self.visibleHeight)
+    for i = 1, #overlaps do
+        local q = overlaps[i]
+        self:addToDrawingQuad(q.x, q.y)
+        self.overlappingDrawingQuads[#self.overlappingDrawingQuads+1] = q
+    end
+end
+---@param self instance.entity
+---@param enable boolean
+function Entity:enableVisible(enable)
+    if self.visible == enable then return end
+
+    if enable then
+        self.visible = true
+        self:updateSprite()
+        return
+    end
+    while #self.overlappingDrawingQuads > 0 do
+        local q = table.remove(self.overlappingDrawingQuads)
+        self:removeFromDrawingQuad(q.x, q.y)
+    end
+    self.visible = false
+end
+---@param self class.entity
+---@return {[instance.entity]: true}
+function Entity:getOnScreenEntities()
+    local result = {}
+
+    local camX, camY, camW, camH = CAMERA_POSITION.x, CAMERA_POSITION.y, GAME_SIZE.WIDTH+32, GAME_SIZE.HEIGHT+32
+
+    local hWidth, hHeight = camW/2, camH/2
+    local left, right, top, bottom = camX-hWidth, camX+hWidth, camY-hHeight, camY+hHeight
+    local bounds = { left=left, right=right, top=top, bottom=bottom }
+    local quads = self:getQuadsInRect(camX, camY, camW, camH)
+    for i = 1, #quads do
+        local qKey = quads[i]
+        local q = self.visibleEntities[toKey(qKey.x, qKey.y)]
+        if q then
+            for ent in pairs(q) do
+                if ent:intersectsBounds(bounds) then
+                    result[ent] = true
+                end
+            end
+        end
+    end
+    return result
+end
+---@param self class.entity
+function Entity:drawAll()
+    local toDraw = self:getOnScreenEntities()
+    local draw = {}
+    for ent in pairs(toDraw) do draw[#draw+1] = ent end
+    table.sort(draw, function (a, b) return ((a.zIndex == b.zIndex) and (a.uid < b.uid)) or (a.zIndex < b.zIndex) end)
+    for i = 1, #draw do
+        draw[i]:draw()
+    end
+end
+local draw = love.graphics.draw
+---@param self instance.entity
+function Entity:draw()
+    local q = self.quads[self.quad]
+    draw(self.image, q.quad, (self.x+self.sprOffX)*GAME_SCALE, (self.y+self.sprOffY)*GAME_SCALE, self.rotation, self.sx*GAME_SCALE, self.sy*GAME_SCALE, q.width/2, q.height/2)
+end
+
+--#endregion
+--#region Physics
+---@param self instance.entity
+---@param other instance.entity
+---@param side "left"|"right"|"top"|"bottom"
+---@return boolean
+function Entity:canCollideWithSide(other, side)
+    local oSide = other.isSolid[side]
+    for k in pairs(self.solidFlags) do
+        if oSide[k] then return true end
+    end
+    return false
+end
+---@param self instance.entity
+function Entity:physicsTick()
+    if self.vx ~= 0 then
+
+    self.onWall = 0
+
+    local startVel = self.vx
+    local target = self.x + startVel
+    self.x = target
+    local collisions = self:getCollisions();
+    for col in pairs(collisions) do
+        if ((startVel > 0) and (not self:canCollideWithSide(col, "left"))) or ((startVel < 0) and (not self:canCollideWithSide(col, "right"))) then goto continue end
+
+        local myBounds = self:getBounds()
+        local bounds = col:getBounds()
+        local overlap
+        if (startVel > 0) then overlap = bounds.left-0.01-myBounds.right
+        else overlap = bounds.right+0.01-myBounds.left end
+
+        if math.abs(overlap) > (math.abs(startVel)+4) then goto continue end
+
+        if startVel > 0 then self.x = math.min(self.x, self.x+overlap)
+        else self.x = math.max(self.x, self.x+overlap) end
+
+        self.vx = 0
+        self.onWall = -math.sign(startVel)
+        local diffY = (bounds.top-0.01)-myBounds.bottom
+        if diffY >= -8 then
+            local colX = self.x
+            self.x = target
+            self.y = self.y + diffY
+
+            local myUpdBounds = self:getBounds()
+            local cols = self:getCollisions()
+            local stop = false
+            for movedCol in pairs(cols) do
+                if ((startVel > 0) and (not self:canCollideWithSide(movedCol, "left"))) or ((startVel < 0) and(not self:canCollideWithSide(movedCol, "right"))) then goto continue end
+
+                local movedBounds = movedCol:getBounds()
+                if startVel > 0 then overlap = movedBounds.left-0.01-myUpdBounds.right
+                else overlap = movedBounds.right+0.01-myUpdBounds.left end
+
+                if math.abs(overlap) <= (math.abs(startVel)+4) then stop = true break end
+                ::continue::
+            end
+            if (stop) then self.y = self.y - diffY self.x = colX else
+                self.vx = startVel
+                self.onWall = 0
+                break
+            end
+        end
+
+        ::continue::
+    end
+
+    end
+
+    if self.vy ~= 0 then
+
+    self.onGround = false
+    self.onCeiling = false
+    self.airTime = self.airTime + 1
+
+    local startVel = self.vy
+    local target = self.y + startVel
+    self.y = target
+    local collisions = self:getCollisions()
+    for col in pairs(collisions) do
+        if ((startVel > 0) and (not self:canCollideWithSide(col, "top"))) or ((startVel < 0) and (not self:canCollideWithSide(col, "bottom"))) then goto continue end
+
+        local myBounds = self:getBounds()
+        local bounds = col:getBounds()
+        local overlap
+        if (startVel > 0) then overlap = bounds.top-0.01-myBounds.bottom
+        else overlap = bounds.bottom+0.01-myBounds.top end
+
+        if math.abs(overlap) > (math.abs(startVel)+4) then goto continue end
+
+        if startVel > 0 then self.y = math.min(self.y, self.y+overlap)
+        else self.y = math.max(self.y, self.y+overlap) end
+
+        self.vy = 0
+
+        if startVel < 0 then
+            self.onCeiling = true
+            local diffXL, diffXR = bounds.left-0.01-myBounds.right, bounds.right+0.01-myBounds.left
+            if math.abs(diffXL) < 8 then
+                local colY = self.y
+                self.x = self.x + diffXL
+                self.y = target
+
+                local myUpdBounds = self:getBounds()
+                local cols = self:getCollisions()
+                local stop = false
+                for movedCol in pairs(cols) do
+                    if not self:canCollideWithSide(movedCol, "bottom") then goto continue end
+
+                    local movedBounds = movedCol:getBounds()
+                    overlap = movedBounds.bottom+0.01-myUpdBounds.top
+                    if math.abs(overlap) <= (math.abs(startVel)+4) then stop = true break end
+                    ::continue::
+                end
+                if stop then self.x = self.x - diffXL self.y = colY else
+                    self.vy = startVel
+                    self.onCeiling = false
+                    if self.vx >= 0 then self.onWall = -1 end
+                    break
+                end
+            end
+            if math.abs(diffXR) < 8 then
+                local colY = self.y
+                self.x = self.x + diffXR
+                self.y = target
+
+                local myUpdBounds = self:getBounds()
+                local cols = self:getCollisions()
+                local stop = false
+                for movedCol in pairs(cols) do
+                    if not self:canCollideWithSide(movedCol, "bottom") then goto continue end
+
+                    local movedBounds = movedCol:getBounds()
+                    overlap = movedBounds.bottom+0.01-myUpdBounds.top
+                    if math.abs(overlap) <= (math.abs(startVel)+4) then stop = true break end
+                    ::continue::
+                end
+                if stop then self.x = self.x - diffXR self.y = colY else
+                    self.vy = startVel
+                    self.onCeiling = false
+                    if self.vx >= 0 then self.onWall = -1 end
+                    break
+                end
+            end
+        else
+            self.onGround = true;
+            self.airTime = 0;
+        end
+
+        ::continue::
+    end
+
+    end
+end
+--#endregion
