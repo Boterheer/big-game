@@ -1,7 +1,12 @@
-export { Grass } from "./grass";
-export { Dirt } from "./dirt";
-export { Flower } from "./flower";
-export { Vine } from "./vine";
+import { Ground } from "./ground";
 
-export { Player } from "../entityBases/player";
-export { Npc } from "../entityBases/npc";
+import { Foliage } from "./foliage";
+
+import { Player } from "../entityBases/player";
+import { Npc } from "../entityBases/npc";
+
+export default [
+    Ground,
+    Foliage,
+    Player, Npc
+]

@@ -141,7 +141,7 @@ window.onkeyup = ev => {
     keysDown.delete(ev.code as KeyboardKey);
 };
 window.onwheel = ev => {
-    if (Editor.isActive()) Editor.cycleEntity(Math.sign(ev.deltaY));
+    if (Editor.isActive()) Editor.cycleEntity(-Math.sign(ev.deltaY));
 };
 
 // Very simple mouse detection

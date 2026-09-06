@@ -2,7 +2,7 @@ import { Sprite } from "pixi.js";
 import { Entity, type IPlaceable } from "../entityBases/entity";
 import { camera, container, GAME_SIZE, GLOBAL_SPRITE_SCALE } from "../main";
 import * as Input from "./input";
-import * as Placeables from  "../entities";
+import Placeables from  "../entities";
 
 const brushes: Record<number, IPlaceable[]> = {};
 
@@ -12,7 +12,7 @@ function addBrush(ent: IPlaceable, brush: number) {
     brushes[brush] = br;
 }
 
-for (const placeable of Object.values(Placeables)) {
+for (const placeable of Placeables) {
     addBrush(placeable, placeable.numKey);
 }
 
