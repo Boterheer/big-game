@@ -70,7 +70,32 @@ function Character.new(x, y, r, sx, sy, subType)
         wallJumpMargin = 1
     }), Character)
     self.sprOffY = -1
+    self.camAddX, self.camAddY = math.sign(self.sx)*16, 0
+    self.camGround = self.y-32
+    self.camShift = false
+    CAMERA_POSITION.x, CAMERA_POSITION.y = self.x+self.camAddX, self.y
     return self
+end
+---@param self instance.character
+function Character:onUpdate()
+    Player.onUpdate(self)
+    self.camAddX = self.camAddX + (math.sign(self.sx)*16 + ((math.sign(self.vx)==math.sign(self.sx)) and self.vx*12 or 0) - self.camAddX) * 0.03
+    CAMERA_POSITION.x = self.x+self.camAddX
+    if self.y > self.groundLevel+16 then
+        if not self.camShift then
+            self.camShift = true
+            self.camAddY = CAMERA_POSITION.y-self.y
+        end
+        self.camAddY = self.camAddY + (self.vy*6 - self.camAddY) * 0.03
+        CAMERA_POSITION.y = self.y+self.camAddY
+    else
+        if self.camShift then
+            self.camShift = false
+            self.camGround = CAMERA_POSITION.y
+        end
+        self.camGround = self.camGround + (self.groundLevel-32-self.camGround)*0.02
+        CAMERA_POSITION.y = (self.y+self.camGround)/2
+    end
 end
 
 return Character

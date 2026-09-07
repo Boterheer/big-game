@@ -90,6 +90,7 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
     self.lastWalljump = false
     self.wallClimbing = false
     self.rotationVel = 0
+    self.groundLevel = self.y
 
     self:enableVisible(true)
     self:enableHitbox(true)
@@ -125,6 +126,7 @@ function Player:onUpdate()
             self.vy = -stats.stompForce
             self.jumpBuffer = 0
             self.falling = false
+            self.groundLevel = self.y
             ent:destroy()
         elseif ent.flags.hurts then
             EDITOR_SWITCH()
@@ -132,8 +134,6 @@ function Player:onUpdate()
         end
         ::continue::
     end
-
-    CAMERA_POSITION.x, CAMERA_POSITION.y = self.x, self.y
 end
 ---@param self instance.player
 function Player:isOnGround()
@@ -177,6 +177,7 @@ function Player.states:free()
     if self:isOnGround() then
         self.lastWalljump = false
         self.wallClimbing = false
+        self.groundLevel = self.y
         if self.jumpHeld and (self.jumpBuffer > 0) then
             self.airTime = math.huge
             self.vy = -stats.jumpForce
@@ -207,6 +208,7 @@ function Player.states:free()
             self.sx = self.onWall * math.abs(self.sx)
             self.onWall = 0
             self.lastWalljump = self.x
+            self.groundLevel = self.y
         else
             self.vx = self.onWall * stats.wallBoost
             if not self:isOnGround() then self.vy = self.vy - stats.upWallBoost end
@@ -255,6 +257,7 @@ function Player.states:wallrun()
             self.lastWalljump = self.x
             self.wallClimbing = false
             self.state = "free"
+            self.groundLevel = self.y
             self.states.free(self)
             return
         end
@@ -272,6 +275,7 @@ function Player.states:wallrun()
 
     if self.onGround or (self.onWall == 0) then
         if self.wallClimbing and (self.vy < 0) then self.vx = self.vx + self.vx * math.abs(self.vy) * stats.wallClimbLedgeBoost self.vy = 0 end
+        self.groundLevel = self.y
         self.state = "free"
         self.states.free(self)
         return
