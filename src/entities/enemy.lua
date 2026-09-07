@@ -1,0 +1,24 @@
+---@class class.enemy: instance.npc
+local Enemy = setmetatable({}, Npc)
+Enemy.__index = Enemy
+
+local image = Entity.constructImg("assets/enemy.png", {
+    { x = 0, y = 0, width = 16, height = 16 }
+}, 24, 24, 0)
+
+Enemy.editorImages = { image }
+
+---@param x number
+---@param y number
+---@param r number
+---@param sx number
+---@param sy number
+---@param subType number
+function Enemy.new(x, y, r, sx, sy, subType)
+    ---@class instance.npc: class.npc
+    local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), Enemy)
+
+    return self
+end
+
+return Enemy

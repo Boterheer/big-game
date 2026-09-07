@@ -12,6 +12,8 @@ local updateInput = require("src.gameSystems.input")
 require("src.entityBase.entity")
 require("src.entityBase.player")
 require("src.entityBase.block")
+require("src.entityBase.deco")
+require("src.entityBase.npc")
 local editor = require("src.gameSystems.editor")
 
 GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }

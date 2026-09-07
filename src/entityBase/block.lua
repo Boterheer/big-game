@@ -12,7 +12,7 @@ Block.__index = Block
 ---@param image entityImage
 function Block.new(x, y, r, sx, sy, width, height, image)
     ---@class instance.block: class.block
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Player)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Block)
 
     self.isSolid = {
         left = {all=true}, right = {all=true},

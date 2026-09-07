@@ -50,6 +50,15 @@ function Entity.constructImg(source, quads, width, height, zIndex)
     return { image = img, quads = qs, width = width, height = height, zIndex = zIndex }
 end
 
+---@type {[instance.entity]: true}[]
+local rows = {}
+
+local function addToRow(self, rowIdx)
+    local r = rows[rowIdx] or {}
+    r[self] = true
+    rows[rowIdx] = r
+end
+
 ---@param transform entityTransform
 ---@param collisionBox entityCollisionBox
 ---@param image entityImage
@@ -79,10 +88,13 @@ function Entity.new(transform, collisionBox, image)
     self.hitboxEnabled = false
     self.visible = false
     self.uid = uid
+    local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
+    ---@type [number, number]
+    self.myRows = {rowMin, rowMax}
+    addToRow(self, rowMin)
+    addToRow(self, rowMax)
     uid = uid + 1
     Entity.entities[self] = true
-    self:updateHitbox()
-    self:updateSprite()
     return self
 end
 
@@ -123,6 +135,7 @@ function Entity:updateAll()
         ent:updateHitbox()
         ent:updateSprite()
     end
+    self:checkLoadedEntities()
 end
 ---@param self instance.entity
 ---@return boolean
@@ -135,12 +148,15 @@ function Entity:destroy()
     self:enableHitbox(false)
     self:enableUpdate(false)
     self:enableVisible(false)
+    rows[self.myRows[1]][self], rows[self.myRows[2]][self] = nil, nil
+    self.inLoadingZone[self] = nil
 end
 ---@param self class.entity
 function Entity:clearAll()
     for ent in pairs(self.entities) do
         ent:destroy()
     end
+    uid = 0
 end
 ---@param self instance.entity
 function Entity:onLevelStarted() end
@@ -217,6 +233,31 @@ function Entity:updateHitbox()
         self:addToQuad(q.x, q.y)
         self.overlappingQuads[#self.overlappingQuads+1] = q
     end
+end
+---@param self class.entity
+---@param x number
+---@param y number
+---@param width number
+---@param height number
+---@return {[instance.entity]: true}
+function Entity:getEntitiesInRect(x, y, width, height)
+    local result = {}
+    local hWidth, hHeight = width/2, width/2
+    local left, right, top, bottom = x-hWidth, x+hWidth, y-hHeight, y+hHeight
+    local bounds = { left=left, right=right, top=top, bottom=bottom }
+    local quads = self:getQuadsInRect(x, y, width, height)
+    for i = 1, #quads do
+        local qKey = quads[i]
+        local q = self.collidingEntities[toKey(qKey.x, qKey.y)]
+        if q then
+            for ent in pairs(q) do
+                if ent:intersectsBounds(bounds) then
+                    result[ent] = true
+                end
+            end
+        end
+    end
+    return result
 end
 ---@param self instance.entity
 ---@param enable boolean
@@ -334,6 +375,31 @@ function Entity:enableVisible(enable)
     end
     self.visible = false
 end
+---@param self instance.entity
+---@return { left: number, right: number, top: number, bottom: number }
+function Entity:getSpriteBounds()
+    local hWidth, hHeight = self.visibleWidth/2, self.visibleHeight/2
+    return {
+        left = self.x-hWidth, right = self.x+hWidth,
+        top = self.y-hHeight, bottom = self.y+hHeight
+    }
+end
+---@param self instance.entity
+---@param bounds { left: number, right: number, top: number, bottom: number }
+function Entity:spriteIntersectsBounds(bounds)
+    local myBounds = self:getSpriteBounds()
+    return (
+        (myBounds.left<bounds.right) and (myBounds.right>bounds.left)
+        and
+        (myBounds.top<bounds.bottom) and (myBounds.bottom>bounds.top)
+    )
+end
+---@param self instance.entity
+function Entity:isOnScreen()
+    local camX, camY, camW, camH = CAMERA_POSITION.x, CAMERA_POSITION.y, GAME_SIZE.WIDTH+32, GAME_SIZE.HEIGHT+32
+    local hWidth, hHeight = camW/2, camH/2
+    return self:spriteIntersectsBounds({ left=camX-hWidth, right=camX+hWidth, top=camY-hHeight, bottom=camY+hHeight })
+end
 ---@param self class.entity
 ---@return {[instance.entity]: true}
 function Entity:getOnScreenEntities()
@@ -350,7 +416,7 @@ function Entity:getOnScreenEntities()
         local q = self.visibleEntities[toKey(qKey.x, qKey.y)]
         if q then
             for ent in pairs(q) do
-                if ent:intersectsBounds(bounds) then
+                if ent:spriteIntersectsBounds(bounds) then
                     result[ent] = true
                 end
             end
@@ -528,6 +594,39 @@ function Entity:physicsTick()
         ::continue::
     end
 
+    end
+end
+--#endregion
+--#region Loading zone
+Entity.ROW_WIDTH = 32
+
+---@param self instance.entity
+function Entity:onLoadingZoneEntered() end
+
+Entity.LOAD_EXPAND = 64
+---@type {[instance.entity]: true}
+Entity.inLoadingZone = {}
+---@param self class.entity
+function Entity:checkLoadedEntities()
+    local camLeft, camRight = CAMERA_POSITION.x-GAME_SIZE.WIDTH/2-self.LOAD_EXPAND, CAMERA_POSITION.x+GAME_SIZE.WIDTH/2+self.LOAD_EXPAND
+    local rCamLeft, rCamRight = math.floor(camLeft/self.ROW_WIDTH), math.floor(camRight/self.ROW_WIDTH)
+    local loadedNow = {}
+    for x = rCamLeft, rCamRight do
+        local r = rows[x]
+        if r then
+            for ent in pairs(r) do loadedNow[ent] = true end
+        end
+    end
+    for ent in pairs(loadedNow) do
+        if not self.inLoadingZone[ent] then
+            self.inLoadingZone[ent] = true
+            ent:onLoadingZoneEntered()
+        end
+    end
+    for ent in pairs(self.inLoadingZone) do
+        if not loadedNow[ent] then
+            self.inLoadingZone[ent] = nil
+        end
     end
 end
 --#endregion

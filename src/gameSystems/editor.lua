@@ -1,12 +1,17 @@
 local Character = require("src.entities.character")
-local Grass = require("src.entities.grass")
+local Ground = require("src.entities.ground")
+local Foliage = require("src.entities.foliage")
+local Enemy = require("src.entities.enemy")
 local brushes = {
     [0] = { Character },
-    [1] = { Grass }
+    [1] = { Ground },
+    [2] = { Enemy },
+    [3] = { Foliage }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}
----@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number] }
+local uid = 0
+---@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number], uid: number }
 ---@type placedEnt[]
 local placed = {}
 local active = true
@@ -75,25 +80,70 @@ function EDITOR_SWITCH()
     Entity:levelStarted()
     placedHash = {}
 end
+local save = love.filesystem.write
+function love.quit()
+    local file = "return{"
+    for i = 1, #placed do
+        local ent = placed[i]
+        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid.."},"
+    end
+    file = file.."}"
+    save("level", file)
+end
+
+local px, py = 0, 0
+local r = 0
+local sx, sy = 1, 1
+local placing = false
 
 local lgDraw = love.graphics.draw
+local read = love.filesystem.read
 return {
     load = function ()
-        
+        local level = read("level")
+        if not level then return end
+        placed = load(level)()
+        for i = 1, #placed do
+            addToPlacedQuad(placed[i])
+            uid = uid + 1
+        end
     end,
     update = function ()
         local speed = INPUT_KEYDOWN("x") and 8 or 2.4
         CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_KEYAXIS("left", "right") * speed, CAMERA_POSITION.y + INPUT_KEYAXIS("up", "down") * speed
 
-        if INPUT_MOUSEPRESSED(1) then
-            local new = {
-                x = WORLD_MOUSE_POSITION.X, y = WORLD_MOUSE_POSITION.Y,
-                r = 0,
-                sx = 1, sy = 1,
-                brush = {brush[1], brush[2], brush[3]}
-            }
-            addToPlacedQuad(new)
-            placed[#placed+1] = new
+        local newPx, newPy = WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y
+        local accurate = INPUT_KEYDOWN("lalt")
+        if not accurate then
+            newPx, newPy = math.floor(newPx/16)*16+8, math.floor(newPy/16)*16+8
+        end
+        local diffPx, diffPy = newPx-px, newPy-py
+        if INPUT_KEYDOWN("r") then
+            r = r + diffPx/16*math.rad(45)
+        end
+        if INPUT_KEYDOWN("f") then
+            sx, sy = sx + diffPx/16, sy + diffPy/16
+        end
+        if INPUT_KEYPRESSED("t") then
+            r = 0
+            sx, sy = 1, 1
+        end
+        if not INPUT_MOUSEDOWN(1) then placing = false end
+        if (not placing) or ((not accurate) and ((diffPx ~= 0) or (diffPy ~= 0))) then
+            px, py = newPx, newPy
+            if INPUT_MOUSEDOWN(1) then
+                local new = {
+                    x = px, y = py,
+                    r = r,
+                    sx = sx, sy = sy,
+                    brush = {brush[1], brush[2], brush[3]},
+                    uid = uid
+                }
+                uid = uid + 1
+                addToPlacedQuad(new)
+                placed[#placed+1] = new
+                placing = true
+            end
         end
         if INPUT_MOUSEDOWN(2) then
             local ents = placedHash[toKey(math.floor(WORLD_MOUSE_POSITION.X/QUAD_SIZE), math.floor(WORLD_MOUSE_POSITION.Y/QUAD_SIZE))]
@@ -113,23 +163,35 @@ return {
     end,
     draw = function ()
         local quads = getQuadsInRect(CAMERA_POSITION.x, CAMERA_POSITION.y, GAME_SIZE.WIDTH+QUAD_SIZE*2, GAME_SIZE.HEIGHT+QUAD_SIZE*2)
+        local toDraw = {}
         for i = 1, #quads do
             local qKey = quads[i]
             local q = placedHash[toKey(qKey.x, qKey.y)]
             if q then
                 for ent in pairs(q) do
-                    local entBrush = ent.brush
-                    local img = brushes[entBrush[1]][entBrush[2]].editorImages[entBrush[3]]
-                    local imgQ = img.quads[1]
-                    lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
+                    toDraw[#toDraw+1] = ent
                 end
             end
+        end
+        ---@param a placedEnt
+        ---@param b placedEnt
+        table.sort(toDraw, function (a, b)
+            local aImg = brushes[a.brush[1]][a.brush[2]].editorImages[a.brush[3]]
+            local bImg = brushes[b.brush[1]][b.brush[2]].editorImages[b.brush[3]]
+            return ((aImg.zIndex == bImg.zIndex) and (a.uid < b.uid)) or (aImg.zIndex < bImg.zIndex)
+        end)
+        for i = 1, #toDraw do
+            local ent = toDraw[i]
+            local entBrush = ent.brush
+            local img = brushes[entBrush[1]][entBrush[2]].editorImages[entBrush[3]]
+            local imgQ = img.quads[1]
+            lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
         end
     end,
     uiDraw = function ()
         local current = brushes[brush[1]][brush[2]].editorImages[brush[3]]
         local q = current.quads[1]
-        lgDraw(current.image, q.quad, MOUSE_POSITION.X*GAME_SCALE, MOUSE_POSITION.Y*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, q.width/2, q.height/2)
+        lgDraw(current.image, q.quad, (px-CAMERA_POSITION.x)*GAME_SCALE, (py-CAMERA_POSITION.y)*GAME_SCALE, r, sx*GAME_SCALE, sy*GAME_SCALE, q.width/2, q.height/2)
     end,
     switchCategory = function (category)
         if brushes[category] then brush[1] = category end

@@ -38,4 +38,6 @@ end
 function Player:onUpdate()
     self.vx, self.vy = INPUT_KEYAXIS(self.controls.left, self.controls.right)*self.stats.speed, INPUT_KEYAXIS(self.controls.up, self.controls.down)*self.stats.speed
     self:physicsTick()
+
+    CAMERA_POSITION.x, CAMERA_POSITION.y = self.x, self.y
 end
