@@ -82,7 +82,7 @@ function Npc:onUpdate()
         stack.x = stack.stackDown.x
         stack.vy = stack.vy + 0.1
         stack.vx = 0
-        stack.sx = stack.stackDown.sx * math.abs(stack.sx)
+        stack.sx = math.sign(stack.stackDown.sx) * math.abs(stack.sx)
         stack.y = stack.y + stack.vy
         local top = stack.stackDown:getBounds().top
         local bottom = stack:getBounds().bottom
@@ -113,6 +113,7 @@ function Npc:onLoadingZoneEntered()
     local stack = self.stackUp
     while stack do
         stack:enableHitbox(true)
+        stack:enableVisible(true)
         stack.spawned = true
         stack = stack.stackUp
     end
@@ -131,6 +132,11 @@ function Npc:despawn()
     local stack = self.stackUp
     while stack do
         stack:enableHitbox(false)
+        stack:enableVisible(false)
+        stack.x, stack.y = stack.startX, stack.startY
+        stack.rotation = stack.startR
+        stack.sx, stack.sy = stack.startSx, stack.startSy
+        stack.vx, stack.vy = 0, 0
         stack.spawned = false
         stack = stack.stackUp
     end

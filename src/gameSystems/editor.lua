@@ -106,8 +106,9 @@ return {
         placed = load(level)()
         for i = 1, #placed do
             addToPlacedQuad(placed[i])
-            uid = uid + 1
+            uid = math.max(placed[i].uid, uid)
         end
+        uid = uid + 1
     end,
     update = function ()
         local speed = INPUT_KEYDOWN("x") and 8 or 2.4
