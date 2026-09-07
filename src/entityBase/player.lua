@@ -11,7 +11,50 @@ Player.__index = Player
 ---@field run keyboardKey
 
 ---@class player.stats
----@field speed number
+---@
+---@field baseAcceleration number
+---@field airAcceleration number
+---@field turnAccelerationAdd number
+---@field airTurnAccelerationAdd number
+---@field jumpPeakAccelerationAdd number
+---@field friction number
+---@field walkSpeed number
+---@field runSpeed number
+---@field deceleration number
+---@
+---@field baseGravity number
+---@field fallGravityAdd number
+---@field stopJumpGravityAdd number
+---@field jumpPeakGravityDecrease number
+---@field maxFallSpeed number
+---@
+---@field jumpForce number
+---@field stompForce number
+---@field stompBoost number
+---@field jumpPeakWindow number
+---@field coyoteTime number
+---@field jumpBuffer number
+---@
+---@field wallSlideGravity number
+---@field downwardsWallSlideGravity number
+---@field fallingWallSlideGravityAdd number
+---@field wallSlideSpeed number
+---@field wallSlideDeceleration number
+---@field wallRunForce number
+---@
+---@field wallJumpForce number
+---@field wallJumpAwayForce number
+---@field perfectWallJumpAwayForce number
+---@field wallClimbForce number
+---@field wallClimbForceAddFall number
+---@field wallClimbLedgeBoost number
+---@
+---@field wallStick number
+---@field wallLeave number
+---@field wallBoost number
+---@field upWallBoost number
+---@
+---@field wallJumpMargin number
 
 ---@param x number
 ---@param y number
@@ -25,8 +68,28 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
     ---@class instance.player: class.player
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Player)
 
+    self.flags.player = true
+
+    self.xInput = 0
+    self.yInput = 0
+    self.jumpPressed = false
+    self.jumpHeld = false
+    self.runPressed = false
+    self.runHeld = false
+
     self.controls = controls
     self.stats = stats
+    ---@type string
+    self.state = "free"
+
+    self.walkFrame = 0
+
+    self.jumpBuffer = 0
+    self.falling = false
+    ---@type false | number
+    self.lastWalljump = false
+    self.wallClimbing = false
+    self.rotationVel = 0
 
     self:enableVisible(true)
     self:enableHitbox(true)
@@ -36,8 +99,193 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
 end
 ---@param self instance.player
 function Player:onUpdate()
-    self.vx, self.vy = INPUT_KEYAXIS(self.controls.left, self.controls.right)*self.stats.speed, INPUT_KEYAXIS(self.controls.up, self.controls.down)*self.stats.speed
-    self:physicsTick()
+    self.xInput = INPUT_KEYAXIS(self.controls.left, self.controls.right)
+    self.yInput = INPUT_KEYAXIS(self.controls.up, self.controls.down)
+
+    self.jumpPressed = INPUT_KEYPRESSED(self.controls.jump)
+    self.jumpHeld = INPUT_KEYDOWN(self.controls.jump)
+    self.runPressed = INPUT_KEYPRESSED(self.controls.run)
+    self.runHeld = INPUT_KEYDOWN(self.controls.run)
+
+    local stats = self.stats
+
+    self.jumpBuffer = self.jumpBuffer - 1
+    if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
+
+    self.states[self.state](self)
+
+    local bounds = self:getBounds()
+    local cols = self:getCollisions()
+    for ent in pairs(cols) do
+        if ent.flags.stompable then
+            local oBounds = ent:getBounds()
+            local overlap = oBounds.top-bounds.bottom
+            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts then EDITOR_SWITCH() return end goto continue end
+            self.vx = (math.abs(self.vx)+stats.stompBoost)*self.xInput
+            self.vy = -stats.stompForce
+            self.jumpBuffer = 0
+            self.falling = false
+            ent:destroy()
+        elseif ent.flags.hurts then
+            EDITOR_SWITCH()
+            return
+        end
+        ::continue::
+    end
 
     CAMERA_POSITION.x, CAMERA_POSITION.y = self.x, self.y
+end
+---@param self instance.player
+function Player:isOnGround()
+    return self.airTime < self.stats.coyoteTime
+end
+Player.states = {}
+---@param self instance.player
+function Player.states:free()
+    self.rotationVel = self.rotationVel - self.rotation * 0.01
+    self.rotationVel = self.rotationVel * 0.9
+    self.rotation = self.rotation + self.rotationVel
+
+    local stats = self.stats
+
+    if self.xInput ~= 0 then self.sx = self.xInput * math.abs(self.sx) end
+    if (self.xInput == 0) and self:isOnGround() then
+        local sign = math.sign(self.vx)
+        self.vx = self.vx - sign * stats.friction
+        if math.sign(self.vx) ~= sign then self.vx = 0 end
+    else
+        local speed = self.runHeld and stats.runSpeed or stats.walkSpeed
+        if (self.vx * self.xInput) < speed then
+            self.vx = self.vx + self.xInput * (self:isOnGround() and stats.baseAcceleration or stats.airAcceleration)
+            if math.sign(self.vx) == -self.xInput then self.vx = self.vx + self.xInput * (self:isOnGround() and stats.turnAccelerationAdd or stats.airTurnAccelerationAdd) end
+        end
+        if self:isOnGround() then
+            if self.vx > speed then self.vx = self.vx - stats.deceleration if self.vx < speed then self.vx = speed end end
+            if self.vx < -speed then self.vx = self.vx + stats.deceleration if self.vx > -speed then self.vx = -speed end end
+            self.walkFrame = self.walkFrame + math.abs(self.vx)*0.08
+            self.walkFrame = (self.walkFrame - 1) % 2 + 1
+        end
+    end
+
+    self.vy = self.vy + stats.baseGravity
+    if self.vy > 0 then self.vy = self.vy + stats.fallGravityAdd end
+    if (not self.jumpHeld) or (self.vy > 0) then self.falling = true end
+    if self.falling and (self.vy < 0) then self.vy = self.vy + stats.stopJumpGravityAdd end
+
+    if self.vy > stats.maxFallSpeed then self.vy = stats.maxFallSpeed end
+
+    if self:isOnGround() then
+        self.lastWalljump = false
+        self.wallClimbing = false
+        if self.jumpHeld and (self.jumpBuffer > 0) then
+            self.airTime = math.huge
+            self.vy = -stats.jumpForce
+            self.falling = false
+            self.jumpBuffer = 0
+        end
+    elseif math.abs(self.vy) < stats.jumpPeakWindow then
+        self.vx = self.vx + self.xInput * stats.jumpPeakAccelerationAdd
+        self.vy = self.vy - stats.jumpPeakGravityDecrease
+    end
+
+    if self:isOnGround() then
+        if self.vx == 0 then self.quad = 1 else
+            self.quad = math.floor(self.walkFrame)+1
+        end
+    else self.quad = 4 end
+
+    self:physicsTick()
+
+    if (self.onWall ~= 0) and (self.xInput == self.onWall) then
+        local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
+        if (not onSameWall) and (self.jumpHeld and (self.jumpBuffer > 0)) then
+            self.vy = -stats.wallJumpForce
+            self.vx = self.onWall * stats.perfectWallJumpAwayForce
+            self.rotation = -self.onWall * math.rad(-60)
+            self.jumpBuffer = 0
+            self.falling = false
+            self.sx = self.onWall * math.abs(self.sx)
+            self.onWall = 0
+            self.lastWalljump = self.x
+        else
+            self.vx = self.onWall * stats.wallBoost
+            if not self:isOnGround() then self.vy = self.vy - stats.upWallBoost end
+            self.onWall = 0
+        end
+    end
+    if (not self:isOnGround()) and (self.onWall ~= 0) then
+        local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
+        self.state = "wallrun"
+        if not onSameWall then self.vy = self.vy - stats.wallRunForce end
+        self.states.wallrun(self)
+    end
+end
+---@param self instance.player
+function Player.states:wallrun()
+    local stats = self.stats
+    local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
+    if not self.jumpHeld then self.falling = true end
+    if self.vy < 0 then
+        self.walkFrame = self.walkFrame - math.abs(self.vy)*0.08
+        self.walkFrame = (self.walkFrame - 1) % 2 + 1
+        self.vy = self.vy + stats.wallSlideGravity
+        if self.falling then self.vy = self.vy + stats.fallingWallSlideGravityAdd end
+    else
+        self.vy = self.vy + stats.downwardsWallSlideGravity
+    end
+    self.vx = -self.onWall * stats.wallStick
+
+    self.sx = -self.onWall * math.abs(self.sx)
+    if ((not onSameWall) or self.wallClimbing) and self.jumpHeld and (self.jumpBuffer > 0) then
+        if (self.xInput == -self.onWall) and (not (self.wallClimbing and onSameWall)) then
+            self.jumpBuffer = 0
+            self.vy = -stats.wallClimbForce - ((self.vy > 0) and (self.vy * stats.wallClimbForceAddFall) or 0)
+            self.falling = false
+            self.lastWalljump = self.x
+            self.wallClimbing = true
+            self.rotation = 0
+        else
+            self.vy = -stats.wallJumpForce
+            self.vx = self.onWall * stats.wallJumpAwayForce
+            self.jumpBuffer = 0
+            self.falling = false
+            self.rotation = -self.onWall * math.rad(-60)
+            self.onWall = 0
+            self.sx = self.sx * -1
+            self.lastWalljump = self.x
+            self.wallClimbing = false
+            self.state = "free"
+            self.states.free(self)
+            return
+        end
+    end
+    if self.xInput == self.onWall then
+        self.state = "free"
+        self.vx = self.onWall * stats.wallLeave
+        self.lastWalljump = self.x
+        self.wallClimbing = false
+        self.onWall = 0
+        self.states.free(self)
+    end
+
+    self:physicsTick()
+
+    if self.onGround or (self.onWall == 0) then
+        if self.wallClimbing and (self.vy < 0) then self.vx = self.vx + self.vx * math.abs(self.vy) * stats.wallClimbLedgeBoost self.vy = 0 end
+        self.state = "free"
+        self.states.free(self)
+        return
+    end
+
+    if self.vy < 0 then
+        if self.wallClimbing then
+            self.quad = 6
+        else
+            self.rotation = self.rotation + ((math.rad(90)*-self.sx) - self.rotation) * 0.1
+            self.quad = math.floor(self.walkFrame)+1
+        end
+    else
+        self.rotation = self.rotation - self.rotation * 0.1
+        self.quad = 5
+    end
 end

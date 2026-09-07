@@ -65,6 +65,8 @@ end
 function Entity.new(transform, collisionBox, image)
     ---@class instance.entity: class.entity
     local self = setmetatable({}, Entity)
+    ---@type {[string]: true}
+    self.flags = {}
     self.x, self.y, self.rotation, self.sx, self.sy = transform.x, transform.y, transform.r, transform.sx, transform.sy
     self.sprOffX, self.sprOffY = 0, 0
     self.vx, self.vy = 0, 0
@@ -582,7 +584,7 @@ function Entity:physicsTick()
                 if stop then self.x = self.x - diffXR self.y = colY else
                     self.vy = startVel
                     self.onCeiling = false
-                    if self.vx >= 0 then self.onWall = -1 end
+                    if self.vx >= 0 then self.onWall = 1 end
                     break
                 end
             end

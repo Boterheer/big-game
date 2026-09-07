@@ -14,6 +14,8 @@ function Deco.new(x, y, r, sx, sy, width, height, image)
     ---@class instance.deco: class.deco
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Deco)
 
+    self.flags.deco = true
+
     self:enableVisible(true)
 
     return self
