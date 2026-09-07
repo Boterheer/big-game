@@ -145,13 +145,18 @@ function Entity:isDestroyed()
     return self.entities[self] or false
 end
 ---@param self instance.entity
-function Entity:destroy()
+---@param source instance.entity?
+function Entity:onDestroy(source) end
+---@param self instance.entity
+---@param source instance.entity?
+function Entity:destroy(source)
     self.entities[self] = nil
     self:enableHitbox(false)
     self:enableUpdate(false)
     self:enableVisible(false)
     rows[self.myRows[1]][self], rows[self.myRows[2]][self] = nil, nil
     self.inLoadingZone[self] = nil
+    self:onDestroy(source)
 end
 ---@param self class.entity
 function Entity:clearAll()
@@ -166,6 +171,14 @@ function Entity:onLevelStarted() end
 function Entity:levelStarted()
     for ent in pairs(self.entities) do
         ent:onLevelStarted()
+    end
+end
+---@param self instance.entity
+function Entity:postOnLevelStarted() end
+---@param self class.entity
+function Entity:postLevelStarted()
+    for ent in pairs(self.entities) do
+        ent:postOnLevelStarted()
     end
 end
 

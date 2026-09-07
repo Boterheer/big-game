@@ -20,35 +20,102 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
     self.startR = r
     self.startSx, self.startSy = sx, sy
 
+    self.canStack = true
+    self.canBeStackedOn = true
+    ---@type instance.npc
+    self.stackDown = nil
+    ---@type instance.npc
+    self.stackUp = nil
+
     self.spawned = false
+
+    self:enableHitbox(true)
 
     return self
 end
 ---@param self instance.npc
+function Npc:onLevelStarted()
+    if not self.canStack then return end
+
+    local bottom = self:getBounds().bottom
+    self.y = self.y + 8
+    local cols = self:getCollisions()
+    for ent in pairs(cols) do
+        ---@diagnostic disable-next-line: undefined-field
+        if ent.flags.npc and ent.canBeStackedOn then
+            if bottom < ent:getBounds().top then
+                ---@diagnostic disable-next-line: assign-type-mismatch
+                self.stackDown = ent
+                ---@diagnostic disable-next-line: inject-field
+                ent.stackUp = self
+                self:enableVisible(true)
+                break
+            end
+        end
+    end
+    self.y = self.y - 8
+end
+---@param self instance.npc
+function Npc:postOnLevelStarted()
+    self:enableHitbox(false)
+end
+---@param self instance.npc
 function Npc:onUpdate()
+    self.sprOffX = 0
+
     self.vy = self.vy + 0.05
     self.vx = 0.6 * self.sx
 
     if self.onWall ~= 0 then self.sx = self.onWall * math.abs(self.sx) end
     local cols = self:getCollisions()
     for ent in pairs(cols) do
-        if ent.flags.turnsOthers then
+        if (ent ~= self.stackUp) and (ent ~= self.stackDown) and ent.flags.turnsOthers then
             if ent.x ~= self.x then self.sx = math.sign(self.x-ent.x)*math.abs(self.sx) end
         end
     end
 
     self:physicsTick()
 
+    local i = 1
+    local stack = self.stackUp
+    while stack do
+        stack.x = stack.stackDown.x
+        stack.vy = stack.vy + 0.1
+        stack.vx = 0
+        stack.sx = stack.stackDown.sx * math.abs(stack.sx)
+        stack.y = stack.y + stack.vy
+        local top = stack.stackDown:getBounds().top
+        local bottom = stack:getBounds().bottom
+        if top < bottom then
+            stack.y = stack.y + top-bottom
+            stack.vy = math.abs(stack.vy) * -0.4
+        end
+        stack.sprOffX = math.sin(stack:getLifetime()*0.04+i*math.pi/2)*2
+        stack:updateHitbox()
+        stack:updateSprite()
+
+        stack = stack.stackUp
+        i = i + 1
+    end
+
     if math.abs(self.x-CAMERA_POSITION.x)-GAME_SIZE.WIDTH/2 > 256 then self:despawn() end
 end
 ---@param self instance.npc
 function Npc:onLoadingZoneEntered()
     if self.spawned then return end
+    if self.stackDown then return end
 
     self.spawned = true
     self:enableUpdate(true)
     self:enableHitbox(true)
     self:enableVisible(true)
+
+    local stack = self.stackUp
+    while stack do
+        stack:enableHitbox(true)
+        stack.spawned = true
+        stack = stack.stackUp
+    end
 end
 ---@param self instance.npc
 function Npc:despawn()
@@ -60,4 +127,32 @@ function Npc:despawn()
     self:enableHitbox(false)
     self:enableVisible(false)
     self.spawned = false
+
+    local stack = self.stackUp
+    while stack do
+        stack:enableHitbox(false)
+        stack.spawned = false
+        stack = stack.stackUp
+    end
+end
+---@param self instance.npc
+function Npc:onDestroy(source)
+    if not source then return end
+    if not self.spawned then return end
+
+    local stUp = self.stackUp
+    local stDwn = self.stackDown
+    if stUp and stDwn then
+        stUp.stackDown = stDwn
+        stDwn.stackUp = stUp
+        stUp.vy = -0.6
+    elseif stUp then
+        stUp.stackDown = nil
+        stUp:enableUpdate(true)
+        stUp.vy = -0.6
+    elseif stDwn then
+        stDwn.stackUp = nil
+    end
+    self.stackUp = nil
+    self.stackDown = nil
 end

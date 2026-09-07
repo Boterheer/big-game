@@ -127,7 +127,7 @@ function Player:onUpdate()
             self.jumpBuffer = 0
             self.falling = false
             self.groundLevel = self.y
-            ent:destroy()
+            ent:destroy(self)
         elseif ent.flags.hurts then
             EDITOR_SWITCH()
             return

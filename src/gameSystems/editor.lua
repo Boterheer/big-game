@@ -78,6 +78,7 @@ function EDITOR_SWITCH()
         class.new(ent.x, ent.y, ent.r, ent.sx, ent.sy, entBrush[3])
     end
     Entity:levelStarted()
+    Entity:postLevelStarted()
     placedHash = {}
 end
 local save = love.filesystem.write
