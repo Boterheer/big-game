@@ -12,6 +12,11 @@ function Projectile.new(x, y, r, sx, sy, width, height, image)
     ---@class instance.projectile: class.projectile
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Projectile)
 
+    self.moveType = "bounce"
+    self.gravity = 0.05
+    self.moveSpeed = 1.4
+    self.bounceForce = 1.2
+
     self.direction = 1
 
     self.ledgeClimbHeight = 4
@@ -32,9 +37,14 @@ function Projectile:onUpdate()
     self.sx = self.sx + (1 - self.sx) * 0.06
     self.sy = self.sy + (1 - self.sy) * 0.06
 
-    self.vx = self.direction * 1.4
+    self.vx = self.direction * self.moveSpeed
+    self.vy = self.vy + self.gravity
     self.rotation = self.rotation + self.vx * 0.1
     self:physicsTick()
+    if (self.moveType == "bounce") and self.onGround then
+        self.vy = -self.bounceForce
+        self.onGround = false
+    end
     if self.onGround or self.onCeil or (self.onWall ~= 0) then self:destroy(self) end
 
     local cols = self:getCollisions()

@@ -7,6 +7,12 @@ love.graphics.setLineStyle("rough")
 function math.sign(x)
     return x > 0 and 1 or x < 0 and -1 or 0
 end
+---Returns a float between `m` and `n`
+---@param m number
+---@param n number
+function math.randomfloat(m, n)
+    return m + math.random() * (n-m)
+end
 
 local updateInput = require("src.gameSystems.input")
 local particles = require("src.gameSystems.particle")

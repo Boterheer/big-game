@@ -1,10 +1,31 @@
 local particles = {}
 
-function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processType)
+---@class particleProcessMaterial
+---@field shrinkMultX number?
+---@field shrinkMultY number?
+---@field shrinkDespawnScale number?
+---@field fade number?
+---@field startVx number?
+---@field startVy number?
+---@field gravity number?
+
+---@param x number
+---@param y number
+---@param r number
+---@param sx number
+---@param sy number
+---@param img userdata
+---@param rgb [number, number, number]
+---@param additive boolean
+---@param ox number
+---@param oy number
+---@param processMaterial particleProcessMaterial
+function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processMaterial)
     particles[#particles+1] = {
         x = x, y = y, r = r, sx = sx, sy = sy,
-        img = img, rgb = rgb, additive = additive, ox = ox, oy = oy,
-        processType = processType
+        vx = processMaterial.startVx or 0, vy = processMaterial.startVy or 0,
+        img = img, rgb = rgb, additive = additive, ox = ox, oy = oy, alpha = 1,
+        processMaterial = processMaterial
     }
 end
 
@@ -15,21 +36,28 @@ return {
     update = function ()
         for i = #particles, 1, -1 do
             local par = particles[i]
-            if par.processType.type == "shrink" then
-                par.sx, par.sy = par.sx * par.processType.multX, par.sy * par.processType.multY
-                if (math.abs(par.sx) < par.processType.minScale) and (math.abs(par.sy) < par.processType.minScale) then
-                    table.remove(particles, i)
-                end
+            local processMaterial = par.processMaterial
+
+            par.sx, par.sy = par.sx * (processMaterial.shrinkMultX or 1), par.sy * (processMaterial.shrinkMultY or 1)
+            if (math.abs(par.sx) <= (processMaterial.shrinkDespawnScale or 0)) or (math.abs(par.sy) <= (processMaterial.shrinkDespawnScale or 0)) then
+                table.remove(particles, i)
             end
+
+            par.vy = par.vy + (processMaterial.gravity or 0)
+
+            par.alpha = par.alpha - (processMaterial.fade or 0)
+            if par.alpha <= 0 then table.remove(particles, i) end
+
+            par.x, par.y = par.x + par.vx, par.y + par.vy
         end
     end,
     draw = function ()
         for i = 1, #particles do
             local par = particles[i]
             if par.additive then blendMode("add") end
-            setColor(par.rgb[1], par.rgb[2], par.rgb[3])
+            setColor(par.rgb[1], par.rgb[2], par.rgb[3], par.alpha)
             draw(par.img, par.x*GAME_SCALE, par.y*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
-            setColor(1, 1, 1)
+            setColor(1, 1, 1, 1)
             blendMode("alpha")
         end
     end

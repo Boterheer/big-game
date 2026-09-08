@@ -4,6 +4,7 @@ Fireball.__index = Fireball
 
 local fire = love.graphics.newImage("assets/particles/fire.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
+local dust = love.graphics.newImage("assets/particles/dust.png")
 local glowScale = 48/256
 
 local img = Entity.constructImg("assets/projectiles/fireball.png", {
@@ -29,11 +30,11 @@ function Fireball:onUpdate()
     self.spawnPar = self.spawnPar - 1
     if self.spawnPar < 0 then
         local fireX, fireY = self.x+math.random(-8, 8), self.y+math.random(-8, 8)
-        PARTICLE_SPAWN(fireX, fireY, 0, 1, 1, fire, { 1,1,1 }, false, 2, 2, {
-            type = "shrink", multX = 0.96, multY = 0.96, minScale = 0.04
+        PARTICLE_SPAWN(fireX, fireY, 0, 1, 1, fire, { 1,1,1 }, false, 1.5, 1.5, {
+            fade = 0.02
         })
         PARTICLE_SPAWN(fireX, fireY, 0, 0.1, 0.1, glow, { 0.9, 0.1, 0.02 }, true, 128, 128, {
-            type = "shrink", multX = 0.97, multY = 0.97, minScale = 0.02
+            shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
         })
         self.spawnPar = 10
     end
@@ -42,8 +43,14 @@ end
 function Fireball:onDestroy(source)
     if not source then return end
     PARTICLE_SPAWN(self.x, self.y, 0, self.sx*glowScale, self.sy*glowScale, glow, { 0.9, 0.2, 0.1 }, true, 128, 128, {
-        type = "shrink", multX = 0.9, multY = 0.9, minScale = 0.04
+        shrinkMultX = 0.9, shrinkMultY = 0.9, shrinkDespawnScale = 0.04
     })
+    for _ = 1, 6 do
+        PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, dust, { 1, 1, 1 }, false, 2, 2, {
+            fade = 0.03,
+            startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(-1.0, -2.5), gravity = 0.1
+        })
+    end
 end
 local draw = love.graphics.draw
 local blendMode = love.graphics.setBlendMode
