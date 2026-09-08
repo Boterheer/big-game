@@ -6,7 +6,8 @@ local image = Entity.constructImg("assets/character.png", {
     { x = 18*2, y = 0, width = 16, height = 16 },
     { x = 18*3, y = 0, width = 16, height = 16 },
     { x = 18*4, y = 0, width = 16, height = 16 },
-    { x = 18*5, y = 0, width = 16, height = 16 }
+    { x = 18*5, y = 0, width = 16, height = 16 },
+    { x = 18*6, y = 0, width = 16, height = 16 }
 }, 24, 24, 100)
 
 ---@class class.character: instance.player
@@ -26,6 +27,8 @@ function Character.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Player.new(x, y, r, sx, sy, 14, 14, image, {
         left = "left", right = "right", up = "up", down = "down",
         jump = "z", run = "x"
+        -- left = "a", right = "d", up = "w", down = "s",
+        -- jump = "space", run = "lshift"
     }, {
         baseAcceleration = 0.02,
         airAcceleration = 0.04,
@@ -36,6 +39,9 @@ function Character.new(x, y, r, sx, sy, subType)
         walkSpeed = 1.0,
         runSpeed = 1.7,
         deceleration = 0.06,
+
+        slideSpeed = 2,
+        slideFriction = 0.01,
 
         baseGravity = 0.04,
         fallGravityAdd = 0.05,
@@ -59,15 +65,15 @@ function Character.new(x, y, r, sx, sy, subType)
 
         wallJumpForce = 1.6,
         wallJumpAwayForce = 1.4,
-        perfectWallJumpAwayForce = 2.5,
         wallClimbForce = 1.6,
         wallClimbForceAddFall = 0.2,
         wallClimbLedgeBoost = 1.6,
 
         wallStick = 0.5,
         wallLeave = 0.5,
-        wallBoost = 2,
-        upWallBoost = 0.4,
+
+        slideWallLoss = 0.2,
+        slideWallBoostUp = 0.8,
 
         wallJumpMargin = 1
     }), Character)

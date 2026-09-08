@@ -67,6 +67,8 @@ function Npc:postOnLevelStarted()
 end
 ---@param self instance.npc
 function Npc:onUpdate()
+    if self.stackDown then return end
+
     self.sprOffX = 0
 
     self.vy = self.vy + self.gravity
@@ -99,6 +101,7 @@ function Npc:onUpdate()
             stack.vy = stack.stackDown.vy
         end
         stack.sprOffX = math.sin(stack:getLifetime()*0.04+i*math.pi/2)*2
+        stack:onUpdate()
         stack:updateHitbox()
         stack:updateSprite()
 
@@ -151,7 +154,6 @@ function Npc:despawn()
 end
 ---@param self instance.npc
 function Npc:onDestroy(source)
-    if not source then return end
     if not self.spawned then return end
 
     local stUp = self.stackUp

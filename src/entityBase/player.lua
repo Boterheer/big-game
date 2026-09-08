@@ -24,6 +24,9 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field runSpeed number
 ---@field deceleration number
 ---@
+---@field slideSpeed number
+---@field slideFriction number
+---@
 ---@field baseGravity number
 ---@field fallGravityAdd number
 ---@field stopJumpGravityAdd number
@@ -46,15 +49,15 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@
 ---@field wallJumpForce number
 ---@field wallJumpAwayForce number
----@field perfectWallJumpAwayForce number
 ---@field wallClimbForce number
 ---@field wallClimbForceAddFall number
 ---@field wallClimbLedgeBoost number
 ---@
 ---@field wallStick number
 ---@field wallLeave number
----@field wallBoost number
----@field upWallBoost number
+---@
+---@field slideWallLoss number
+---@field slideWallBoostUp number
 ---@
 ---@field wallJumpMargin number
 
@@ -78,6 +81,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
     self.jumpHeld = false
     self.runPressed = false
     self.runHeld = false
+
+    self.sliding = false
 
     self.spawnDust = 0
 
@@ -141,7 +146,7 @@ function Player:onUpdate()
 end
 ---@param self instance.player
 function Player:onDestroy(source)
-    
+
 end
 ---@param self instance.player
 function Player:isOnGround()
@@ -150,28 +155,47 @@ end
 Player.states = {}
 ---@param self instance.player
 function Player.states:free()
-    self.rotationVel = self.rotationVel - self.rotation * 0.01
-    self.rotationVel = self.rotationVel * 0.9
-    self.rotation = self.rotation + self.rotationVel
-
     local stats = self.stats
 
-    if self.xInput ~= 0 then self.sx = self.xInput * math.abs(self.sx) end
-    if (self.xInput == 0) and self:isOnGround() then
-        local sign = math.sign(self.vx)
-        self.vx = self.vx - sign * stats.friction
-        if math.sign(self.vx) ~= sign then self.vx = 0 end
-    else
-        local speed = self.runHeld and stats.runSpeed or stats.walkSpeed
-        if (self.vx * self.xInput) < speed then
-            self.vx = self.vx + self.xInput * (self:isOnGround() and stats.baseAcceleration or stats.airAcceleration)
-            if math.sign(self.vx) == -self.xInput then self.vx = self.vx + self.xInput * (self:isOnGround() and stats.turnAccelerationAdd or stats.airTurnAccelerationAdd) end
+    if self.yInput == 1 then
+        if not self.sliding then
+            self.sliding = true
+            self.vx = math.sign(self.sx) * math.max(stats.slideSpeed, self.vx*self.xInput)
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x - math.sign(self.sx)*self.width/2, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVx = math.randomfloat(0.5, 1.5)*-math.sign(self.sx), startVy = math.randomfloat(-1.0, 1.0)
+                })
+            end
         end
+    else
+        self.sliding = false
+    end
+
+    if self.sliding then
         if self:isOnGround() then
-            if self.vx > speed then self.vx = self.vx - stats.deceleration if self.vx < speed then self.vx = speed end end
-            if self.vx < -speed then self.vx = self.vx + stats.deceleration if self.vx > -speed then self.vx = -speed end end
-            self.walkFrame = self.walkFrame + math.abs(self.vx)*0.08
-            self.walkFrame = (self.walkFrame - 1) % 2 + 1
+            local sign = math.sign(self.vx)
+            self.vx = self.vx - sign * stats.slideFriction
+            if math.sign(self.vx) ~= sign then self.vx = 0 end
+        end
+    else
+        if self.xInput ~= 0 then self.sx = self.xInput * math.abs(self.sx) end
+        if (self.xInput == 0) and self:isOnGround() then
+            local sign = math.sign(self.vx)
+            self.vx = self.vx - sign * stats.friction
+            if math.sign(self.vx) ~= sign then self.vx = 0 end
+        else
+            local speed = self.runHeld and stats.runSpeed or stats.walkSpeed
+            if (self.vx * self.xInput) < speed then
+                self.vx = self.vx + self.xInput * (self:isOnGround() and stats.baseAcceleration or stats.airAcceleration)
+                if math.sign(self.vx) == -self.xInput then self.vx = self.vx + self.xInput * (self:isOnGround() and stats.turnAccelerationAdd or stats.airTurnAccelerationAdd) end
+            end
+            if self:isOnGround() then
+                if self.vx > speed then self.vx = self.vx - stats.deceleration if self.vx < speed then self.vx = speed end end
+                if self.vx < -speed then self.vx = self.vx + stats.deceleration if self.vx > -speed then self.vx = -speed end end
+                self.walkFrame = self.walkFrame + math.abs(self.vx)*0.08
+                self.walkFrame = (self.walkFrame - 1) % 2 + 1
+            end
         end
     end
 
@@ -204,11 +228,11 @@ function Player.states:free()
         self.vy = self.vy - stats.jumpPeakGravityDecrease
     end
 
-    if self:isOnGround() then
-        if self.vx == 0 then self.quad = 1 else
-            self.quad = math.floor(self.walkFrame)+1
-        end
-        if math.abs(self.vx) > (stats.walkSpeed+stats.runSpeed)/2 then
+    if self.sliding and (self.vx ~= 0) then
+        self.quad = 7
+
+        if self:isOnGround() then
+            self.rotation = 0
             self.spawnDust = self.spawnDust-1
             if self.spawnDust < 0 then
                 PARTICLE_SPAWN(self.x + math.random(-2, 2), self:getBounds().bottom + math.random(-2, 2), 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
@@ -216,9 +240,30 @@ function Player.states:free()
                 })
                 self.spawnDust = 5
             end
+        else
+            if math.abs(self.vy) > 0.4 then self.rotation = self.rotation + (0.4*math.sign(self.vy)*self.sx - self.rotation) * 0.06 else self.rotation = self.rotation * 0.96 end
         end
-    else self.quad = 4 end
+    else
+        self.rotationVel = self.rotationVel - self.rotation * 0.01
+        self.rotationVel = self.rotationVel * 0.9
+        self.rotation = self.rotation + self.rotationVel
+        if self:isOnGround() then
+            if self.vx == 0 then self.quad = 1 else
+                self.quad = math.floor(self.walkFrame)+1
+            end
+            if math.abs(self.vx) > (stats.walkSpeed+stats.runSpeed)/2 then
+                self.spawnDust = self.spawnDust-1
+                if self.spawnDust < 0 then
+                    PARTICLE_SPAWN(self.x + math.random(-2, 2), self:getBounds().bottom + math.random(-2, 2), 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                        fade = 0.03
+                    })
+                    self.spawnDust = 5
+                end
+            end
+        else self.quad = 4 end
+    end
 
+    local impact = math.abs(self.vx)
     local onGround = self:isOnGround()
     self:physicsTick()
     if (not onGround) and self:isOnGround() then
@@ -230,42 +275,18 @@ function Player.states:free()
         end
     end
 
-    if (self.onWall ~= 0) and (self.xInput == self.onWall) then
-        local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
-        if (not onSameWall) and (self.jumpHeld and (self.jumpBuffer > 0)) then
-            for _ = 1, 6 do
-                PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
-                    fade = 0.03,
-                    startVy = math.randomfloat(-1.0, 1.0), startVx = self.onWall * math.randomfloat(-0.5, -0.1)
-                })
-            end
-            for _ = 1, 6 do
-                PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
-                    fade = 0.03,
-                    startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
-                })
-            end
-
-            self.vy = -stats.wallJumpForce
-            self.vx = self.onWall * stats.perfectWallJumpAwayForce
-            self.rotation = -self.onWall * math.rad(-60)
-            self.jumpBuffer = 0
-            self.falling = false
-            self.sx = self.onWall * math.abs(self.sx)
-            self.onWall = 0
-            self.lastWalljump = self.x
-            self.groundLevel = self.y
-        else
-            self.vx = self.onWall * stats.wallBoost
-            if not self:isOnGround() then self.vy = self.vy - stats.upWallBoost end
-            for _ = 1, 6 do
-                PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
-                    fade = 0.03,
-                    startVy = math.randomfloat(-1.0, 1.0), startVx = self.onWall * math.randomfloat(-0.5, -0.1)
-                })
-            end
-            self.onWall = 0
+    if self.sliding and (self.onWall ~= 0) then
+        self.vx = self.onWall * (impact - stats.slideWallLoss)
+        if self.vx * self.onWall < 0 then self.vx = 0 end
+        if not self:isOnGround() then self.vy = self.vy - stats.slideWallBoostUp end
+        self.sx = self.onWall * math.abs(self.sx)
+        for _ = 1, 6 do
+            PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                fade = 0.03,
+                startVy = math.randomfloat(-1.0, 1.0), startVx = self.onWall * math.randomfloat(-0.5, -0.1)
+            })
         end
+        self.onWall = 0
     end
     if (not self:isOnGround()) and (self.onWall ~= 0) then
         local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
@@ -338,7 +359,7 @@ function Player.states:wallrun()
             return
         end
     end
-    if self.xInput == self.onWall then
+    if (self.yInput == 1) and (self.xInput == self.onWall) then
         self.state = "free"
         self.vx = self.onWall * stats.wallLeave
         self.lastWalljump = self.x

@@ -100,7 +100,7 @@ function Entity.new(transform, collisionBox, image)
     addToRow(self, rowMin)
     addToRow(self, rowMax)
     uid = uid + 1
-    Entity.entities[self] = true
+    self.entities[self] = true
     return self
 end
 
@@ -146,21 +146,22 @@ end
 ---@param self instance.entity
 ---@return boolean
 function Entity:isDestroyed()
-    return self.entities[self] or false
+    return (not self.entities[self]) or false
 end
 ---@param self instance.entity
----@param source instance.entity?
+---@param source instance.entity
+---@return true?
 function Entity:onDestroy(source) end
 ---@param self instance.entity
 ---@param source instance.entity?
 function Entity:destroy(source)
+    if source and self:onDestroy(source) then return end
     self.entities[self] = nil
     self:enableHitbox(false)
     self:enableUpdate(false)
     self:enableVisible(false)
     rows[self.myRows[1]][self], rows[self.myRows[2]][self] = nil, nil
     self.inLoadingZone[self] = nil
-    self:onDestroy(source)
 end
 ---@param self class.entity
 function Entity:clearAll()
@@ -371,7 +372,7 @@ function Entity:updateSprite()
         local q = table.remove(self.overlappingDrawingQuads)
         self:removeFromDrawingQuad(q.x, q.y)
     end
-    local overlaps = self:getQuadsInRect(self.x, self.y, self.visibleWidth, self.visibleHeight)
+    local overlaps = self:getQuadsInRect(self.x, self.y, self.visibleWidth*math.abs(self.sx), self.visibleHeight*math.abs(self.sy))
     for i = 1, #overlaps do
         local q = overlaps[i]
         self:addToDrawingQuad(q.x, q.y)
@@ -397,7 +398,7 @@ end
 ---@param self instance.entity
 ---@return { left: number, right: number, top: number, bottom: number }
 function Entity:getSpriteBounds()
-    local hWidth, hHeight = self.visibleWidth/2, self.visibleHeight/2
+    local hWidth, hHeight = self.visibleWidth*math.abs(self.sx)/2, self.visibleHeight*math.abs(self.sy)/2
     return {
         left = self.x-hWidth, right = self.x+hWidth,
         top = self.y-hHeight, bottom = self.y+hHeight

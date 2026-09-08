@@ -51,11 +51,14 @@ function Projectile:onUpdate()
     for ent in pairs(cols) do
         if self.fromPlayer then
             if ent.flags.npc and ent.flags.diesToProjectile then
-                self:destroy(ent)
                 ent:destroy(self)
+                self:destroy(ent)
             end
         else
-            if ent.flags.player then self:destroy(ent) ent:destroy(self) end
+            if ent.flags.player then
+                ent:destroy(self)
+                if ent:isDestroyed() then self:destroy(ent) end
+            end
         end
     end
 
