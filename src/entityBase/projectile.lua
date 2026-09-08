@@ -1,0 +1,53 @@
+---@class class.projectile: instance.entity
+Projectile = setmetatable({}, Entity)
+Projectile.__index = Projectile
+
+---@param x number
+---@param y number
+---@param r number
+---@param sx number
+---@param sy number
+---@param image entityImage
+function Projectile.new(x, y, r, sx, sy, width, height, image)
+    ---@class instance.projectile: class.projectile
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Projectile)
+
+    self.direction = 1
+
+    self.ledgeClimbHeight = 4
+    self.cornerWrapLength = 4
+
+    self.flags.projectile = true
+
+    self.fromPlayer = false
+
+    self:enableHitbox(true)
+    self:enableVisible(true)
+    self:enableUpdate(true)
+
+    return self
+end
+---@param self instance.projectile
+function Projectile:onUpdate()
+    self.sx = self.sx + (1 - self.sx) * 0.06
+    self.sy = self.sy + (1 - self.sy) * 0.06
+
+    self.vx = self.direction * 1.4
+    self.rotation = self.rotation + self.vx * 0.1
+    self:physicsTick()
+    if self.onGround or self.onCeil or (self.onWall ~= 0) then self:destroy(self) end
+
+    local cols = self:getCollisions()
+    for ent in pairs(cols) do
+        if self.fromPlayer then
+            if ent.flags.npc and ent.flags.diesToProjectile then
+                self:destroy(ent)
+                ent:destroy(self)
+            end
+        else
+            if ent.flags.player then self:destroy(ent) ent:destroy(self) end
+        end
+    end
+
+    if math.abs(self.x-CAMERA_POSITION.x)-GAME_SIZE.WIDTH/2 > 256 then self:destroy() end
+end

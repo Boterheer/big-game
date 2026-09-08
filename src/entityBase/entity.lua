@@ -27,7 +27,7 @@ end
 function Entity.constructCol(width, height)
     return { width = width, height = height }
 end
----@alias entityImage { image: userdata, quads: entityQuadProcessed[], width: number, height: number, zIndex: number }
+---@alias entityImage { image: userdata, quads: entityQuadProcessed[], width: number, height: number, zIndex: number, additive: boolean }
 ---@alias entityQuad { x: number, y: number, width: number, height: number }
 ---@alias entityQuadProcessed entityQuad|{quad: userdata}
 
@@ -38,8 +38,9 @@ local newQuad = love.graphics.newQuad
 ---@param width number
 ---@param height number
 ---@param zIndex number
+---@param additive true?
 ---@return entityImage
-function Entity.constructImg(source, quads, width, height, zIndex)
+function Entity.constructImg(source, quads, width, height, zIndex, additive)
     local img = newImage(source)
     local imgW, imgH = img:getDimensions()
     local qs = {}
@@ -47,7 +48,7 @@ function Entity.constructImg(source, quads, width, height, zIndex)
         local q = quads[i]
         qs[#qs+1] = { x = q.x, y = q.y, width = q.width, height = q.height, quad = newQuad(q.x, q.y, q.width, q.height, imgW, imgH) }
     end
-    return { image = img, quads = qs, width = width, height = height, zIndex = zIndex }
+    return { image = img, quads = qs, width = width, height = height, zIndex = zIndex, additive = additive or false }
 end
 
 ---@type {[instance.entity]: true}[]
@@ -81,6 +82,9 @@ function Entity.new(transform, collisionBox, image)
     self.solidFlags = {all=true}
     ---@type { left: {[string]: true}, right: {[string]: true}, top: {[string]: true}, bottom: {[string]: true} }
     self.isSolid = { left = {}, right = {}, top = {}, bottom = {} }
+    self.ledgeClimbHeight = 8
+    self.cornerWrapLength = 8
+    self.additive = image.additive
     self.zIndex = image.zIndex
     self.updateEnabled = false
     ---@type {x: number, y: number}[]
@@ -439,6 +443,7 @@ function Entity:getOnScreenEntities()
     end
     return result
 end
+local blendMode = love.graphics.setBlendMode
 ---@param self class.entity
 function Entity:drawAll()
     local toDraw = self:getOnScreenEntities()
@@ -446,7 +451,10 @@ function Entity:drawAll()
     for ent in pairs(toDraw) do draw[#draw+1] = ent end
     table.sort(draw, function (a, b) return ((a.zIndex == b.zIndex) and (a.uid < b.uid)) or (a.zIndex < b.zIndex) end)
     for i = 1, #draw do
-        draw[i]:draw()
+        local ent = draw[i]
+        if ent.additive then blendMode("add") end
+        ent:draw()
+        blendMode("alpha")
     end
 end
 local draw = love.graphics.draw
@@ -496,7 +504,7 @@ function Entity:physicsTick()
         self.vx = 0
         self.onWall = -math.sign(startVel)
         local diffY = (bounds.top-0.01)-myBounds.bottom
-        if diffY >= -8 then
+        if diffY >= -self.ledgeClimbHeight then
             local colX = self.x
             self.x = target
             self.y = self.y + diffY
@@ -529,7 +537,7 @@ function Entity:physicsTick()
     if self.vy ~= 0 then
 
     self.onGround = false
-    self.onCeiling = false
+    self.onCeil = false
     self.airTime = self.airTime + 1
 
     local startVel = self.vy
@@ -553,9 +561,9 @@ function Entity:physicsTick()
         self.vy = 0
 
         if startVel < 0 then
-            self.onCeiling = true
+            self.onCeil = true
             local diffXL, diffXR = bounds.left-0.01-myBounds.right, bounds.right+0.01-myBounds.left
-            if math.abs(diffXL) < 8 then
+            if math.abs(diffXL) < self.cornerWrapLength then
                 local colY = self.y
                 self.x = self.x + diffXL
                 self.y = target
@@ -573,12 +581,12 @@ function Entity:physicsTick()
                 end
                 if stop then self.x = self.x - diffXL self.y = colY else
                     self.vy = startVel
-                    self.onCeiling = false
+                    self.onCeil = false
                     if self.vx <= 0 then self.onWall = -1 end
                     break
                 end
             end
-            if math.abs(diffXR) < 8 then
+            if math.abs(diffXR) < self.cornerWrapLength then
                 local colY = self.y
                 self.x = self.x + diffXR
                 self.y = target
@@ -596,7 +604,7 @@ function Entity:physicsTick()
                 end
                 if stop then self.x = self.x - diffXR self.y = colY else
                     self.vy = startVel
-                    self.onCeiling = false
+                    self.onCeil = false
                     if self.vx >= 0 then self.onWall = 1 end
                     break
                 end

@@ -9,11 +9,13 @@ function math.sign(x)
 end
 
 local updateInput = require("src.gameSystems.input")
+local particles = require("src.gameSystems.particle")
 require("src.entityBase.entity")
 require("src.entityBase.player")
 require("src.entityBase.block")
 require("src.entityBase.deco")
 require("src.entityBase.npc")
+require("src.entityBase.projectile")
 local editor = require("src.gameSystems.editor")
 
 GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }
@@ -53,8 +55,10 @@ local function update()
         local wheel = INPUT_WHEELMOVED()
         if wheel then editor.cycleBrush(wheel) end
         editor.update()
+        particles.update()
     else
         Entity:updateAll()
+        particles.update()
     end
 
     updateInput()
@@ -65,6 +69,7 @@ local function render()
     else
         Entity:drawAll()
     end
+    particles.draw()
 end
 local function uiRender()
     if IS_EDITOR_ACTIVE() then

@@ -16,6 +16,11 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
 
     self.flags.npc = true
 
+    ---@type "idle"|"leftRight"
+    self.moveType = "idle"
+    self.moveSpeed = 0.6
+    self.gravity = 0.05
+
     self.startX, self.startY = x, y
     self.startR = r
     self.startSx, self.startSy = sx, sy
@@ -63,8 +68,10 @@ end
 function Npc:onUpdate()
     self.sprOffX = 0
 
-    self.vy = self.vy + 0.05
-    self.vx = 0.6 * self.sx
+    self.vy = self.vy + self.gravity
+    if self.moveType == "leftRight" then
+        self.vx = self.moveSpeed * self.sx
+    end
 
     if self.onWall ~= 0 then self.sx = self.onWall * math.abs(self.sx) end
     local cols = self:getCollisions()
@@ -88,7 +95,7 @@ function Npc:onUpdate()
         local bottom = stack:getBounds().bottom
         if top < bottom then
             stack.y = stack.y + top-bottom
-            stack.vy = math.abs(stack.vy) * -0.4
+            stack.vy = stack.stackDown.vy
         end
         stack.sprOffX = math.sin(stack:getLifetime()*0.04+i*math.pi/2)*2
         stack:updateHitbox()
@@ -151,11 +158,11 @@ function Npc:onDestroy(source)
     if stUp and stDwn then
         stUp.stackDown = stDwn
         stDwn.stackUp = stUp
-        stUp.vy = -0.6
+        stUp.vy = -1.2
     elseif stUp then
         stUp.stackDown = nil
         stUp:enableUpdate(true)
-        stUp.vy = -0.6
+        stUp.vy = -1.2
     elseif stDwn then
         stDwn.stackUp = nil
     end

@@ -121,7 +121,7 @@ function Player:onUpdate()
         if ent.flags.stompable then
             local oBounds = ent:getBounds()
             local overlap = oBounds.top-bounds.bottom
-            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts then EDITOR_SWITCH() return end goto continue end
+            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts then self:destroy(ent) return end goto continue end
             self.vx = (math.abs(self.vx)+stats.stompBoost)*self.xInput
             self.vy = -stats.stompForce
             self.jumpBuffer = 0
@@ -134,6 +134,10 @@ function Player:onUpdate()
         end
         ::continue::
     end
+end
+---@param self instance.player
+function Player:onDestroy(source)
+    
 end
 ---@param self instance.player
 function Player:isOnGround()

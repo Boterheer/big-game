@@ -18,6 +18,9 @@ function Enemy.new(x, y, r, sx, sy, subType)
     ---@class instance.npc: class.npc
     local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), Enemy)
 
+    self.moveType = "leftRight"
+
+    self.flags.diesToProjectile = true
     self.flags.turnsOthers = true
     self.flags.stompable = true
     self.flags.hurts = true

@@ -1,3 +1,5 @@
+local Fireball = require("src.entities.fireball")
+
 local image = Entity.constructImg("assets/character.png", {
     { x = 18*0, y = 0, width = 16, height = 16 },
     { x = 18*1, y = 0, width = 16, height = 16 },
@@ -79,6 +81,9 @@ end
 ---@param self instance.character
 function Character:onUpdate()
     Player.onUpdate(self)
+    if self.runPressed then
+        Fireball.new(self.x, self.y, math.sign(self.sx), true)
+    end
     self.camAddX = self.camAddX + (math.sign(self.sx)*16 + ((math.sign(self.vx)==math.sign(self.sx)) and self.vx*12 or 0) - self.camAddX) * 0.03
     CAMERA_POSITION.x = self.x+self.camAddX
     if self.y > self.groundLevel+16 then
