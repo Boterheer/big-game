@@ -2,6 +2,8 @@
 Player = setmetatable({}, Entity)
 Player.__index = Player
 
+local dust = love.graphics.newImage("assets/particles/dust.png")
+
 ---@class player.controls
 ---@field left keyboardKey
 ---@field right keyboardKey
@@ -76,6 +78,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
     self.jumpHeld = false
     self.runPressed = false
     self.runHeld = false
+
+    self.spawnDust = 0
 
     self.controls = controls
     self.stats = stats
@@ -187,6 +191,13 @@ function Player.states:free()
             self.vy = -stats.jumpForce
             self.falling = false
             self.jumpBuffer = 0
+
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
+                })
+            end
         end
     elseif math.abs(self.vy) < stats.jumpPeakWindow then
         self.vx = self.vx + self.xInput * stats.jumpPeakAccelerationAdd
@@ -197,13 +208,44 @@ function Player.states:free()
         if self.vx == 0 then self.quad = 1 else
             self.quad = math.floor(self.walkFrame)+1
         end
+        if math.abs(self.vx) > (stats.walkSpeed+stats.runSpeed)/2 then
+            self.spawnDust = self.spawnDust-1
+            if self.spawnDust < 0 then
+                PARTICLE_SPAWN(self.x + math.random(-2, 2), self:getBounds().bottom + math.random(-2, 2), 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03
+                })
+                self.spawnDust = 5
+            end
+        end
     else self.quad = 4 end
 
+    local onGround = self:isOnGround()
     self:physicsTick()
+    if (not onGround) and self:isOnGround() then
+        for _ = 1, 6 do
+            PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                fade = 0.03,
+                startVx = math.randomfloat(-1.0, 1.0), startVy = -0.1
+            })
+        end
+    end
 
     if (self.onWall ~= 0) and (self.xInput == self.onWall) then
         local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
         if (not onSameWall) and (self.jumpHeld and (self.jumpBuffer > 0)) then
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVy = math.randomfloat(-1.0, 1.0), startVx = self.onWall * math.randomfloat(-0.5, -0.1)
+                })
+            end
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
+                })
+            end
+
             self.vy = -stats.wallJumpForce
             self.vx = self.onWall * stats.perfectWallJumpAwayForce
             self.rotation = -self.onWall * math.rad(-60)
@@ -216,6 +258,12 @@ function Player.states:free()
         else
             self.vx = self.onWall * stats.wallBoost
             if not self:isOnGround() then self.vy = self.vy - stats.upWallBoost end
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVy = math.randomfloat(-1.0, 1.0), startVx = self.onWall * math.randomfloat(-0.5, -0.1)
+                })
+            end
             self.onWall = 0
         end
     end
@@ -223,6 +271,12 @@ function Player.states:free()
         local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
         self.state = "wallrun"
         if not onSameWall then self.vy = self.vy - stats.wallRunForce end
+        for _ = 1, 6 do
+            PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                fade = 0.03,
+                startVy = math.randomfloat(-1.0, 1.0), startVx = self.onWall * math.randomfloat(-0.5, -0.1)
+            })
+        end
         self.states.wallrun(self)
     end
 end
@@ -238,6 +292,10 @@ function Player.states:wallrun()
         if self.falling then self.vy = self.vy + stats.fallingWallSlideGravityAdd end
     else
         self.vy = self.vy + stats.downwardsWallSlideGravity
+        if self.vy > stats.wallSlideSpeed then
+            self.vy = self.vy - stats.wallSlideDeceleration
+            if self.vy < stats.wallSlideSpeed then self.vy = stats.wallSlideSpeed end
+        end
     end
     self.vx = -self.onWall * stats.wallStick
 
@@ -250,7 +308,21 @@ function Player.states:wallrun()
             self.lastWalljump = self.x
             self.wallClimbing = true
             self.rotation = 0
+
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVy = math.randomfloat(0.5, 1.5), startVx = self.onWall * math.randomfloat(0.0, 1.0)
+                })
+            end
         else
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
+                })
+            end
+
             self.vy = -stats.wallJumpForce
             self.vx = self.onWall * stats.wallJumpAwayForce
             self.jumpBuffer = 0
@@ -291,9 +363,25 @@ function Player.states:wallrun()
         else
             self.rotation = self.rotation + ((math.rad(90)*-self.sx) - self.rotation) * 0.1
             self.quad = math.floor(self.walkFrame)+1
+
+            self.spawnDust = self.spawnDust - 1
+            if self.spawnDust < 0 then
+                PARTICLE_SPAWN(self.x-self.onWall*8 + math.random(-2, 2), self.y + math.random(-2, 2), 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                })
+                self.spawnDust = 10
+            end
         end
     else
         self.rotation = self.rotation - self.rotation * 0.1
         self.quad = 5
+
+        self.spawnDust = self.spawnDust - 1
+        if self.spawnDust < 0 then
+            PARTICLE_SPAWN(self.x-self.onWall*8 + math.random(-2, 2), self.y + math.random(-2, 2), 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                fade = 0.03,
+            })
+            self.spawnDust = 5
+        end
     end
 end

@@ -53,8 +53,8 @@ function Character.new(x, y, r, sx, sy, subType)
         wallSlideGravity = 0.03,
         downwardsWallSlideGravity = 0.04,
         fallingWallSlideGravityAdd = 0.04,
-        wallSlideSpeed = 0.6,
-        wallSlideDeceleration = 0.2,
+        wallSlideSpeed = 1.2,
+        wallSlideDeceleration = 0.12,
         wallRunForce = 0.4,
 
         wallJumpForce = 1.6,

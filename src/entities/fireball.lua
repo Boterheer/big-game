@@ -48,7 +48,7 @@ function Fireball:onDestroy(source)
     for _ = 1, 6 do
         PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, dust, { 1, 1, 1 }, false, 2, 2, {
             fade = 0.03,
-            startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(-1.0, -2.5), gravity = 0.1
+            startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(-2.5, -1.0), gravity = 0.1
         })
     end
 end

@@ -582,7 +582,7 @@ function Entity:physicsTick()
                 if stop then self.x = self.x - diffXL self.y = colY else
                     self.vy = startVel
                     self.onCeil = false
-                    if self.vx <= 0 then self.onWall = -1 end
+                    if self.vx >= 0 then self.onWall = -1 end
                     break
                 end
             end
@@ -605,7 +605,7 @@ function Entity:physicsTick()
                 if stop then self.x = self.x - diffXR self.y = colY else
                     self.vy = startVel
                     self.onCeil = false
-                    if self.vx >= 0 then self.onWall = 1 end
+                    if self.vx <= 0 then self.onWall = 1 end
                     break
                 end
             end

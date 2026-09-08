@@ -11,6 +11,7 @@ Npc.__index = Npc
 ---@param height number
 ---@param image entityImage
 function Npc.new(x, y, r, sx, sy, width, height, image)
+    sx = -sx
     ---@class instance.npc: class.npc
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Npc)
 
