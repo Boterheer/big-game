@@ -15,7 +15,7 @@ Enemy.editorImages = { image }
 ---@param sy number
 ---@param subType number
 function Enemy.new(x, y, r, sx, sy, subType)
-    ---@class instance.npc: class.npc
+    ---@class instance.enemy: class.enemy
     local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), Enemy)
 
     self.moveType = "leftRight"

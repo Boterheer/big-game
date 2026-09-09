@@ -169,6 +169,13 @@ function Player:onUpdate()
         end
         ::continue::
     end
+
+    if self.y > 0 then
+        for _ = 1, 15 do
+            Blood.new(self.x, self.y-32, math.randomfloat(-1.5, 1.5), math.randomfloat(-3.4, -5))
+        end
+        self:destroy()
+    end
 end
 local draw = love.graphics.draw
 ---@param self instance.player
@@ -221,7 +228,7 @@ function Player:onDestroy(source)
         return true
     end
 
-    for _ = 1, 50 do
+    for _ = 1, 15 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
     end
 end

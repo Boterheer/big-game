@@ -28,6 +28,8 @@ end
 function Blood:onUpdate()
     self.vy = self.vy + 0.05
     self:physicsTick()
+
+    if self.y > 0 then self:destroy() end
 end
 ---@param self instance.blood
 function Blood:onPhysicalCollision(with, dir)

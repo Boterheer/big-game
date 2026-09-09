@@ -116,6 +116,7 @@ function Npc:onUpdate()
     end
 
     if math.abs(self.x-CAMERA_POSITION.x)-GAME_SIZE.WIDTH/2 > 256 then self:despawn() end
+    if self.y > 0 then self:despawn() end
 end
 ---@param self instance.npc
 function Npc:onLoadingZoneEntered()
@@ -178,7 +179,7 @@ function Npc:onDestroy(source)
     self.stackUp = nil
     self.stackDown = nil
 
-    for _ = 1, 50 do
+    for _ = 1, 15 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
     end
 end

@@ -3,10 +3,11 @@ local Ground = require("src.entities.ground")
 local Foliage = require("src.entities.foliage")
 local Enemy = require("src.entities.enemy")
 local ShootingEnemy = require("src.entities.shootingEnemy")
+local stationaryEnemy = require("src.entities.stationaryEnemy")
 local brushes = {
     [0] = { Character },
     [1] = { Ground },
-    [2] = { Enemy, ShootingEnemy },
+    [2] = { Enemy, ShootingEnemy, stationaryEnemy },
     [3] = { Foliage }
 }
 ---@type [number, number, number]
@@ -131,10 +132,29 @@ return {
             r = 0
             sx, sy = 1, 1
         end
+
+        local hoveringEnts = {}
+        local quad = placedHash[toKey(math.floor(newPx/QUAD_SIZE), math.floor(newPy/QUAD_SIZE))]
+        if quad then
+            for ent in pairs(quad) do
+                local left, right, top, bottom = ent.x-8, ent.x+8, ent.y-8, ent.y+8
+                if (newPx > left) and (newPx < right) and (newPy > top) and (newPy < bottom) then
+                    hoveringEnts[#hoveringEnts+1] = ent
+                end
+            end
+        end
+
         if not INPUT_MOUSEDOWN(1) then placing = false end
         if (not placing) or ((not accurate) and ((diffPx ~= 0) or (diffPy ~= 0))) then
             px, py = newPx, newPy
-            if INPUT_MOUSEDOWN(1) then
+            local overlap = false
+            if not INPUT_KEYDOWN("lalt") then
+                for i = 1, #hoveringEnts do
+                    local ent = hoveringEnts[i]
+                    if ent.brush[1] == brush[1] then overlap = true break end
+                end
+            end
+            if INPUT_MOUSEDOWN(1) and (not overlap) then
                 local new = {
                     x = px, y = py,
                     r = r,
@@ -149,16 +169,12 @@ return {
             end
         end
         if INPUT_MOUSEDOWN(2) then
-            local ents = placedHash[toKey(math.floor(WORLD_MOUSE_POSITION.X/QUAD_SIZE), math.floor(WORLD_MOUSE_POSITION.Y/QUAD_SIZE))]
-            if ents then
-                for ent in pairs(ents) do
-                    local dx, dy = WORLD_MOUSE_POSITION.X-ent.x, WORLD_MOUSE_POSITION.Y-ent.y
-                    local dist2 = dx*dx + dy*dy
-                    if dist2 < 8*8 then
-                        removeFromPlacedQuad(ent)
-                        for i = 1, #placed do
-                            if placed[i] == ent then table.remove(placed, i) break end
-                        end
+            for i = 1, #hoveringEnts do
+                local ent = hoveringEnts[i]
+                if ent.brush[1] == brush[1] then
+                    removeFromPlacedQuad(ent)
+                    for placedI = 1, #placed do
+                        if placed[placedI] == ent then table.remove(placed, placedI) break end
                     end
                 end
             end
@@ -183,6 +199,7 @@ return {
             local bImg = brushes[b.brush[1]][b.brush[2]].editorImages[b.brush[3]]
             return ((aImg.zIndex == bImg.zIndex) and (a.uid < b.uid)) or (aImg.zIndex < bImg.zIndex)
         end)
+        love.graphics.setColor(1, 1, 1, 0.5)
         for i = 1, #toDraw do
             local ent = toDraw[i]
             local entBrush = ent.brush
@@ -190,6 +207,7 @@ return {
             local imgQ = img.quads[1]
             lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
         end
+        love.graphics.setColor(1, 1, 1, 1)
     end,
     uiDraw = function ()
         local current = brushes[brush[1]][brush[2]].editorImages[brush[3]]

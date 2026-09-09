@@ -28,7 +28,7 @@ GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }
 GAME_SCALE = 4
 GAME_SIZE = { WIDTH = GAME_RESOLUTION.WIDTH/GAME_SCALE, HEIGHT = GAME_RESOLUTION.HEIGHT/GAME_SCALE }
 ---@type { x: number, y: number }
-CAMERA_POSITION = { x = 0, y = 0 }
+CAMERA_POSITION = { x = 0, y = -256 }
 ---@type { red: number, green: number, blue: number }
 BACKGROUND_COLOR = { red = 36/255, green = 140/255, blue = 240/255}
 ---@type { X: number, Y: number }
@@ -65,6 +65,8 @@ local function update()
     else
         Entity:updateAll()
         particles.update()
+
+        if CAMERA_POSITION.y > -256 then CAMERA_POSITION.y = -256 end
     end
 
     updateInput()
