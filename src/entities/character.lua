@@ -40,7 +40,7 @@ function Character.new(x, y, r, sx, sy, subType)
         runSpeed = 1.7,
         deceleration = 0.06,
 
-        slideSpeed = 2,
+        slideSpeed = 2.4,
         slideFriction = 0.01,
 
         baseGravity = 0.04,
@@ -77,6 +77,9 @@ function Character.new(x, y, r, sx, sy, subType)
 
         wallJumpMargin = 1
     }), Character)
+    self.katana = true
+    -- self.shoot = Fireball
+
     self.sprOffY = -1
     self.camAddX, self.camAddY = math.sign(self.sx)*16, 0
     self.camGround = self.y-32
@@ -87,9 +90,7 @@ end
 ---@param self instance.character
 function Character:onUpdate()
     Player.onUpdate(self)
-    if self.runPressed then
-        Fireball.new(self.x, self.y, math.sign(self.sx), true)
-    end
+
     self.camAddX = self.camAddX + (math.sign(self.sx)*16 + ((math.sign(self.vx)==math.sign(self.sx)) and self.vx*12 or 0) - self.camAddX) * 0.03
     CAMERA_POSITION.x = self.x+self.camAddX
     if self.y > self.groundLevel+16 then

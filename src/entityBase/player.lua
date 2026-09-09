@@ -2,7 +2,9 @@
 Player = setmetatable({}, Entity)
 Player.__index = Player
 
+local katana = love.graphics.newImage("assets/katana.png")
 local dust = love.graphics.newImage("assets/particles/dust.png")
+local glint = love.graphics.newImage("assets/particles/glint.png")
 
 ---@class player.controls
 ---@field left keyboardKey
@@ -73,6 +75,13 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
     ---@class instance.player: class.player
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Player)
 
+    self.shoot = nil
+
+    self.katana = false
+    self.parry = 0
+    self.parried = 0
+    self.parryCd = 0
+
     self.flags.player = true
 
     self.xInput = 0
@@ -123,6 +132,19 @@ function Player:onUpdate()
     if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
 
     self.states[self.state](self)
+    if self.shoot and self.runPressed then
+        self.shoot.new(self.x, self.y, math.sign(self.sx), true)
+    end
+    self.parry = self.parry - 1
+    self.parryCd = self.parryCd - 1
+    self.parried = self.parried - 1
+    if (self.parry == 0) and (self.parried < 0) then
+        self.parryCd = 120
+    end
+    if self.katana and self.runPressed and (self.parryCd <= 0) then
+        self.parry = 20
+        self.parryCd = 20
+    end
 
     local bounds = self:getBounds()
     local cols = self:getCollisions()
@@ -130,23 +152,69 @@ function Player:onUpdate()
         if ent.flags.stompable then
             local oBounds = ent:getBounds()
             local overlap = oBounds.top-bounds.bottom
-            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts then self:destroy(ent) return end goto continue end
+            ---@diagnostic disable-next-line: undefined-field
+            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts and (ent.dontHit < 0) then self:destroy(ent) return end goto continue end
             self.vx = (math.abs(self.vx)+stats.stompBoost)*self.xInput
             self.vy = -stats.stompForce
             self.jumpBuffer = 0
             self.falling = false
             self.groundLevel = self.y
             ent:destroy(self)
-        elseif ent.flags.hurts then
+        ---@diagnostic disable-next-line: undefined-field
+        elseif ent.flags.hurts and (ent.dontHit < 0) then
             EDITOR_SWITCH()
             return
         end
         ::continue::
     end
 end
+local draw = love.graphics.draw
+---@param self instance.player
+function Player:draw()
+    Entity.draw(self)
+    if self.katana then
+        if self.parry > 0 then
+            local parryRad = self.parry/20 * math.pi*2
+            local facing = math.sign(self.sx)
+            local sin, cos = math.sin(parryRad/2*facing), math.cos(parryRad/2*facing)
+            draw(katana, (self.x+sin*8)*GAME_SCALE, (self.y+cos*8)*GAME_SCALE, -parryRad*facing, GAME_SCALE, GAME_SCALE, 2, 32)
+        elseif self.parried > 0 then
+            local parryRad = self.parried/15 * math.pi*2
+            local facing = math.sign(self.sx)
+            local sin, cos = math.sin(parryRad*facing), math.cos(parryRad*facing)
+            draw(katana, (self.x+sin*8)*GAME_SCALE, (self.y-cos*8)*GAME_SCALE, parryRad*facing, GAME_SCALE, GAME_SCALE, 2, 32)
+        end
+    end
+end
 ---@param self instance.player
 function Player:onDestroy(source)
-
+    if source.flags.projectile and self.katana and (self.parry >= 0) then
+        self.parried = 15
+        self.parry = 5
+        self.parryCd = 0
+        ---@diagnostic disable-next-line: inject-field
+        source.direction = -source.direction
+        ---@diagnostic disable-next-line: inject-field
+        source.fromPlayer = true
+        PARTICLE_SPAWN(self.x + 6 + math.random(-2, 2), self.y - 2 + math.random(-2, 2), math.randomfloat(0, math.pi*2), 0.4, 0.15, glint, { 1,1,1 }, false, 128, 128, {
+            rotationSpeed = math.randomfloat(-0.04, 0.04),
+            shrinkMultX=0.88, shrinkMultY=0.92, shrinkDespawnScale=0.01
+        })
+        return true
+    end
+    if source.flags.npc and self.katana and (self.parry >= 0) then
+        self.parried = 15
+        self.parry = 5
+        self.parryCd = 0
+        source.vy = -4
+        ---@diagnostic disable-next-line: inject-field
+        source.dontHit = 30
+        PARTICLE_SPAWN(self.x + 6 + math.random(-2, 2), self.y - 2 + math.random(-2, 2), math.randomfloat(0, math.pi*2), 0.4, 0.15, glint, { 1,1,1 }, false, 128, 128, {
+            rotationSpeed = math.randomfloat(-0.04, 0.04),
+            shrinkMultX=0.88, shrinkMultY=0.92, shrinkDespawnScale=0.01
+        })
+        return true
+    end
 end
 ---@param self instance.player
 function Player:isOnGround()

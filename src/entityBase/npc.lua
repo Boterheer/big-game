@@ -17,6 +17,8 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
 
     self.flags.npc = true
 
+    self.dontHit = 0
+
     ---@type "idle"|"leftRight"
     self.moveType = "idle"
     self.moveSpeed = 0.6
@@ -67,6 +69,8 @@ function Npc:postOnLevelStarted()
 end
 ---@param self instance.npc
 function Npc:onUpdate()
+    self.dontHit = self.dontHit - 1
+
     if self.stackDown then return end
 
     self.sprOffX = 0

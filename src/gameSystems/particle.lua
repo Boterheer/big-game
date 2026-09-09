@@ -7,6 +7,7 @@ local particles = {}
 ---@field fade number?
 ---@field startVx number?
 ---@field startVy number?
+---@field rotationSpeed number?
 ---@field gravity number?
 
 ---@param x number
@@ -23,7 +24,7 @@ local particles = {}
 function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processMaterial)
     particles[#particles+1] = {
         x = x, y = y, r = r, sx = sx, sy = sy,
-        vx = processMaterial.startVx or 0, vy = processMaterial.startVy or 0,
+        vx = processMaterial.startVx or 0, vy = processMaterial.startVy or 0, rotationSpeed = processMaterial.rotationSpeed or 0,
         img = img, rgb = rgb, additive = additive, ox = ox, oy = oy, alpha = 1,
         processMaterial = processMaterial
     }
@@ -44,6 +45,7 @@ return {
             end
 
             par.vy = par.vy + (processMaterial.gravity or 0)
+            par.r = par.r + par.rotationSpeed
 
             par.alpha = par.alpha - (processMaterial.fade or 0)
             if par.alpha <= 0 then table.remove(particles, i) end
