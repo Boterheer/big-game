@@ -36,10 +36,10 @@ function Blood:onPhysicalCollision(with, dir)
     self:enableHitbox(false)
     self.quad = 2
     self.zIndex = 15
-    if (dir.x == -1) then self.rotation = with.rotation + math.rad(90) end
-    if (dir.x == 1) then self.rotation = with.rotation + math.rad(270) end
-    if (dir.y == -1) then self.rotation = with.rotation + math.rad(180) end
-    if (dir.y == 1) then self.rotation = with.rotation + math.rad(0) end
+    if (dir.x == -1) then self.rotation = math.rad(90) end
+    if (dir.x == 1) then self.rotation = math.rad(270) end
+    if (dir.y == -1) then self.rotation = math.rad(180) end
+    if (dir.y == 1) then self.rotation = math.rad(0) end
 end
 
 return Blood
