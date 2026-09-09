@@ -2,6 +2,8 @@
 Player = setmetatable({}, Entity)
 Player.__index = Player
 
+local Blood = require("src.entities.blood")
+
 local katana = love.graphics.newImage("assets/katana.png")
 local dust = love.graphics.newImage("assets/particles/dust.png")
 local glint = love.graphics.newImage("assets/particles/glint.png")
@@ -213,7 +215,14 @@ function Player:onDestroy(source)
             rotationSpeed = math.randomfloat(-0.04, 0.04),
             shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
         })
+        for _ = 1, 5 do
+            Blood.new(source.x, source.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
+        end
         return true
+    end
+
+    for _ = 1, 50 do
+        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
     end
 end
 ---@param self instance.player

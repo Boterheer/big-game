@@ -479,7 +479,13 @@ function Entity:canCollideWithSide(other, side)
     return false
 end
 ---@param self instance.entity
+---@param with instance.entity
+---@param dir { x: number, y: number }
+function Entity:onPhysicalCollision(with, dir) end
+---@param self instance.entity
 function Entity:physicsTick()
+    local collisionX, collisionY
+
     if self.vx ~= 0 then
 
     self.onWall = 0
@@ -523,12 +529,12 @@ function Entity:physicsTick()
                 if math.abs(overlap) <= (math.abs(startVel)+4) then stop = true break end
                 ::continue::
             end
-            if (stop) then self.y = self.y - diffY self.x = colX else
+            if (stop) then self.y = self.y - diffY self.x = colX collisionX = { col, math.sign(startVel) } else
                 self.vx = startVel
                 self.onWall = 0
                 break
             end
-        end
+        else collisionX = { col, math.sign(startVel) } end
 
         ::continue::
     end
@@ -610,15 +616,20 @@ function Entity:physicsTick()
                     break
                 end
             end
+            if self.onCeil then collisionY = { col, math.sign(startVel) } end
         else
-            self.onGround = true;
-            self.airTime = 0;
+            self.onGround = true
+            self.airTime = 0
+            collisionY = { col, math.sign(startVel) }
         end
 
         ::continue::
     end
 
     end
+
+    if collisionX then self:onPhysicalCollision(collisionX[1], { x=collisionX[2], y=0 }) end
+    if collisionY then self:onPhysicalCollision(collisionY[1], { x=0, y=collisionY[2] }) end
 end
 --#endregion
 --#region Loading zone

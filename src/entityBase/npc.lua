@@ -2,6 +2,8 @@
 Npc = setmetatable({}, Entity)
 Npc.__index = Npc
 
+local Blood = require("src.entities.blood")
+
 ---@param x number
 ---@param y number
 ---@param r number
@@ -175,4 +177,8 @@ function Npc:onDestroy(source)
     end
     self.stackUp = nil
     self.stackDown = nil
+
+    for _ = 1, 50 do
+        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
+    end
 end
