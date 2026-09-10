@@ -55,7 +55,8 @@ function Projectile:onUpdate()
                 self:destroy(ent)
             end
         else
-            if ent.flags.player then
+            ---@diagnostic disable-next-line: undefined-field
+            if ent.flags.player and (ent.invincible < 0) then
                 ent:destroy(self)
                 if ent:isDestroyed() then self:destroy(ent) end
             end

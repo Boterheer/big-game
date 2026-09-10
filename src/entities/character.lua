@@ -26,46 +26,44 @@ function Character.new(x, y, r, sx, sy, subType)
     ---@class instance.character: class.character
     local self = setmetatable(Player.new(x, y, r, sx, sy, 14, 14, image, {
         left = "left", right = "right", up = "up", down = "down",
-        jump = "z", run = "x"
-        -- left = "a", right = "d", up = "w", down = "s",
-        -- jump = "space", run = "lshift"
+        jump = "z", run = "x", sword = "a"
     }, {
         baseAcceleration = 0.02,
         airAcceleration = 0.04,
         turnAccelerationAdd = 0.04,
         airTurnAccelerationAdd = 0.02,
-        jumpPeakAccelerationAdd = 0.02,
+        jumpPeakAccelerationAdd = 0.005,
         friction = 0.15,
-        walkSpeed = 1.0,
-        runSpeed = 1.7,
+        walkSpeed = 0.8,
+        runSpeed = 1.5,
         deceleration = 0.06,
 
         slideSpeed = 2.4,
-        slideFriction = 0.01,
+        slideFriction = 0.015,
 
         baseGravity = 0.04,
-        fallGravityAdd = 0.05,
+        fallGravityAdd = 0.03,
         stopJumpGravityAdd = 0.12,
         jumpPeakGravityDecrease = 0.02,
         maxFallSpeed = 8.0,
 
-        jumpForce = 2.0,
+        jumpForce = 1.8,
         stompForce = 2.6,
         stompBoost = 0.6,
         jumpPeakWindow = 0.6,
         coyoteTime = 20,
         jumpBuffer = 20,
 
-        wallSlideGravity = 0.03,
-        downwardsWallSlideGravity = 0.04,
-        fallingWallSlideGravityAdd = 0.04,
+        wallSlideGravity = 0.02,
+        downwardsWallSlideGravity = 0.02,
+        fallingWallSlideGravityAdd = 0.05,
         wallSlideSpeed = 1.2,
         wallSlideDeceleration = 0.12,
         wallRunForce = 0.4,
 
         wallJumpForce = 1.6,
         wallJumpAwayForce = 1.4,
-        wallClimbForce = 1.6,
+        wallClimbForce = 1.2,
         wallClimbForceAddFall = 0.2,
         wallClimbLedgeBoost = 1.6,
 
