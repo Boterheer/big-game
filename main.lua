@@ -35,6 +35,8 @@ BACKGROUND_COLOR = { red = 36/255, green = 140/255, blue = 240/255}
 MOUSE_POSITION = { X = 0, Y = 0 }
 ---@type { X: number, Y: number }
 WORLD_MOUSE_POSITION = { X = 0, Y = 0 }
+---@type number
+FreezeFrames = 0
 function love.load()
     editor.load()
 end
@@ -62,14 +64,18 @@ local function update()
         if wheel then editor.cycleBrush(wheel) end
         editor.update()
         particles.update()
+
+        updateInput()
     else
-        Entity:updateAll()
-        particles.update()
+        FreezeFrames = FreezeFrames - 1
+        if FreezeFrames < 0 then
+            Entity:updateAll()
+            particles.update()
+            updateInput()
+        end
 
         if CAMERA_POSITION.y > -256 then CAMERA_POSITION.y = -256 end
     end
-
-    updateInput()
 end
 local function render()
     if IS_EDITOR_ACTIVE() then

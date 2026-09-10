@@ -67,6 +67,7 @@ end
 function EDITOR_SWITCH()
     active = not active
     if active then
+        FreezeFrames = 0
         Entity:clearAll()
         for i = 1, #placed do
             addToPlacedQuad(placed[i])

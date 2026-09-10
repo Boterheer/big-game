@@ -205,7 +205,8 @@ function Player:onDestroy(source)
         source.direction = -source.direction
         ---@diagnostic disable-next-line: inject-field
         source.fromPlayer = true
-        PARTICLE_SPAWN(self.x + 6 + math.random(-2, 2), self.y - 2 + math.random(-2, 2), math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
+        FreezeFrames = 4
+        PARTICLE_SPAWN(self.x + 6*math.sign(self.sx) + math.random(-2, 2), self.y - 2 + math.random(-2, 2), math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
             rotationSpeed = math.randomfloat(-0.04, 0.04),
             shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
         })
@@ -218,7 +219,8 @@ function Player:onDestroy(source)
         source.vy = -4
         ---@diagnostic disable-next-line: inject-field
         source.dontHit = 30
-        PARTICLE_SPAWN(self.x + 6 + math.random(-2, 2), self.y - 2 + math.random(-2, 2), math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
+        FreezeFrames = 4
+        PARTICLE_SPAWN(self.x + 6*math.sign(self.sx) + math.random(-2, 2), self.y - 2 + math.random(-2, 2), math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
             rotationSpeed = math.randomfloat(-0.04, 0.04),
             shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
         })
