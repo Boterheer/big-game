@@ -4,6 +4,7 @@ Rapier.__index = Rapier
 
 local rapier = love.graphics.newImage("assets/rapier.png")
 local Blood = require("src.entities.blood")
+local glow = love.graphics.newImage("assets/particles/glow.png")
 local glint = love.graphics.newImage("assets/particles/glint.png")
 
 ---@param player instance.player
@@ -26,8 +27,16 @@ function Rapier.new(player)
     return self
 end
 ---@param self instance.rapier
----@param source "ground" | "wall" | "enemy"
+---@param source "ground" | "wall" | "wallJump" | "enemy"
 function Rapier:recharge(source)
+    if source == "wall" then return end
+    local ply = self.player
+    if not self.charge then
+        PARTICLE_SPAWN(0, 0, 0, 0.2, 0.2, glow, { 1,1,1 }, true, 128, 128, {
+            shrinkMultX=0.94, shrinkMultY=0.94, shrinkDespawnScale=0.01,
+            alpha = 0.2, bound = ply
+        })
+    end
     self.charge = true
     self.cooldown = -1
 end
@@ -60,6 +69,10 @@ function Rapier:onUpdate()
     if self.rapierAttack < 0 then
         self.cooldown = 30
         self.charge = true
+        PARTICLE_SPAWN(0, 0, 0, 0.2, 0.2, glow, { 1,1,1 }, true, 128, 128, {
+            shrinkMultX=0.94, shrinkMultY=0.94, shrinkDespawnScale=0.01,
+            alpha = 0.2, bound = ply
+        })
         ply.invincible = 30
         ply.state = "free"
         ply.x, ply.y = attacking.x, attacking.y

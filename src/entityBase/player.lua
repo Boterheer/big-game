@@ -376,6 +376,8 @@ function Player.states:wallrun()
             self.wallClimbing = true
             self.rotation = 0
 
+            if self.sword then self.sword:recharge("wallJump") end
+
             for _ = 1, 6 do
                 PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
                     fade = 0.03,
@@ -389,6 +391,8 @@ function Player.states:wallrun()
                     startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
                 })
             end
+
+            if self.sword then self.sword:recharge("wallJump") end
 
             self.vy = -stats.wallJumpForce
             self.vx = self.onWall * stats.wallJumpAwayForce
@@ -412,6 +416,8 @@ function Player.states:wallrun()
         self.wallClimbing = false
         self.onWall = 0
         self.states.free(self)
+
+        if self.sword then self.sword:recharge("wallJump") end
     end
 
     self:physicsTick()

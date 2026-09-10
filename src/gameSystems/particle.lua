@@ -4,11 +4,13 @@ local particles = {}
 ---@field shrinkMultX number?
 ---@field shrinkMultY number?
 ---@field shrinkDespawnScale number?
+---@field alpha number?
 ---@field fade number?
 ---@field startVx number?
 ---@field startVy number?
 ---@field rotationSpeed number?
 ---@field gravity number?
+---@field bound { x: number, y: number }?
 
 ---@param x number
 ---@param y number
@@ -25,7 +27,7 @@ function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processMate
     particles[#particles+1] = {
         x = x, y = y, r = r, sx = sx, sy = sy,
         vx = processMaterial.startVx or 0, vy = processMaterial.startVy or 0, rotationSpeed = processMaterial.rotationSpeed or 0,
-        img = img, rgb = rgb, additive = additive, ox = ox, oy = oy, alpha = 1,
+        img = img, rgb = rgb, additive = additive, ox = ox, oy = oy, alpha = processMaterial.alpha or 1,
         processMaterial = processMaterial
     }
 end
@@ -58,7 +60,8 @@ return {
             local par = particles[i]
             if par.additive then blendMode("add") end
             setColor(par.rgb[1], par.rgb[2], par.rgb[3], par.alpha)
-            draw(par.img, par.x*GAME_SCALE, par.y*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
+            local bound = par.processMaterial.bound or { x=0, y=0 }
+            draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
             setColor(1, 1, 1, 1)
             blendMode("alpha")
         end
