@@ -53,6 +53,8 @@ return {
             if par.alpha <= 0 then table.remove(particles, i) end
 
             par.x, par.y = par.x + par.vx, par.y + par.vy
+
+            if par.y+(par.processMaterial.bound or {y=0}).y > 0 then table.remove(particles, i) end
         end
     end,
     draw = function ()

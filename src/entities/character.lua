@@ -32,7 +32,7 @@ function Character.new(x, y, r, sx, sy, subType)
         airAcceleration = 0.04,
         turnAccelerationAdd = 0.04,
         airTurnAccelerationAdd = 0.02,
-        jumpPeakAccelerationAdd = 0.005,
+        jumpPeakAccelerationAdd = 0.007,
         friction = 0.15,
         walkSpeed = 0.8,
         runSpeed = 1.5,
@@ -42,7 +42,7 @@ function Character.new(x, y, r, sx, sy, subType)
         slideFriction = 0.015,
 
         baseGravity = 0.04,
-        fallGravityAdd = 0.03,
+        fallGravityAdd = 0.025,
         stopJumpGravityAdd = 0.12,
         jumpPeakGravityDecrease = 0.02,
         maxFallSpeed = 8.0,

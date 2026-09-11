@@ -36,7 +36,7 @@ function Blood:onUpdate()
     self.spawnDust = self.spawnDust - 1
     if self.spawnDust < 0 then
         PARTICLE_SPAWN(self.x+math.random(-2, 2), self.y+math.random(-2, 2), math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
-            rotationSpeed = math.randomfloat(-0.02, 0.02),
+            rotationSpeed = math.randomfloat(-0.06, 0.06),
             shrinkMultX = 0.98, shrinkMultY = 0.98, shrinkDespawnScale = 0.06
         })
         self.spawnDust = 20
@@ -51,10 +51,46 @@ function Blood:onPhysicalCollision(with, dir)
     self:enableHitbox(false)
     self.quad = 2
     self.zIndex = 15
-    if (dir.x == -1) then self.rotation = math.rad(90) end
-    if (dir.x == 1) then self.rotation = math.rad(270) end
-    if (dir.y == -1) then self.rotation = math.rad(180) end
-    if (dir.y == 1) then self.rotation = math.rad(0) end
+    if (dir.x == -1) then
+        self.rotation = math.rad(90)
+        for _ = 1, 3 do
+            PARTICLE_SPAWN(with:getBounds().right, self.y, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+                rotationSpeed = math.randomfloat(-0.06, 0.06),
+                startVx = math.randomfloat(0.2, 0.6), startVy = math.randomfloat(-0.6, -1.2), gravity = 0.05,
+                shrinkMultX = 0.99, shrinkMultY = 0.99, shrinkDespawnScale = 0.06
+            })
+        end
+    end
+    if (dir.x == 1) then
+        self.rotation = math.rad(270)
+        for _ = 1, 3 do
+            PARTICLE_SPAWN(with:getBounds().left, self.y, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+                rotationSpeed = math.randomfloat(-0.06, 0.06),
+                startVx = math.randomfloat(-0.2, -0.6), startVy = math.randomfloat(-0.6, -1.2), gravity = 0.05,
+                shrinkMultX = 0.99, shrinkMultY = 0.99, shrinkDespawnScale = 0.06
+            })
+        end
+    end
+    if (dir.y == -1) then
+        self.rotation = math.rad(180)
+        for _ = 1, 3 do
+            PARTICLE_SPAWN(self.x, with:getBounds().bottom, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+                rotationSpeed = math.randomfloat(-0.06, 0.06),
+                startVx = math.randomfloat(-0.2, 0.2), startVy = math.randomfloat(0.2, -0.2), gravity = 0.05,
+                shrinkMultX = 0.99, shrinkMultY = 0.99, shrinkDespawnScale = 0.06
+            })
+        end
+    end
+    if (dir.y == 1) then
+        self.rotation = math.rad(0)
+        for _ = 1, 3 do
+            PARTICLE_SPAWN(self.x, with:getBounds().top, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+                rotationSpeed = math.randomfloat(-0.06, 0.06),
+                startVx = math.randomfloat(-0.2, 0.2), startVy = math.randomfloat(-0.8, -1.6), gravity = 0.05,
+                shrinkMultX = 0.99, shrinkMultY = 0.99, shrinkDespawnScale = 0.06
+            })
+        end
+    end
 end
 
 return Blood
