@@ -46,18 +46,20 @@ function Blood:onUpdate()
 end
 ---@param self instance.blood
 function Blood:onPhysicalCollision(with, dir)
-    self.x, self.y = with.x, with.y
     self:enableUpdate(false)
     self:enableHitbox(false)
     self.quad = 2
     self.zIndex = 15
+
+    local shrink = 0.97
+
     if (dir.x == -1) then
         self.rotation = math.rad(90)
         for _ = 1, 3 do
             PARTICLE_SPAWN(with:getBounds().right, self.y, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
                 rotationSpeed = math.randomfloat(-0.06, 0.06),
                 startVx = math.randomfloat(0.2, 0.6), startVy = math.randomfloat(-0.6, -1.2), gravity = 0.05,
-                shrinkMultX = 0.99, shrinkMultY = 0.99, shrinkDespawnScale = 0.06
+                shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.06
             })
         end
     end
@@ -67,7 +69,7 @@ function Blood:onPhysicalCollision(with, dir)
             PARTICLE_SPAWN(with:getBounds().left, self.y, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
                 rotationSpeed = math.randomfloat(-0.06, 0.06),
                 startVx = math.randomfloat(-0.2, -0.6), startVy = math.randomfloat(-0.6, -1.2), gravity = 0.05,
-                shrinkMultX = 0.99, shrinkMultY = 0.99, shrinkDespawnScale = 0.06
+                shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.06
             })
         end
     end
@@ -77,7 +79,7 @@ function Blood:onPhysicalCollision(with, dir)
             PARTICLE_SPAWN(self.x, with:getBounds().bottom, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
                 rotationSpeed = math.randomfloat(-0.06, 0.06),
                 startVx = math.randomfloat(-0.2, 0.2), startVy = math.randomfloat(0.2, -0.2), gravity = 0.05,
-                shrinkMultX = 0.99, shrinkMultY = 0.99, shrinkDespawnScale = 0.06
+                shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.06
             })
         end
     end
@@ -87,10 +89,12 @@ function Blood:onPhysicalCollision(with, dir)
             PARTICLE_SPAWN(self.x, with:getBounds().top, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
                 rotationSpeed = math.randomfloat(-0.06, 0.06),
                 startVx = math.randomfloat(-0.2, 0.2), startVy = math.randomfloat(-0.8, -1.6), gravity = 0.05,
-                shrinkMultX = 0.99, shrinkMultY = 0.99, shrinkDespawnScale = 0.06
+                shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.06
             })
         end
     end
+
+    self.x, self.y = with.x, with.y
 end
 
 return Blood

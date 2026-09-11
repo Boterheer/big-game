@@ -1,4 +1,4 @@
----@alias keyboardKey
+---@alias inputId
 ---| "a"
 ---| "b"
 ---| "c"
@@ -126,10 +126,17 @@
 ---| "menu"
 ---| "volumeup"
 ---| "volumedown"
+---| "mouse1"
+---| "mouse2"
+---| "mouse3"
+---| "mouse4"
+---| "mouse5"
+---| "wheelup"
+---| "wheeldown"
 
-local keysDown = {}
-local keysPressed = {}
-local keysReleased = {}
+local down = {}
+local pressed = {}
+local released = {}
 
 local fullscreen = false
 local setFullscreen = love.window.setFullscreen
@@ -140,82 +147,49 @@ function love.keypressed(key)
         return
     end
 
-    keysDown[key] = true
-    keysPressed[key] = true
+    down[key] = true
+    pressed[key] = true
 end
 function love.keyreleased(key)
-    keysDown[key] = nil
-    keysReleased[key] = true
+    down[key] = nil
+    released[key] = true
 end
-
----@alias mouseButton
----| `1`
----| `2`
----| `3`
-
-local buttonsDown = {}
-local buttonsPressed = {}
-local buttonsReleased = {}
-local wheel = 0
 
 function love.mousepressed(_, _, btn)
-    buttonsDown[btn] = true
-    buttonsPressed[btn] = true
+    down["mouse"..btn] = true
+    pressed["mouse"..btn] = true
 end
 function love.mousereleased(_, _, btn)
-    buttonsDown[btn] = nil
-    buttonsReleased[btn] = true
+    down["mouse"..btn] = nil
+    released["mouse"..btn] = true
 end
 function love.wheelmoved(_, y)
-    wheel = y
+    pressed["wheel"..((y > 0) and "up" or "down")] = true
 end
 
----@param key keyboardKey
+---@param key inputId
 ---@return boolean
-function INPUT_KEYPRESSED(key)
-    return keysPressed[key] or false
+function INPUT_CHECK_PRESSED(key)
+    return pressed[key] or false
 end
----@param key keyboardKey
+---@param key inputId
 ---@return boolean
-function INPUT_KEYRELEASED(key)
-    return keysReleased[key] or false
+function INPUT_CHECK_RELEASED(key)
+    return released[key] or false
 end
----@param key keyboardKey
+---@param key inputId
 ---@return boolean
-function INPUT_KEYDOWN(key)
-    return keysDown[key] or false
+function INPUT_CHECK(key)
+    return down[key] or false
 end
----@param neg keyboardKey
----@param pos keyboardKey
+---@param neg inputId
+---@param pos inputId
 ---@return number
-function INPUT_KEYAXIS(neg, pos)
-    return (keysDown[pos] and 1 or 0)-(keysDown[neg] and 1 or 0)
-end
-
----@param button mouseButton
----@return boolean
-function INPUT_MOUSEPRESSED(button)
-    return buttonsPressed[button] or false
-end
----@param button mouseButton
----@return boolean
-function INPUT_MOUSERELEASED(button)
-    return buttonsReleased[button] or false
-end
----@param button mouseButton
----@return boolean
-function INPUT_MOUSEDOWN(button)
-    return buttonsDown[button] or false
-end
----@return number
-function INPUT_WHEELMOVED()
-    return wheel
+function INPUT_AXIS(neg, pos)
+    return ((down[pos] or pressed[pos]) and 1 or 0)-((down[neg] or pressed[neg]) and 1 or 0)
 end
 
 return function ()
-    keysPressed = {}
-    keysReleased = {}
-    buttonsPressed = {}
-    buttonsReleased = {}
-    wheel = 0
+    pressed = {}
+    released = {}
 end

@@ -10,13 +10,13 @@ local Blood = require("src.entities.blood")
 local dust = love.graphics.newImage("assets/particles/dust.png")
 
 ---@class player.controls
----@field left keyboardKey
----@field right keyboardKey
----@field up keyboardKey
----@field down keyboardKey
----@field jump keyboardKey
----@field run keyboardKey
----@field sword keyboardKey
+---@field left inputId
+---@field right inputId
+---@field up inputId
+---@field down inputId
+---@field jump inputId
+---@field run inputId
+---@field sword inputId
 
 ---@class player.stats
 ---@
@@ -82,7 +82,7 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
     self.shoot = nil
 
     self.dashTime = 0
-    self.sword = Rapier.new(self)
+    self.sword = nil
     self.invincible = 0
 
     self.flags.player = true
@@ -123,15 +123,15 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
 end
 ---@param self instance.player
 function Player:onUpdate()
-    self.xInput = INPUT_KEYAXIS(self.controls.left, self.controls.right)
-    self.yInput = INPUT_KEYAXIS(self.controls.up, self.controls.down)
+    self.xInput = INPUT_AXIS(self.controls.left, self.controls.right)
+    self.yInput = INPUT_AXIS(self.controls.up, self.controls.down)
 
-    self.jumpPressed = INPUT_KEYPRESSED(self.controls.jump)
-    self.jumpHeld = INPUT_KEYDOWN(self.controls.jump)
-    self.runPressed = INPUT_KEYPRESSED(self.controls.run)
-    self.runHeld = INPUT_KEYDOWN(self.controls.run)
-    self.swordPressed = INPUT_KEYPRESSED(self.controls.sword)
-    self.swordHeld = INPUT_KEYDOWN(self.controls.sword)
+    self.jumpPressed = INPUT_CHECK_PRESSED(self.controls.jump)
+    self.jumpHeld = INPUT_CHECK(self.controls.jump)
+    self.runPressed = INPUT_CHECK_PRESSED(self.controls.run)
+    self.runHeld = INPUT_CHECK(self.controls.run)
+    self.swordPressed = INPUT_CHECK_PRESSED(self.controls.sword)
+    self.swordHeld = INPUT_CHECK(self.controls.sword)
 
     local stats = self.stats
 
@@ -160,6 +160,8 @@ function Player:onUpdate()
             self.vy = -stats.stompForce
             self.jumpBuffer = 0
             self.falling = false
+            self.lastWalljump = false
+            self.wallClimbing = false
             self.groundLevel = self.y
             if self.sword then self.sword:recharge("enemy") end
             ent:destroy(self)

@@ -1,4 +1,5 @@
-local Fireball = require("src.entities.fireball")
+local Rapier = require("src.swords.rapier")
+local Katana = require("src.swords.katana")
 
 local image = Entity.constructImg("assets/character.png", {
     { x = 18*0, y = 0, width = 16, height = 16 },
@@ -25,8 +26,8 @@ Character.editorImages = { image }
 function Character.new(x, y, r, sx, sy, subType)
     ---@class instance.character: class.character
     local self = setmetatable(Player.new(x, y, r, sx, sy, 14, 14, image, {
-        left = "left", right = "right", up = "up", down = "down",
-        jump = "z", run = "x", sword = "a"
+        left = "a", right = "d", up = "w", down = "s",
+        jump = "space", run = "lshift", sword = "mouse1"
     }, {
         baseAcceleration = 0.02,
         airAcceleration = 0.04,
@@ -34,11 +35,11 @@ function Character.new(x, y, r, sx, sy, subType)
         airTurnAccelerationAdd = 0.02,
         jumpPeakAccelerationAdd = 0.007,
         friction = 0.15,
-        walkSpeed = 0.8,
-        runSpeed = 1.5,
+        walkSpeed = 0.6,
+        runSpeed = 1.2,
         deceleration = 0.06,
 
-        slideSpeed = 2.4,
+        slideSpeed = 1.8,
         slideFriction = 0.015,
 
         baseGravity = 0.04,
@@ -75,8 +76,7 @@ function Character.new(x, y, r, sx, sy, subType)
 
         wallJumpMargin = 1
     }), Character)
-    self.katana = true
-    -- self.shoot = Fireball
+    self.sword = Katana.new(self)
 
     self.sprOffY = -1
     self.camAddX, self.camAddY = math.sign(self.sx)*16, 0
@@ -88,6 +88,9 @@ end
 ---@param self instance.character
 function Character:onUpdate()
     Player.onUpdate(self)
+
+    if INPUT_CHECK_PRESSED("wheelup") then self.sword = Katana.new(self) end
+    if INPUT_CHECK_PRESSED("wheeldown") then self.sword = Rapier.new(self) end
 
     self.camAddX = self.camAddX + (math.sign(self.sx)*16 + ((math.sign(self.vx)==math.sign(self.sx)) and self.vx*12 or 0) - self.camAddX) * 0.03
     CAMERA_POSITION.x = self.x+self.camAddX

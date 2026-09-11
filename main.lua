@@ -43,10 +43,10 @@ end
 local function update()
     WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y = MOUSE_POSITION.X+CAMERA_POSITION.x, MOUSE_POSITION.Y+CAMERA_POSITION.y
 
-    if INPUT_KEYPRESSED("e") then EDITOR_SWITCH() end
+    if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
 
     if IS_EDITOR_ACTIVE() then
-        local kPressed = INPUT_KEYPRESSED
+        local kPressed = INPUT_CHECK_PRESSED
         local pressedNums = {}
         if kPressed("0") then pressedNums[#pressedNums+1] = 0
         elseif kPressed("1") then pressedNums[#pressedNums+1] = 1
@@ -60,7 +60,7 @@ local function update()
         elseif kPressed("9") then pressedNums[#pressedNums+1] = 9
         end
         for i = 1, #pressedNums do editor.switchCategory(pressedNums[i]) end
-        local wheel = INPUT_WHEELMOVED()
+        local wheel = INPUT_AXIS("wheelup", "wheeldown")
         if wheel then editor.cycleBrush(wheel) end
         editor.update()
         particles.update()

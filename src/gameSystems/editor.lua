@@ -114,22 +114,22 @@ return {
         uid = uid + 1
     end,
     update = function ()
-        local speed = INPUT_KEYDOWN("x") and 8 or 2.4
-        CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_KEYAXIS("left", "right") * speed, CAMERA_POSITION.y + INPUT_KEYAXIS("up", "down") * speed
+        local speed = INPUT_CHECK("x") and 8 or 2.4
+        CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("left", "right") * speed, CAMERA_POSITION.y + INPUT_AXIS("up", "down") * speed
 
         local newPx, newPy = WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y
-        local accurate = INPUT_KEYDOWN("lalt")
+        local accurate = INPUT_CHECK("lalt")
         if not accurate then
             newPx, newPy = math.floor(newPx/16)*16+8, math.floor(newPy/16)*16+8
         end
         local diffPx, diffPy = newPx-px, newPy-py
-        if INPUT_KEYDOWN("r") then
+        if INPUT_CHECK("r") then
             r = r + diffPx/16*math.rad(45)
         end
-        if INPUT_KEYDOWN("f") then
+        if INPUT_CHECK("f") then
             sx, sy = sx + diffPx/16, sy + diffPy/16
         end
-        if INPUT_KEYPRESSED("t") then
+        if INPUT_CHECK_PRESSED("t") then
             r = 0
             sx, sy = 1, 1
         end
@@ -145,17 +145,17 @@ return {
             end
         end
 
-        if not INPUT_MOUSEDOWN(1) then placing = false end
+        if not INPUT_CHECK("mouse1") then placing = false end
         if (not placing) or ((not accurate) and ((diffPx ~= 0) or (diffPy ~= 0))) then
             px, py = newPx, newPy
             local overlap = false
-            if not INPUT_KEYDOWN("lalt") then
+            if not INPUT_CHECK("lalt") then
                 for i = 1, #hoveringEnts do
                     local ent = hoveringEnts[i]
                     if ent.brush[1] == brush[1] then overlap = true break end
                 end
             end
-            if INPUT_MOUSEDOWN(1) and (not overlap) then
+            if INPUT_CHECK("mouse1") and (not overlap) then
                 local new = {
                     x = px, y = py,
                     r = r,
@@ -169,7 +169,7 @@ return {
                 placing = true
             end
         end
-        if INPUT_MOUSEDOWN(2) then
+        if INPUT_CHECK("mouse2") then
             for i = 1, #hoveringEnts do
                 local ent = hoveringEnts[i]
                 if ent.brush[1] == brush[1] then
@@ -221,7 +221,7 @@ return {
         brush[3] = 1
     end,
     cycleBrush = function (y)
-        if INPUT_KEYDOWN("lshift") then
+        if INPUT_CHECK("lshift") then
             brush[3] = (brush[3] - 1 + y) % #brushes[brush[1]][brush[2]].editorImages + 1
             return
         end

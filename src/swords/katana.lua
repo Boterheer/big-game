@@ -5,15 +5,16 @@ Katana.__index = Katana
 local katana = love.graphics.newImage("assets/katana.png")
 local Blood = require("src.entities.blood")
 local glint = love.graphics.newImage("assets/particles/glint.png")
+local glow = love.graphics.newImage("assets/particles/glow.png")
 
 ---@param player instance.player
 function Katana.new(player)
     ---@class instance.katana: class.katana
     local self = setmetatable({}, Katana)
 
+    self.charge = false
     self.parry = 0
     self.parried = 0
-    self.parryCd = 0
     self.player = player
 
     return self
@@ -21,17 +22,15 @@ end
 ---@param self instance.katana
 function Katana:onUpdate()
     self.parry = self.parry - 1
-    self.parryCd = self.parryCd - 1
     self.parried = self.parried - 1
-    if (self.parry == 0) and (self.parried < 0) then
-        self.parryCd = 120
-    end
 end
 ---@param self instance.katana
 function Katana:attack()
-    if self.parryCd > 0 then return end
+    if not self.charge then return end
     self.parry = 20
-    self.parryCd = 20
+    self.charge = false
+    local ply = self.player
+    ply.vx = ply.vx + ply.xInput * 0.2
 end
 ---@param self instance.katana
 ---@param source instance.entity
@@ -40,7 +39,6 @@ function Katana:onHit(source)
     if source.flags.projectile and (self.parry >= 0) then
         self.parried = 15
         self.parry = 5
-        self.parryCd = 0
         ---@diagnostic disable-next-line: inject-field
         source.direction = -source.direction
         ---@diagnostic disable-next-line: inject-field
@@ -50,12 +48,16 @@ function Katana:onHit(source)
             rotationSpeed = math.randomfloat(-0.04, 0.04),
             shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
         })
+        PARTICLE_SPAWN(0, 0, 0, 0.2, 0.2, glow, { 1,1,1 }, true, 128, 128, {
+            shrinkMultX=0.94, shrinkMultY=0.94, shrinkDespawnScale=0.01,
+            alpha = 0.2, bound = self.player
+        })
+        self.charge = true
         return true
     end
     if source.flags.npc and (self.parry >= 0) then
         self.parried = 15
-        self.parry = 5
-        self.parryCd = 0
+        self.parry = 10
         source.vy = -4
         ---@diagnostic disable-next-line: inject-field
         source.dontHit = 30
@@ -64,6 +66,11 @@ function Katana:onHit(source)
             rotationSpeed = math.randomfloat(-0.04, 0.04),
             shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
         })
+        PARTICLE_SPAWN(0, 0, 0, 0.2, 0.2, glow, { 1,1,1 }, true, 128, 128, {
+            shrinkMultX=0.94, shrinkMultY=0.94, shrinkDespawnScale=0.01,
+            alpha = 0.2, bound = self.player
+        })
+        self.charge = true
         for _ = 1, 5 do
             Blood.new(source.x, source.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
         end
@@ -86,6 +93,16 @@ function Katana:draw()
         draw(katana, (ply.x+sin*8)*GAME_SCALE, (ply.y-cos*8)*GAME_SCALE, parryRad*facing, GAME_SCALE, GAME_SCALE, 2, 32)
     end
 end
-function Katana:recharge(source) end
+---@param self instance.katana
+---@param source "ground" | "wall" | "wallJump" | "enemy"
+function Katana:recharge(source)
+    if (not self.charge) and (self.parry <= 0) then
+        PARTICLE_SPAWN(0, 0, 0, 0.2, 0.2, glow, { 1,1,1 }, true, 128, 128, {
+            shrinkMultX=0.94, shrinkMultY=0.94, shrinkDespawnScale=0.01,
+            alpha = 0.2, bound = self.player
+        })
+        self.charge = true
+    end
+end
 
 return Katana
