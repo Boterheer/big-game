@@ -67,6 +67,16 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@
 ---@field wallJumpMargin number
 
+---@class player.animations
+---@field idle number
+---@field jump number
+---@field fall number
+---@field walk { frames: number[], speed: number }
+---@field wallslide number
+---@field wallrun { frames: number[], speed: number }
+---@field slide number
+---@field wallclimb number
+
 ---@param x number
 ---@param y number
 ---@param r number
@@ -75,13 +85,15 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@param image entityImage
 ---@param controls player.controls
 ---@param stats player.stats
-function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
+---@param animations player.animations
+function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, animations)
     ---@class instance.player: class.player
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Player)
 
     self.shoot = nil
 
     self.dashTime = 0
+    ---@type instance.rapier | instance.katana
     self.sword = nil
     self.invincible = 0
 
@@ -105,7 +117,9 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats)
     ---@type string
     self.state = "free"
 
-    self.walkFrame = 0
+    self.walkFrame = 1
+
+    self.animations = animations
 
     self.jumpBuffer = 0
     self.falling = false
@@ -201,6 +215,7 @@ Player.states = {}
 ---@param self instance.player
 function Player.states:free()
     local stats = self.stats
+    local anims = self.animations
 
     if self.yInput == 1 then
         if not self.sliding then
@@ -238,8 +253,8 @@ function Player.states:free()
             if self:isOnGround() then
                 if self.vx > speed then self.vx = self.vx - stats.deceleration if self.vx < speed then self.vx = speed end end
                 if self.vx < -speed then self.vx = self.vx + stats.deceleration if self.vx > -speed then self.vx = -speed end end
-                self.walkFrame = self.walkFrame + math.abs(self.vx)*0.08
-                self.walkFrame = (self.walkFrame - 1) % 2 + 1
+                self.walkFrame = self.walkFrame + math.abs(self.vx)*anims.walk.speed
+                self.walkFrame = (self.walkFrame - 1) % #anims.walk.frames + 1
             end
         end
     end
@@ -275,7 +290,7 @@ function Player.states:free()
     end
 
     if self.sliding and (self.vx ~= 0) then
-        self.quad = 7
+        self.quad = anims.slide
 
         if self:isOnGround() then
             self.rotation = 0
@@ -294,8 +309,8 @@ function Player.states:free()
         self.rotationVel = self.rotationVel * 0.9
         self.rotation = self.rotation + self.rotationVel
         if self:isOnGround() then
-            if self.vx == 0 then self.quad = 1 else
-                self.quad = math.floor(self.walkFrame)+1
+            if self.vx == 0 then self.quad = anims.idle else
+                self.quad = anims.walk.frames[math.floor(self.walkFrame)]
             end
             if math.abs(self.vx) > (stats.walkSpeed+stats.runSpeed)/2 then
                 self.spawnDust = self.spawnDust-1
@@ -306,7 +321,7 @@ function Player.states:free()
                     self.spawnDust = 5
                 end
             end
-        else self.quad = 4 end
+        elseif self.falling then self.quad = anims.fall else self.quad = anims.jump end
     end
 
     local impact = math.abs(self.vx)
@@ -352,11 +367,13 @@ end
 ---@param self instance.player
 function Player.states:wallrun()
     local stats = self.stats
+    local anims = self.animations
+
     local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
     if not self.jumpHeld then self.falling = true end
     if self.vy < 0 then
-        self.walkFrame = self.walkFrame - math.abs(self.vy)*0.08
-        self.walkFrame = (self.walkFrame - 1) % 2 + 1
+        self.walkFrame = self.walkFrame - math.abs(self.vy)*anims.wallrun.speed
+        self.walkFrame = (self.walkFrame - 1) % #anims.wallrun.frames + 1
         self.vy = self.vy + stats.wallSlideGravity
         if self.falling then self.vy = self.vy + stats.fallingWallSlideGravityAdd end
     else
@@ -434,10 +451,10 @@ function Player.states:wallrun()
 
     if self.vy < 0 then
         if self.wallClimbing then
-            self.quad = 6
+            self.quad = anims.wallclimb
         else
             self.rotation = self.rotation + ((math.rad(90)*-self.sx) - self.rotation) * 0.1
-            self.quad = math.floor(self.walkFrame)+1
+            self.quad = anims.wallrun.frames[math.floor(self.walkFrame)]
 
             self.spawnDust = self.spawnDust - 1
             if self.spawnDust < 0 then
@@ -449,7 +466,7 @@ function Player.states:wallrun()
         end
     else
         self.rotation = self.rotation - self.rotation * 0.1
-        self.quad = 5
+        self.quad = anims.wallslide
 
         self.spawnDust = self.spawnDust - 1
         if self.spawnDust < 0 then

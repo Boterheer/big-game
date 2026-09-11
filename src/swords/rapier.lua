@@ -6,6 +6,7 @@ local rapier = love.graphics.newImage("assets/rapier.png")
 local Blood = require("src.entities.blood")
 local glow = love.graphics.newImage("assets/particles/glow.png")
 local dust = love.graphics.newImage("assets/particles/dust.png")
+local glint = love.graphics.newImage("assets/particles/glint.png")
 local rapierAttack = love.graphics.newImage("assets/particles/rapierAttack.png")
 
 ---@param player instance.player
@@ -23,6 +24,7 @@ function Rapier.new(player)
 
     self.cooldown = 0
     self.charge = false
+    self.queueDestroyed = false
 
     self.addX, self.addY = 0, 0
 
@@ -67,10 +69,24 @@ function Rapier:onUpdate()
     end
     if ply.state ~= "sword" then return end
 
-    ply.quad = 1
+    ply.quad = ply.animations.idle
     ply.groundLevel = ply.y
 
     local attacking = self.attacking
+
+    if self.queueDestroyed then
+        ply.invincible = 30
+        ply.state = "free"
+        ply.falling = false
+        ply.lastWalljump = false
+        ply.wallClimbing = false
+        ply.x, ply.y = attacking.x, attacking.y
+        ply.vx = math.sign(ply.sx) * math.max(self.attackCombo * 0.1 + 1.5, math.abs(ply.vx))
+        ply.vy = -self.attackCombo * 0.05
+        attacking:destroy(ply)
+        self.queueDestroyed = false
+        return
+    end
 
     local tarX, tarY = attacking.x-math.sign(ply.sx)*(attacking.width/2 + 32), attacking.y
     ply.x, ply.y = tarX + self.addX, tarY + self.addY
@@ -87,20 +103,41 @@ function Rapier:onUpdate()
         self.rapierY = math.random(2, -2)
         local rapierR = math.pi/2*math.sign(ply.sx) + math.atan(self.rapierY/8*math.sign(ply.sx))
         local addX, addY = math.sin(rapierR), math.cos(rapierR)
-        PARTICLE_SPAWN(ply.x + addX * 24, ply.y - addY * 24, rapierR, 1, 1, rapierAttack, { 1,1,1 }, false, 4, 12, {
+        PARTICLE_SPAWN(ply.x + addX * 32, ply.y - addY * 32, rapierR, 1, 1, rapierAttack, { 1,1,1 }, false, 4, 12, {
             fade = 0.025,
         })
     end
     if self.rapierAttack < 0 then
-        ply.invincible = 30
-        ply.state = "free"
-        ply.falling = false
-        ply.lastWalljump = false
-        ply.wallClimbing = false
-        ply.x, ply.y = attacking.x, attacking.y
-        ply.vx = math.sign(ply.sx) * math.max(self.attackCombo * 0.1 + 1.5, math.abs(ply.vx))
-        ply.vy = -self.attackCombo * 0.05
-        if self.attackCombo > 5 then attacking:destroy(ply) end
+        if self.attackCombo > 5 then
+            FreezeFrames = 5
+            self.queueDestroyed = true
+
+            for _ = 1, 10 do
+                Blood.new(attacking.x - attacking.width/2 * math.sign(ply.sx), attacking.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5))
+            end
+            self.attackCombo = self.attackCombo + 1
+            self.rapierAttackMax = 30 - self.attackCombo*0.5
+            self.rapierAttack = self.rapierAttackMax
+            self.rapierY = math.random(2, -2)
+            local rapierR = math.pi/2*math.sign(ply.sx) + math.atan(self.rapierY/8*math.sign(ply.sx))
+            local addX, addY = math.sin(rapierR), math.cos(rapierR)
+            PARTICLE_SPAWN(ply.x + addX * 32, ply.y - addY * 32, rapierR, 1, 1, rapierAttack, { 1,1,1 }, false, 4, 12, {
+                fade = 0.025,
+            })
+            PARTICLE_SPAWN(attacking.x, attacking.y, math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
+                rotationSpeed = math.randomfloat(-0.04, 0.04),
+                shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
+            })
+        else
+            ply.invincible = 30
+            ply.state = "free"
+            ply.falling = false
+            ply.lastWalljump = false
+            ply.wallClimbing = false
+            ply.x, ply.y = attacking.x, attacking.y
+            ply.vx = math.sign(ply.sx) * math.max(self.attackCombo * 0.1 + 1.5, math.abs(ply.vx))
+            ply.vy = -self.attackCombo * 0.05
+        end
     end
 end
 ---@param self instance.rapier

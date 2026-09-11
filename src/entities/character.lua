@@ -75,7 +75,16 @@ function Character.new(x, y, r, sx, sy, subType)
         slideWallBoostUp = 0.8,
 
         wallJumpMargin = 1
+    }, {
+        idle = 1,
+        fall = 4, jump = 4,
+        walk = { frames = {2, 3}, speed = 0.08 },
+        wallrun = { frames = {2, 3}, speed = 0.08 },
+        slide = 7,
+        wallslide = 5,
+        wallclimb = 6
     }), Character)
+    ---@type instance.rapier | instance.katana
     self.sword = Katana.new(self)
 
     self.sprOffY = -1
