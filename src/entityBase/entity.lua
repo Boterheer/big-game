@@ -262,7 +262,7 @@ end
 ---@return {[instance.entity]: true}
 function Entity:getEntitiesInRect(x, y, width, height)
     local result = {}
-    local hWidth, hHeight = width/2, width/2
+    local hWidth, hHeight = width/2, height/2
     local left, right, top, bottom = x-hWidth, x+hWidth, y-hHeight, y+hHeight
     local bounds = { left=left, right=right, top=top, bottom=bottom }
     local quads = self:getQuadsInRect(x, y, width, height)
