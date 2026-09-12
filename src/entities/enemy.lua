@@ -18,6 +18,8 @@ function Enemy.new(x, y, r, sx, sy, subType)
     ---@class instance.enemy: class.enemy
     local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), Enemy)
 
+    self.bloodColor = { 0,0,0, 1 }
+
     self.moveType = "leftRight"
 
     self.flags.diesToProjectile = true

@@ -15,7 +15,7 @@ function Rapier.new(player)
     local self = setmetatable({}, Rapier)
 
     self.player = player
-    ---@type instance.entity
+    ---@type instance.npc
     self.attacking = nil
     self.attackCombo = 0
     self.rapierAttack = 0
@@ -57,12 +57,14 @@ function Rapier:onUpdate()
             if ent.flags.npc then
                 self.rapierAttackMax = 120
                 self.rapierAttack = self.rapierAttackMax
+                ---@diagnostic disable-next-line: assign-type-mismatch
                 self.attacking = ent
                 self.attackCombo = 0
                 self.addX, self.addY = ply.x - (ent.x-math.sign(ply.sx)*(ent.width/2 + 32)), ply.y - ent.y
                 ply.state = "sword"
                 for _ = 1, 10 do
-                    Blood.new(ent.x - ent.width/2 * math.sign(ply.sx), ent.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5))
+                    ---@diagnostic disable-next-line: undefined-field
+                    Blood.new(ent.x - ent.width/2 * math.sign(ply.sx), ent.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5), ent:getBloodColor())
                 end
             end
         end
@@ -95,7 +97,7 @@ function Rapier:onUpdate()
     self.rapierAttack = self.rapierAttack - 1
     if ply.swordPressed then
         for _ = 1, 10 do
-            Blood.new(attacking.x - attacking.width/2 * math.sign(ply.sx), attacking.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5))
+            Blood.new(attacking.x - attacking.width/2 * math.sign(ply.sx), attacking.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5), attacking:getBloodColor())
         end
         self.attackCombo = self.attackCombo + 1
         self.rapierAttackMax = 30 - self.attackCombo*0.5
@@ -113,7 +115,7 @@ function Rapier:onUpdate()
             self.queueDestroyed = true
 
             for _ = 1, 10 do
-                Blood.new(attacking.x - attacking.width/2 * math.sign(ply.sx), attacking.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5))
+                Blood.new(attacking.x - attacking.width/2 * math.sign(ply.sx), attacking.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5), attacking:getBloodColor())
             end
             self.attackCombo = self.attackCombo + 1
             self.rapierAttackMax = 30 - self.attackCombo*0.5
@@ -172,13 +174,15 @@ function Rapier:onHit(source)
     if source.flags.npc then
         self.rapierAttackMax = 120
         self.rapierAttack = self.rapierAttackMax
+        ---@diagnostic disable-next-line: assign-type-mismatch
         self.attacking = source
         self.attackCombo = 0
         local tarX, tarY = (source.x-math.sign(ply.sx)*(source.width/2 + 32)), source.y
         self.addX, self.addY = ply.x - tarX, ply.y - tarY
         ply.state = "sword"
         for _ = 1, 10 do
-            Blood.new(source.x - source.width/2 * math.sign(ply.sx), source.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5))
+            ---@diagnostic disable-next-line: undefined-field
+            Blood.new(source.x - source.width/2 * math.sign(ply.sx), source.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5), source:getBloodColor())
         end
         return true
     end

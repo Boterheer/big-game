@@ -39,6 +39,9 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
 
     self.spawned = false
 
+    self.bloodColor = { 1,0,0, 1 }
+    self.rainbowBlood = false
+
     self:enableHitbox(true)
 
     return self
@@ -180,6 +183,12 @@ function Npc:onDestroy(source)
     self.stackDown = nil
 
     for _ = 1, 15 do
-        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
+        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self:getBloodColor())
     end
+end
+---@param self instance.npc
+---@return [number, number, number, number]
+function Npc:getBloodColor()
+    local r, g, b = HSV(math.random(), 1, 1)
+    return self.rainbowBlood and { r,g,b, 1 } or self.bloodColor
 end

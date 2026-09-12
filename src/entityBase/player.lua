@@ -189,7 +189,7 @@ function Player:onUpdate()
 
     if self.y > 0 then
         for _ = 1, 15 do
-            Blood.new(self.x, self.y-32, math.randomfloat(-1.5, 1.5), math.randomfloat(-3.4, -5))
+            Blood.new(self.x, self.y-32, math.randomfloat(-1.5, 1.5), math.randomfloat(-3.4, -5), { 1,0,0, 1 })
         end
         self:destroy()
     end
@@ -204,7 +204,7 @@ function Player:onDestroy(source)
     if self.sword and self.sword:onHit(source) then return true end
 
     for _ = 1, 15 do
-        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
+        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), { 1,0,0, 1 })
     end
 end
 ---@param self instance.player
@@ -431,6 +431,7 @@ function Player.states:wallrun()
     if (self.yInput == 1) and (self.xInput == self.onWall) then
         self.state = "free"
         self.vx = self.onWall * stats.wallLeave
+        self.vy = math.min(self.vy, 0)
         self.lastWalljump = self.x
         self.wallClimbing = false
         self.onWall = 0

@@ -72,7 +72,8 @@ function Katana:onHit(source)
         })
         self.charge = true
         for _ = 1, 5 do
-            Blood.new(source.x, source.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5))
+            ---@diagnostic disable-next-line: undefined-field
+            Blood.new(source.x, source.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), source:getBloodColor())
         end
         return true
     end

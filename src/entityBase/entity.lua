@@ -74,6 +74,8 @@ function Entity.new(transform, collisionBox, image)
     self.timeSpawned = TIME
     self.visibleWidth, self.visibleHeight = image.width, image.height
     self.width, self.height = collisionBox.width, collisionBox.height
+    ---@type { left: instance.blood?, right: instance.blood?, top: instance.blood?, bottom: instance.blood? }
+    self.bloodCovered = { left=nil, right=nil, top=nil, bottom=nil }
     self.image = image.image
     self.quads = image.quads
     self.quad = 1
@@ -155,6 +157,7 @@ function Entity:onDestroy(source) end
 ---@param self instance.entity
 ---@param source instance.entity?
 function Entity:destroy(source)
+    if self:isDestroyed() then return end
     if source and self:onDestroy(source) then return end
     self.entities[self] = nil
     self:enableHitbox(false)
@@ -377,6 +380,11 @@ function Entity:updateSprite()
         local q = overlaps[i]
         self:addToDrawingQuad(q.x, q.y)
         self.overlappingDrawingQuads[#self.overlappingDrawingQuads+1] = q
+    end
+
+    local blood = self.bloodCovered
+    for _, ent in pairs(blood) do
+        ent.x, ent.y = self.x, self.y
     end
 end
 ---@param self instance.entity

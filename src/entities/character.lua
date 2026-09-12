@@ -98,8 +98,10 @@ end
 function Character:onUpdate()
     Player.onUpdate(self)
 
-    if INPUT_CHECK_PRESSED("wheelup") then self.sword = Katana.new(self) end
-    if INPUT_CHECK_PRESSED("wheeldown") then self.sword = Rapier.new(self) end
+    if self.state == "free" then
+        if INPUT_CHECK_PRESSED("wheelup") then self.sword = Katana.new(self) end
+        if INPUT_CHECK_PRESSED("wheeldown") then self.sword = Rapier.new(self) end
+    end
 
     self.camAddX = self.camAddX + (math.sign(self.sx)*16 + ((math.sign(self.vx)==math.sign(self.sx)) and self.vx*12 or 0) - self.camAddX) * 0.03
     CAMERA_POSITION.x = self.x+self.camAddX

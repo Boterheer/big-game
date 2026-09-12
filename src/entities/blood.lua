@@ -13,7 +13,8 @@ local img = Entity.constructImg("assets/blood.png", {
 ---@param y number
 ---@param vx number
 ---@param vy number
-function Blood.new(x, y, vx, vy)
+---@param color [number, number, number, number]
+function Blood.new(x, y, vx, vy, color)
     ---@class instance.blood: class.blood
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, 0, 1, 1), Entity.constructCol(2, 2), img), Blood)
 
@@ -23,6 +24,10 @@ function Blood.new(x, y, vx, vy)
 
     self.ledgeClimbHeight = 0
     self.cornerWrapLength = 0
+
+    self.stained = false
+
+    self.color = color
 
     self:enableVisible(true)
     self:enableHitbox(true)
@@ -35,17 +40,27 @@ function Blood:onUpdate()
 
     self.spawnDust = self.spawnDust - 1
     if self.spawnDust < 0 then
-        PARTICLE_SPAWN(self.x+math.random(-2, 2), self.y+math.random(-2, 2), math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+        PARTICLE_SPAWN(self.x+math.random(-2, 2), self.y+math.random(-2, 2), math.randomfloat(0, math.pi*2), 1, 1, bloodDust, self.color, false, 2, 2, {
+            alpha = self.color[4],
             rotationSpeed = math.randomfloat(-0.06, 0.06),
             shrinkMultX = 0.98, shrinkMultY = 0.98, shrinkDespawnScale = 0.06
         })
         self.spawnDust = 20
     end
 
+    -- Destroy if fallen out of the world
     if self.y > 0 then self:destroy() end
 end
+local function replaceBlood(self, with, side)
+    local blood = with.bloodCovered[side]
+    if blood and (blood ~= self) then blood:destroy() end
+    with.bloodCovered[side] = self
+end
+-- Add stains to solid objects
 ---@param self instance.blood
 function Blood:onPhysicalCollision(with, dir)
+    if self.stained then return end
+
     self:enableUpdate(false)
     self:enableHitbox(false)
     self.quad = 2
@@ -55,8 +70,11 @@ function Blood:onPhysicalCollision(with, dir)
 
     if (dir.x == -1) then
         self.rotation = math.rad(90)
+        replaceBlood(self, with, "right")
+        self.stained = true
         for _ = 1, 3 do
-            PARTICLE_SPAWN(with:getBounds().right, self.y, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+            PARTICLE_SPAWN(with:getBounds().right, self.y, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, self.color, false, 2, 2, {
+                alpha = self.color[4],
                 rotationSpeed = math.randomfloat(-0.06, 0.06),
                 startVx = math.randomfloat(0.2, 0.6), startVy = math.randomfloat(-0.6, -1.2), gravity = 0.05,
                 shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.06
@@ -65,8 +83,11 @@ function Blood:onPhysicalCollision(with, dir)
     end
     if (dir.x == 1) then
         self.rotation = math.rad(270)
+        replaceBlood(self, with, "left")
+        self.stained = true
         for _ = 1, 3 do
-            PARTICLE_SPAWN(with:getBounds().left, self.y, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+            PARTICLE_SPAWN(with:getBounds().left, self.y, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, self.color, false, 2, 2, {
+                alpha = self.color[4],
                 rotationSpeed = math.randomfloat(-0.06, 0.06),
                 startVx = math.randomfloat(-0.2, -0.6), startVy = math.randomfloat(-0.6, -1.2), gravity = 0.05,
                 shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.06
@@ -75,8 +96,11 @@ function Blood:onPhysicalCollision(with, dir)
     end
     if (dir.y == -1) then
         self.rotation = math.rad(180)
+        replaceBlood(self, with, "bottom")
+        self.stained = true
         for _ = 1, 3 do
-            PARTICLE_SPAWN(self.x, with:getBounds().bottom, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+            PARTICLE_SPAWN(self.x, with:getBounds().bottom, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, self.color, false, 2, 2, {
+                alpha = self.color[4],
                 rotationSpeed = math.randomfloat(-0.06, 0.06),
                 startVx = math.randomfloat(-0.2, 0.2), startVy = math.randomfloat(0.2, -0.2), gravity = 0.05,
                 shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.06
@@ -85,8 +109,11 @@ function Blood:onPhysicalCollision(with, dir)
     end
     if (dir.y == 1) then
         self.rotation = math.rad(0)
+        replaceBlood(self, with, "top")
+        self.stained = true
         for _ = 1, 3 do
-            PARTICLE_SPAWN(self.x, with:getBounds().top, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, { 1,1,1 }, false, 2, 2, {
+            PARTICLE_SPAWN(self.x, with:getBounds().top, math.randomfloat(0, math.pi*2), 1, 1, bloodDust, self.color, false, 2, 2, {
+                alpha = self.color[4],
                 rotationSpeed = math.randomfloat(-0.06, 0.06),
                 startVx = math.randomfloat(-0.2, 0.2), startVy = math.randomfloat(-0.8, -1.6), gravity = 0.05,
                 shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.06
@@ -94,7 +121,15 @@ function Blood:onPhysicalCollision(with, dir)
         end
     end
 
-    self.x, self.y = with.x, with.y
+    with:updateSprite()
+end
+local setColor = love.graphics.setColor
+---@param self instance.blood
+function Blood:draw()
+    local col = self.color
+    setColor(col[1], col[2], col[3], col[4])
+    Entity.draw(self)
+    setColor(1, 1, 1, 1)
 end
 
 return Blood
