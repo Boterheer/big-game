@@ -3,11 +3,12 @@ local Ground = require("src.entities.ground")
 local Foliage = require("src.entities.foliage")
 local Enemy = require("src.entities.enemy")
 local ShootingEnemy = require("src.entities.shootingEnemy")
-local stationaryEnemy = require("src.entities.stationaryEnemy")
+local StationaryEnemy = require("src.entities.stationaryEnemy")
+local Robot = require("src.entities.robot")
 local brushes = {
     [0] = { Character },
     [1] = { Ground },
-    [2] = { Enemy, ShootingEnemy, stationaryEnemy },
+    [2] = { Enemy, ShootingEnemy, StationaryEnemy, Robot },
     [3] = { Foliage }
 }
 ---@type [number, number, number]

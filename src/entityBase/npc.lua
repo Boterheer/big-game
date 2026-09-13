@@ -21,9 +21,15 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
 
     self.dontHit = 0
 
+    ---@type { idle: number, walk: { frames: number[], speed: number } }?
+    self.animations = nil
+    self.walkFrame = 1
+
     ---@type "idle"|"leftRight"
     self.moveType = "idle"
     self.moveSpeed = 0.6
+    self.friction = 0.03
+    self.acceleration = 0.04
     self.gravity = 0.05
 
     self.startX, self.startY = x, y
@@ -73,6 +79,12 @@ function Npc:postOnLevelStarted()
     self:enableHitbox(false)
 end
 ---@param self instance.npc
+function Npc:animateWalk()
+    if not self.animations then return end
+    self.walkFrame = self.walkFrame + math.abs(self.vx) * self.animations.walk.speed
+    self.walkFrame = ((self.walkFrame-1)%#self.animations.walk.frames)+1
+end
+---@param self instance.npc
 function Npc:onUpdate()
     self.dontHit = self.dontHit - 1
 
@@ -81,26 +93,42 @@ function Npc:onUpdate()
     self.sprOffX = 0
 
     self.vy = self.vy + self.gravity
-    if self.moveType == "leftRight" then
-        self.vx = self.moveSpeed * self.sx
+    if self.moveType == "idle" then
+        if self.onGround then
+            local svx = math.sign(self.vx)
+            self.vx = self.vx - svx * self.friction
+            if self.vx * svx < 0 then self.vx = 0 end
+        end
     end
+    if self.moveType == "leftRight" then
+        self.vx = self.vx + self.sx * self.acceleration
+        if self.vx * self.sx > self.moveSpeed * math.abs(self.sx) then self.vx = self.moveSpeed * self.sx end
 
-    if self.onWall ~= 0 then self.sx = self.onWall * math.abs(self.sx) end
-    local cols = self:getCollisions()
-    for ent in pairs(cols) do
-        if (ent ~= self.stackUp) and (ent ~= self.stackDown) and ent.flags.turnsOthers then
-            if ent.x ~= self.x then self.sx = math.sign(self.x-ent.x)*math.abs(self.sx) end
+        if self.onWall ~= 0 then self.sx = self.onWall * math.abs(self.sx) self.vx = self.moveSpeed * self.sx end
+        local cols = self:getCollisions()
+        for ent in pairs(cols) do
+            if (ent ~= self.stackUp) and (ent ~= self.stackDown) and ent.flags.turnsOthers then
+                if ent.x ~= self.x then self.sx = math.sign(self.x-ent.x)*math.abs(self.sx) self.vx = self.moveSpeed * self.sx end
+            end
         end
     end
 
     self:physicsTick()
+
+    if self.animations then
+        if self.vx == 0 then
+            self.quad = self.animations.idle
+        else
+            self:animateWalk()
+            self.quad = self.animations.walk.frames[math.floor(self.walkFrame)]
+        end
+    end
 
     local i = 1
     local stack = self.stackUp
     while stack do
         stack.x = stack.stackDown.x
         stack.vy = stack.vy + 0.1
-        stack.vx = 0
         stack.sx = math.sign(stack.stackDown.sx) * math.abs(stack.sx)
         stack.y = stack.y + stack.vy
         local top = stack.stackDown:getBounds().top
@@ -110,6 +138,14 @@ function Npc:onUpdate()
             stack.vy = stack.stackDown.vy
         end
         stack.sprOffX = math.sin(stack:getLifetime()*0.04+i*math.pi/2)*2
+
+        stack.vx = stack.stackDown.vx
+        if stack.animations then
+            stack:animateWalk()
+            stack.quad = stack.animations.walk.frames[math.floor(stack.walkFrame)]
+        end
+        stack.vx = 0
+
         stack:onUpdate()
         stack:updateHitbox()
         stack:updateSprite()
