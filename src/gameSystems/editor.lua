@@ -1,10 +1,10 @@
-local Character = require("src.entities.character")
-local Ground = require("src.entities.ground")
-local Foliage = require("src.entities.foliage")
-local Enemy = require("src.entities.enemy")
-local ShootingEnemy = require("src.entities.shootingEnemy")
-local StationaryEnemy = require("src.entities.stationaryEnemy")
-local Robot = require("src.entities.robot")
+local Character = require("src.entities.characters.character")
+local Ground = require("src.entities.levelBuilding.ground")
+local Foliage = require("src.entities.levelBuilding.foliage")
+local Enemy = require("src.entities.enemies.enemy")
+local ShootingEnemy = require("src.entities.enemies.shootingEnemy")
+local StationaryEnemy = require("src.entities.enemies.stationaryEnemy")
+local Robot = require("src.entities.enemies.robot")
 local brushes = {
     [0] = { Character },
     [1] = { Ground },

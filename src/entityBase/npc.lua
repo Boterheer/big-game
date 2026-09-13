@@ -2,7 +2,7 @@
 Npc = setmetatable({}, Entity)
 Npc.__index = Npc
 
-local Blood = require("src.entities.blood")
+local Blood = require("src.entities.effects.blood")
 local dust = love.graphics.newImage("assets/particles/dust.png")
 
 ---@param x number

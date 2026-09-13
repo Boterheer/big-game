@@ -1,4 +1,4 @@
-local Fireball = require("src.entities.fireball")
+local Fireball = require("src.entities.projectiles.fireball")
 
 ---@class class.shootingEnemy: instance.npc
 local ShootingEnemy = setmetatable({}, Npc)

@@ -3,7 +3,7 @@ local Rapier = {}
 Rapier.__index = Rapier
 
 local rapier = love.graphics.newImage("assets/rapier.png")
-local Blood = require("src.entities.blood")
+local Blood = require("src.entities.effects.blood")
 local glow = love.graphics.newImage("assets/particles/glow.png")
 local dust = love.graphics.newImage("assets/particles/dust.png")
 local glint = love.graphics.newImage("assets/particles/glint.png")

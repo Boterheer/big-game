@@ -3,7 +3,7 @@ local Katana = {}
 Katana.__index = Katana
 
 local katana = love.graphics.newImage("assets/katana.png")
-local Blood = require("src.entities.blood")
+local Blood = require("src.entities.effects.blood")
 local glint = love.graphics.newImage("assets/particles/glint.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
 

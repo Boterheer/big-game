@@ -5,7 +5,7 @@ Player.__index = Player
 local Katana = require("src.swords.katana")
 local Rapier = require("src.swords.rapier")
 
-local Blood = require("src.entities.blood")
+local Blood = require("src.entities.effects.blood")
 
 local dust = love.graphics.newImage("assets/particles/dust.png")
 

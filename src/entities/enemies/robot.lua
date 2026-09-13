@@ -1,4 +1,4 @@
-local LightningBolt = require("src.entities.lightningBolt")
+local LightningBolt = require("src.entities.projectiles.lightningBolt")
 
 ---@class class.robot: instance.npc
 local Robot = setmetatable({}, Npc)
