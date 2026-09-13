@@ -1,4 +1,4 @@
-local Fireball = require("src.entities.fireball")
+local LightningBolt = require("src.entities.lightningBolt")
 
 ---@class class.robot: instance.npc
 local Robot = setmetatable({}, Npc)
@@ -59,7 +59,7 @@ function Robot:onUpdate()
         if self.shoot < 0 then
             self.moveType = "leftRight"
             self.shoot = 240
-            Fireball.new(self.x, self.y, math.sign(self.sx), false)
+            LightningBolt.new(self.x, self.y, math.sign(self.sx), false)
             self.vx = -math.sign(self.sx) * 1.4
         end
     end

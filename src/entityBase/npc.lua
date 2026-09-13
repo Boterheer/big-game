@@ -3,6 +3,7 @@ Npc = setmetatable({}, Entity)
 Npc.__index = Npc
 
 local Blood = require("src.entities.blood")
+local dust = love.graphics.newImage("assets/particles/dust.png")
 
 ---@param x number
 ---@param y number
@@ -113,7 +114,19 @@ function Npc:onUpdate()
         end
     end
 
+    local vxBef = self.vx
+    local onWallBef = self.onWall
     self:physicsTick()
+    if (self.moveType == "idle") and (onWallBef == 0) and (self.onWall ~= 0) then
+        self.vx = self.onWall * math.abs(vxBef) * 0.5
+        self.sx = self.onWall * math.abs(self.sx)
+        for _ = 1, 6 do
+            PARTICLE_SPAWN(self.x-self.onWall*self.width/2, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                fade = 0.03,
+                startVy = math.randomfloat(-1.0, 1.0), startVx = self.onWall * math.randomfloat(-0.5, -0.1)
+            })
+        end
+    end
 
     if self.animations then
         if self.vx == 0 then

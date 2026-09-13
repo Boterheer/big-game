@@ -9,7 +9,7 @@ local glowScale = 48/256
 
 local img = Entity.constructImg("assets/projectiles/fireball.png", {
     { x = 0, y = 0, width = 8, height = 8 }
-}, 18, 18, 150)
+}, 64, 64, 150)
 
 ---@param x number
 ---@param y number
@@ -21,6 +21,8 @@ function Fireball.new(x, y, dir, fromPlayer)
 
     self.direction = dir
     self.spawnPar = 0
+
+    self.vx = dir * self.moveSpeed
 
     self.fromPlayer = fromPlayer
 end
@@ -36,7 +38,7 @@ function Fireball:onUpdate()
         PARTICLE_SPAWN(fireX, fireY, 0, 0.1, 0.1, glow, { 0.9, 0.1, 0.02 }, true, 128, 128, {
             shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
         })
-        self.spawnPar = 10
+        self.spawnPar = math.random(5, 12)
     end
 end
 ---@param self instance.fireball
@@ -57,7 +59,8 @@ local setColor = love.graphics.setColor
 function Fireball:draw()
     setColor(0.9, 0.2, 0.1)
     blendMode("add")
-    draw(glow, self.x*GAME_SCALE, self.y*GAME_SCALE, 0, self.sx*glowScale*GAME_SCALE, self.sy*glowScale*GAME_SCALE, 128, 128)
+    local totalScale = glowScale + math.sin(TIME*0.07) * 0.02
+    draw(glow, self.x*GAME_SCALE, self.y*GAME_SCALE, 0, self.sx*totalScale*GAME_SCALE, self.sy*totalScale*GAME_SCALE, 128, 128)
     blendMode("alpha")
     setColor(1, 1, 1)
     Projectile.draw(self)

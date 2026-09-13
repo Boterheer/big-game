@@ -63,6 +63,8 @@ MOUSE_POSITION = { X = 0, Y = 0 }
 WORLD_MOUSE_POSITION = { X = 0, Y = 0 }
 ---@type number
 FreezeFrames = 0
+---@type number
+TimeScale = 1
 function love.load()
     editor.load()
 end
@@ -70,6 +72,10 @@ local function update()
     WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y = MOUSE_POSITION.X+CAMERA_POSITION.x, MOUSE_POSITION.Y+CAMERA_POSITION.y
 
     if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
+
+    local added = TimeScale + ((INPUT_CHECK_PRESSED("r") and 1 or 0)-(INPUT_CHECK_PRESSED("f") and 1 or 0))*0.1
+    if added >= 0.1 then TimeScale = added end
+    print(TimeScale)
 
     if IS_EDITOR_ACTIVE() then
         local kPressed = INPUT_CHECK_PRESSED
@@ -123,10 +129,11 @@ TIME = 0
 local tarDt = 1/FPS
 function love.update(dt)
     accum = accum + dt
-    while accum > tarDt do
+    local tarDtScaled = tarDt/TimeScale
+    while accum > tarDtScaled do
         update()
         TIME = TIME + 1
-        accum = accum - tarDt
+        accum = accum - tarDtScaled
     end
 end
 ---@type number

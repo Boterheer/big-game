@@ -16,6 +16,7 @@ function Projectile.new(x, y, r, sx, sy, width, height, image)
     self.gravity = 0.05
     self.moveSpeed = 1.4
     self.bounceForce = 1.2
+    self.rotationSpeed = 0.1
 
     self.direction = 1
 
@@ -37,9 +38,10 @@ function Projectile:onUpdate()
     self.sx = self.sx + (1 - self.sx) * 0.06
     self.sy = self.sy + (1 - self.sy) * 0.06
 
-    self.vx = self.direction * self.moveSpeed
-    self.vy = self.vy + self.gravity
-    self.rotation = self.rotation + self.vx * 0.1
+    if self.moveType == "bounce" then
+        self.vy = self.vy + self.gravity
+    end
+    self.rotation = self.rotation + self.vx * self.rotationSpeed
     self:physicsTick()
     if (self.moveType == "bounce") and self.onGround then
         self.vy = -self.bounceForce

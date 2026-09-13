@@ -41,6 +41,7 @@ function Katana:onHit(source)
         self.parry = 5
         ---@diagnostic disable-next-line: inject-field
         source.direction = -source.direction
+        source.vx = source.direction * math.abs(source.vx)
         ---@diagnostic disable-next-line: inject-field
         source.fromPlayer = true
         FreezeFrames = 4
@@ -58,7 +59,8 @@ function Katana:onHit(source)
     if source.flags.npc and (self.parry >= 0) then
         self.parried = 15
         self.parry = 10
-        source.vy = -4
+        source.vy = -2
+        source.vx = ply.xInput * 2
         ---@diagnostic disable-next-line: inject-field
         source.dontHit = 30
         FreezeFrames = 4

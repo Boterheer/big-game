@@ -356,7 +356,7 @@ function Player.states:free()
         self.state = "wallrun"
         if not onSameWall then self.vy = self.vy - stats.wallRunForce end
         for _ = 1, 6 do
-            PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+            PARTICLE_SPAWN(self.x-self.onWall*self.width/2, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
                 fade = 0.03,
                 startVy = math.randomfloat(-1.0, 1.0), startVx = self.onWall * math.randomfloat(-0.5, -0.1)
             })
