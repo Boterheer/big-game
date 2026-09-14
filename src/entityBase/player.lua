@@ -2,6 +2,9 @@
 Player = setmetatable({}, Entity)
 Player.__index = Player
 
+---@type {[instance.player]: true}
+Player.players = {}
+
 local Katana = require("src.swords.katana")
 local Rapier = require("src.swords.rapier")
 
@@ -133,6 +136,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self:enableHitbox(true)
     self:enableUpdate(true)
 
+    self.players[self] = true
+
     return self
 end
 ---@param self instance.player
@@ -201,11 +206,14 @@ function Player:draw()
 end
 ---@param self instance.player
 function Player:onDestroy(source)
+    if not source then self.players[self] = nil return end
+
     if self.sword and self.sword:onHit(source) then return true end
 
     for _ = 1, 15 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), { 1,0,0, 1 })
     end
+    self.players[self] = nil
 end
 ---@param self instance.player
 function Player:isOnGround()

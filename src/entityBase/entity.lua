@@ -151,14 +151,14 @@ function Entity:isDestroyed()
     return (not self.entities[self]) or false
 end
 ---@param self instance.entity
----@param source instance.entity
+---@param source instance.entity?
 ---@return true?
 function Entity:onDestroy(source) end
 ---@param self instance.entity
 ---@param source instance.entity?
 function Entity:destroy(source)
     if self:isDestroyed() then return end
-    if source and self:onDestroy(source) then return end
+    if self:onDestroy(source) then return end
     self.entities[self] = nil
     self:enableHitbox(false)
     self:enableUpdate(false)
@@ -280,6 +280,76 @@ function Entity:getEntitiesInRect(x, y, width, height)
             end
         end
     end
+    return result
+end
+
+function lineVsAABB(ax1,ay1,ax2,ay2,bx,by,bw,bh)
+    local dx,dy=ax2-ax1,ay2-ay1
+    local tmin,tmax=0,1
+
+    for p,d,min,max in
+        {{ax1,dx,bx-bw/2,bx+bw/2},{ay1,dy,by-bh/2,by+bh/2}}
+    do
+        if d==0 then
+            if p<min or p>max then return false end
+        else
+            local t1,t2=(min-p)/d,(max-p)/d
+            if t1>t2 then t1,t2=t2,t1 end
+            tmin,tmax=math.max(tmin,t1),math.min(tmax,t2)
+            if tmin>tmax then return false end
+        end
+    end
+    return true
+end
+
+local function entVsLine(ent, fromX, fromY, toX, toY)
+    local dx, dy = toX-fromX, toY-fromY
+
+    local tMin, tMax = 0, 1
+
+    local bounds = ent:getBounds()
+
+    local left, right, top, bottom = bounds.left, bounds.right, bounds.top, bounds.bottom
+
+    if dx == 0 then
+        if (fromX < left) or (fromX > right) then return false end
+    else
+        local t1,t2 = (left-fromX)/dx,(right-fromX)/dx
+        if t1 > t2 then t1,t2 = t2,t1 end
+        tMin, tMax = math.max(tMin,t1), math.min(tMax,t2)
+        if tMin > tMax then return false end
+    end
+
+    if dy == 0 then
+        if (fromY < top) or (fromY > bottom) then return false end
+    else
+        local t1,t2 = (top-fromY)/dy,(bottom-fromY)/dy
+        if t1 > t2 then t1,t2 = t2,t1 end
+        tMin,tMax = math.max(tMin,t1),math.min(tMax,t2)
+        if tMin > tMax then return false end
+    end
+
+    return true
+end
+
+---@param self class.entity
+---@param fromX number
+---@param fromY number
+---@param toX number
+---@param toY number
+---@return {[instance.entity]: true}
+function Entity:getEntitiesOnLine(fromX, fromY, toX, toY)
+    local result = {}
+
+    local rWidth, rHeight = math.abs(toX-fromX)+2, math.abs(toY-fromY)+2
+    local rX, rY = (fromX+toX)/2, (fromY+toY)/2
+
+    local ents = self:getEntitiesInRect(rX, rY, rWidth, rHeight)
+
+    for ent in pairs(ents) do
+        if entVsLine(ent, fromX, fromY, toX, toY) then result[ent] = true end
+    end
+
     return result
 end
 ---@param self instance.entity

@@ -47,6 +47,8 @@ function LightningBolt:onUpdate()
 end
 ---@param self instance.fireball
 function LightningBolt:onDestroy(source)
+    if not source then return end
+
     PARTICLE_SPAWN(self.x, self.y, 0, self.sx*glowScale, self.sy*glowScale, glow, { 0.1,0.4,0.8 }, true, 128, 128, {
         shrinkMultX = 0.9, shrinkMultY = 0.9, shrinkDespawnScale = 0.04
     })

@@ -48,7 +48,16 @@ require("src.entityBase.block")
 require("src.entityBase.deco")
 require("src.entityBase.npc")
 require("src.entityBase.projectile")
+require("src.entityBase.boss")
 local editor = require("src.gameSystems.editor")
+
+--- I quickly js added pathetique 3rd but I'm gonna get a better recording trust me
+local playlist = {
+    love.audio.newSource("assets/music/pathetique_3rd.wav", "stream")
+}
+local currentI = 1
+local current = playlist[currentI]
+current:play()
 
 GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }
 GAME_SCALE = 4
@@ -67,6 +76,99 @@ FreezeFrames = 0
 TimeScale = 1
 function love.load()
     editor.load()
+
+    local laser = love.graphics.newImage("assets/particles/beam.png")
+    local pixel = love.graphics.newImage("assets/particles/pixel.png")
+
+    ---@param source instance.entity
+    ---@param fromX number
+    ---@param fromY number
+    ---@param toX number
+    ---@param toY number
+    ---@param effectWidth number
+    ---@param laserWidth number
+    ---@param chargeMult number
+    ---@param rgb [number, number, number]
+    ---@param fromPlayer boolean
+    ---@param onSpawn function?
+    function SPAWN_LASER(source, fromX, fromY, toX, toY, effectWidth, laserWidth, chargeMult, rgb, fromPlayer, onSpawn)
+        local dx, dy = toX-fromX, toY-fromY
+        local length = math.sqrt(dx*dx + dy*dy)
+        local x, y = (fromX+toX)/2, (fromY+toY)/2
+        local r = math.atan2(dy, dx) + math.pi/2
+        local sx, sy = effectWidth, length/256
+
+        PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
+            shrinkMultX = chargeMult,shrinkDespawnScale = 0.01,
+            onDespawn = function ()
+                if onSpawn then onSpawn() end
+                PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
+                    scaleStartVx = 0.05, fade = 0.02
+                })
+                PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
+                    fade = 0.02
+                })
+                local hit = Entity:getEntitiesOnLine(fromX, fromY, toX, toY)
+                for ent in pairs(hit) do
+                    if ent.flags.player then ent:destroy(source) end
+                end
+            end
+        })
+    end
+    ---@param source instance.entity
+    ---@param fromX number
+    ---@param fromY number
+    ---@param toX number
+    ---@param toY number
+    ---@param effectWidth number
+    ---@param laserWidth number
+    ---@param rgb [number, number, number]
+    ---@param fromPlayer boolean
+    function SPAWN_LASER_INSTANT(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer)
+        local dx, dy = toX-fromX, toY-fromY
+        local length = math.sqrt(dx*dx + dy*dy)
+        local x, y = (fromX+toX)/2, (fromY+toY)/2
+        local r = math.atan2(dy, dx) + math.pi/2
+        local sx, sy = effectWidth, length/256
+
+        PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
+            lifetime = 2
+        })
+        PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
+            lifetime = 2
+        })
+        local hit = Entity:getEntitiesOnLine(fromX, fromY, toX, toY)
+        for ent in pairs(hit) do
+            if ent.flags.player then ent:destroy(source) end
+        end
+    end
+    ---@param source instance.entity
+    ---@param fromX number
+    ---@param fromY number
+    ---@param toX number
+    ---@param toY number
+    ---@param effectWidth number
+    ---@param laserWidth number
+    ---@param rgb [number, number, number]
+    ---@param fromPlayer boolean
+    function SPAWN_LASER_END(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer)
+        local dx, dy = toX-fromX, toY-fromY
+        local length = math.sqrt(dx*dx + dy*dy)
+        local x, y = (fromX+toX)/2, (fromY+toY)/2
+        local r = math.atan2(dy, dx) + math.pi/2
+        local sx, sy = effectWidth, length/256
+
+        PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
+            fade=0.02
+        })
+        PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
+            fade=0.02
+        })
+        local hit = Entity:getEntitiesOnLine(fromX, fromY, toX, toY)
+        for ent in pairs(hit) do
+            if ent.flags.player then ent:destroy(source) end
+        end
+    end
 end
 local function update()
     WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y = MOUSE_POSITION.X+CAMERA_POSITION.x, MOUSE_POSITION.Y+CAMERA_POSITION.y
@@ -75,7 +177,6 @@ local function update()
 
     local added = TimeScale + ((INPUT_CHECK_PRESSED("r") and 1 or 0)-(INPUT_CHECK_PRESSED("f") and 1 or 0))*0.1
     if added >= 0.1 then TimeScale = added end
-    print(TimeScale)
 
     if IS_EDITOR_ACTIVE() then
         local kPressed = INPUT_CHECK_PRESSED
@@ -102,11 +203,18 @@ local function update()
         FreezeFrames = FreezeFrames - 1
         if FreezeFrames < 0 then
             Entity:updateAll()
+            if CAMERA_POSITION.y > -256 then CAMERA_POSITION.y = -256 end
+            Boss:updateAll()
             particles.update()
             updateInput()
         end
+    end
 
-        if CAMERA_POSITION.y > -256 then CAMERA_POSITION.y = -256 end
+    if not current:isPlaying() then
+        currentI = currentI + 1
+        currentI = ((currentI-1)%#playlist)+1
+        current = playlist[currentI]
+        current:play()
     end
 end
 local function render()

@@ -213,6 +213,7 @@ function Npc:despawn()
 end
 ---@param self instance.npc
 function Npc:onDestroy(source)
+    if not source then return end
     if not self.spawned then return end
 
     local stUp = self.stackUp

@@ -67,6 +67,8 @@ end
 ---@param self instance.robot
 function Robot:onDestroy(source)
     Npc.onDestroy(self, source)
+    if not source then return end
+
     for _ = 1, 10, 6 do
         local dx, dy = math.random(-4, 4), math.random(-4, 4)
         local rot = math.randomfloat(0, math.pi*2)

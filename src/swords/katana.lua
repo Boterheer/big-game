@@ -39,6 +39,8 @@ function Katana:onHit(source)
     if source.flags.projectile and (self.parry >= 0) then
         self.parried = 15
         self.parry = 5
+        ---@diagnostic disable-next-line: undefined-field
+        source.vy = source.parryVy
         ---@diagnostic disable-next-line: inject-field
         source.direction = -source.direction
         source.vx = source.direction * math.abs(source.vx)
@@ -77,6 +79,26 @@ function Katana:onHit(source)
             ---@diagnostic disable-next-line: undefined-field
             Blood.new(source.x, source.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), source:getBloodColor())
         end
+        return true
+    end
+    if source.flags.boss and (self.parry >= 0) then
+        self.parried = 15
+        self.parry = 10
+        ply.vx = -ply.xInput * 2
+        ply.vy = -1.2
+        ply.falling = false
+        ply.airTime = math.huge
+
+        FreezeFrames = 8
+        PARTICLE_SPAWN(ply.x + 6*math.sign(ply.sx) + math.random(-2, 2), ply.y - 2 + math.random(-2, 2), math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
+            rotationSpeed = math.randomfloat(-0.04, 0.04),
+            shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
+        })
+        PARTICLE_SPAWN(0, 0, 0, 0.2, 0.2, glow, { 1,1,1 }, true, 128, 128, {
+            shrinkMultX=0.94, shrinkMultY=0.94, shrinkDespawnScale=0.01,
+            alpha = 0.2, bound = self.player
+        })
+        self.charge = true
         return true
     end
 end

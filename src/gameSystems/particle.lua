@@ -3,6 +3,10 @@ local particles = {}
 ---@class particleProcessMaterial
 ---@field shrinkMultX number?
 ---@field shrinkMultY number?
+---@field scaleAx number?
+---@field scaleAy number?
+---@field scaleStartVx number?
+---@field scaleStartVy number?
 ---@field shrinkDespawnScale number?
 ---@field alpha number?
 ---@field fade number?
@@ -11,6 +15,8 @@ local particles = {}
 ---@field rotationSpeed number?
 ---@field gravity number?
 ---@field bound { x: number, y: number }?
+---@field lifetime number?
+---@field onDespawn function?
 
 ---@param x number
 ---@param y number
@@ -27,7 +33,9 @@ function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processMate
     particles[#particles+1] = {
         x = x, y = y, r = r, sx = sx, sy = sy,
         vx = processMaterial.startVx or 0, vy = processMaterial.startVy or 0, rotationSpeed = processMaterial.rotationSpeed or 0,
+        scaleVx = processMaterial.scaleStartVx or 0, scaleVy = processMaterial.scaleStartVy or 0,
         img = img, rgb = rgb, additive = additive, ox = ox, oy = oy, alpha = processMaterial.alpha or 1,
+        life = processMaterial.lifetime or 0,
         processMaterial = processMaterial
     }
 end
@@ -41,16 +49,26 @@ return {
             local par = particles[i]
             local processMaterial = par.processMaterial
 
+            par.life = par.life - 1
+            if par.life == 0 then table.remove(particles, i) if processMaterial.onDespawn then processMaterial.onDespawn() end end
+
+            par.scaleVx = par.scaleVx + (processMaterial.scaleAx or 0)
+            par.scaleVy = par.scaleVy + (processMaterial.scaleAy or 0)
+
+            par.sx = par.sx + par.scaleVx
+            par.sy = par.sy + par.scaleVx
+
             par.sx, par.sy = par.sx * (processMaterial.shrinkMultX or 1), par.sy * (processMaterial.shrinkMultY or 1)
             if (math.abs(par.sx) <= (processMaterial.shrinkDespawnScale or 0)) or (math.abs(par.sy) <= (processMaterial.shrinkDespawnScale or 0)) then
                 table.remove(particles, i)
+                if processMaterial.onDespawn then processMaterial.onDespawn() end
             end
 
             par.vy = par.vy + (processMaterial.gravity or 0)
             par.r = par.r + par.rotationSpeed
 
             par.alpha = par.alpha - (processMaterial.fade or 0)
-            if par.alpha <= 0 then table.remove(particles, i) end
+            if par.alpha <= 0 then table.remove(particles, i) if processMaterial.onDespawn then processMaterial.onDespawn() end end
 
             par.x, par.y = par.x + par.vx, par.y + par.vy
 

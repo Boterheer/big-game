@@ -18,6 +18,8 @@ function Projectile.new(x, y, r, sx, sy, width, height, image)
     self.bounceForce = 1.2
     self.rotationSpeed = 0.1
 
+    self.parryVy = 0
+
     self.direction = 1
 
     self.ledgeClimbHeight = 4
@@ -38,11 +40,11 @@ function Projectile:onUpdate()
     self.sx = self.sx + (1 - self.sx) * 0.06
     self.sy = self.sy + (1 - self.sy) * 0.06
 
-    if self.moveType == "bounce" then
+    if (self.moveType == "bounce") or (self.moveType == "destroyOnContact") or (self.moveType == "noCollide") then
         self.vy = self.vy + self.gravity
     end
     self.rotation = self.rotation + self.vx * self.rotationSpeed
-    self:physicsTick()
+    if self.moveType == "noCollide" then self.x = self.x + self.vx self.y = self.y + self.vy else self:physicsTick() end
     if (self.moveType == "bounce") and self.onGround then
         self.vy = -self.bounceForce
         self.onGround = false
@@ -66,4 +68,8 @@ function Projectile:onUpdate()
     end
 
     if math.abs(self.x-CAMERA_POSITION.x)-GAME_SIZE.WIDTH/2 > 256 then self:destroy() end
+end
+---@param self instance.projectile
+function Projectile:onPhysicalCollision(with, dir)
+    if self.moveType == "destroyOnContact" then self:destroy(with) end
 end
