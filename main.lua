@@ -90,8 +90,9 @@ function love.load()
     ---@param chargeMult number
     ---@param rgb [number, number, number]
     ---@param fromPlayer boolean
+    ---@param damage number
     ---@param onSpawn function?
-    function SPAWN_LASER(source, fromX, fromY, toX, toY, effectWidth, laserWidth, chargeMult, rgb, fromPlayer, onSpawn)
+    function SPAWN_LASER(source, fromX, fromY, toX, toY, effectWidth, laserWidth, chargeMult, rgb, fromPlayer, damage, onSpawn)
         local dx, dy = toX-fromX, toY-fromY
         local length = math.sqrt(dx*dx + dy*dy)
         local x, y = (fromX+toX)/2, (fromY+toY)/2
@@ -108,9 +109,17 @@ function love.load()
                 PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
                     fade = 0.02
                 })
-                local hit = Entity:getEntitiesOnLine(fromX, fromY, toX, toY)
+
+                local nx, ny = dx/length, dy/length
+                local addX, addY = -ny * laserWidth/2, nx * laserWidth/2
+
+                local hit1 = Entity:getEntitiesOnLine(fromX+addX, fromY+addY, toX+addX, toY+addY)
+                local hit2 = Entity:getEntitiesOnLine(fromX-addX, fromY-addY, toX-addX, toY-addY)
+                local hit =  {}
+                for ent in pairs(hit1) do hit[ent] = true end
+                for ent in pairs(hit2) do hit[ent] = true end
                 for ent in pairs(hit) do
-                    if ent.flags.player then ent:destroy(source) end
+                    if ent.flags.player then ent:hurt(source, damage) end
                 end
             end
         })
@@ -124,7 +133,8 @@ function love.load()
     ---@param laserWidth number
     ---@param rgb [number, number, number]
     ---@param fromPlayer boolean
-    function SPAWN_LASER_INSTANT(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer)
+    ---@param damage number
+    function SPAWN_LASER_INSTANT(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer, damage)
         local dx, dy = toX-fromX, toY-fromY
         local length = math.sqrt(dx*dx + dy*dy)
         local x, y = (fromX+toX)/2, (fromY+toY)/2
@@ -137,10 +147,16 @@ function love.load()
         PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
             lifetime = 2
         })
-        local hit = Entity:getEntitiesOnLine(fromX, fromY, toX, toY)
-        for ent in pairs(hit) do
-            if ent.flags.player then ent:destroy(source) end
-        end
+
+        local nx, ny = dx/length, dy/length
+        local addX, addY = -ny * laserWidth/2, nx * laserWidth/2
+
+        local hit1 = Entity:getEntitiesOnLine(fromX+addX, fromY+addY, toX+addX, toY+addY)
+        local hit2 = Entity:getEntitiesOnLine(fromX-addX, fromY-addY, toX-addX, toY-addY)
+        local hit =  {}
+        for ent in pairs(hit1) do hit[ent] = true end
+        for ent in pairs(hit2) do hit[ent] = true end
+        for ent in pairs(hit) do if ent.flags.player then ent:hurt(source, damage) end end
     end
     ---@param source instance.entity
     ---@param fromX number
@@ -151,7 +167,8 @@ function love.load()
     ---@param laserWidth number
     ---@param rgb [number, number, number]
     ---@param fromPlayer boolean
-    function SPAWN_LASER_END(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer)
+    ---@param damage number
+    function SPAWN_LASER_END(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer, damage)
         local dx, dy = toX-fromX, toY-fromY
         local length = math.sqrt(dx*dx + dy*dy)
         local x, y = (fromX+toX)/2, (fromY+toY)/2
@@ -164,9 +181,17 @@ function love.load()
         PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
             fade=0.02
         })
-        local hit = Entity:getEntitiesOnLine(fromX, fromY, toX, toY)
+
+        local nx, ny = dx/length, dy/length
+        local addX, addY = -ny * laserWidth/2, nx * laserWidth/2
+
+        local hit1 = Entity:getEntitiesOnLine(fromX+addX, fromY+addY, toX+addX, toY+addY)
+        local hit2 = Entity:getEntitiesOnLine(fromX-addX, fromY-addY, toX-addX, toY-addY)
+        local hit =  {}
+        for ent in pairs(hit1) do hit[ent] = true end
+        for ent in pairs(hit2) do hit[ent] = true end
         for ent in pairs(hit) do
-            if ent.flags.player then ent:destroy(source) end
+            if ent.flags.player then ent:hurt(source, damage) end
         end
     end
 end

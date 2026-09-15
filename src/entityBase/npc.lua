@@ -237,6 +237,13 @@ function Npc:onDestroy(source)
     end
 end
 ---@param self instance.npc
+function Npc:onHurt(source, amount)
+    for _ = 1, 5 do
+        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self:getBloodColor())
+    end
+    return amount
+end
+---@param self instance.npc
 ---@return [number, number, number, number]
 function Npc:getBloodColor()
     local r, g, b = HSV(math.random(), 1, 1)

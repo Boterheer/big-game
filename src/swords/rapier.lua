@@ -85,7 +85,7 @@ function Rapier:onUpdate()
         ply.x, ply.y = attacking.x, attacking.y
         ply.vx = math.sign(ply.sx) * math.max(self.attackCombo * 0.1 + 1.5, math.abs(ply.vx))
         ply.vy = -self.attackCombo * 0.05
-        attacking:destroy(ply)
+        attacking:hurt(ply, self.attackCombo*2)
         self.queueDestroyed = false
         return
     end
@@ -110,7 +110,7 @@ function Rapier:onUpdate()
         })
     end
     if self.rapierAttack < 0 then
-        if self.attackCombo > 5 then
+        if self.attackCombo > math.min(5, attacking.health) then
             FreezeFrames = 5
             self.queueDestroyed = true
 
@@ -163,13 +163,14 @@ function Rapier:attack()
 end
 ---@param self instance.rapier
 ---@param source instance.entity
-function Rapier:onHit(source)
+---@param amount number
+function Rapier:onHit(source, amount)
     local ply = self.player
-    if ply.state == "sword" then return true end
-    if ply.state ~= "dash" then return end
+    if ply.state == "sword" then return 0 end
+    if ply.state ~= "dash" then if source.flags.projectile then source:destroy(ply) end return amount end
     if source.flags.projectile then
         source:destroy(ply)
-        return true
+        return 0
     end
     if source.flags.npc then
         self.rapierAttackMax = 120
@@ -184,8 +185,9 @@ function Rapier:onHit(source)
             ---@diagnostic disable-next-line: undefined-field
             Blood.new(source.x - source.width/2 * math.sign(ply.sx), source.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5), source:getBloodColor())
         end
-        return true
+        return 0
     end
+    return amount
 end
 local draw = love.graphics.draw
 ---@param self instance.rapier

@@ -16,6 +16,11 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
     ---@class instance.boss: class.boss
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Boss)
 
+    self.health = 500
+
+    ---@type {[number]: true}
+    self.unParryable = {}
+
     self.flags.boss = true
 
     self:enableHitbox(true)

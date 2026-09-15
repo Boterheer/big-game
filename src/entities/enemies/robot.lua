@@ -25,6 +25,9 @@ function Robot.new(x, y, r, sx, sy, subType)
     ---@class instance.robot: class.robot
     local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), Robot)
 
+    self.health = 10
+    self.damage = 100
+
     self.bloodColor = { 0,0,0, 1 }
 
     self.animations = {

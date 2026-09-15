@@ -19,6 +19,8 @@ function StationaryEnemy.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), StationaryEnemy)
 
     self.rainbowBlood = true
+    self.health = 10
+    self.damage = 100
 
     self.moveType = "idle"
 

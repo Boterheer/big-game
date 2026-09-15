@@ -19,6 +19,8 @@ function Enemy.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), Enemy)
 
     self.bloodColor = { 0,0,0, 1 }
+    self.health = 10
+    self.damage = 100
 
     self.moveType = "leftRight"
 

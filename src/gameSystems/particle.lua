@@ -35,7 +35,7 @@ function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processMate
         vx = processMaterial.startVx or 0, vy = processMaterial.startVy or 0, rotationSpeed = processMaterial.rotationSpeed or 0,
         scaleVx = processMaterial.scaleStartVx or 0, scaleVy = processMaterial.scaleStartVy or 0,
         img = img, rgb = rgb, additive = additive, ox = ox, oy = oy, alpha = processMaterial.alpha or 1,
-        life = processMaterial.lifetime or 0,
+        life = processMaterial.lifetime or 0, despawned = false,
         processMaterial = processMaterial
     }
 end
@@ -50,7 +50,7 @@ return {
             local processMaterial = par.processMaterial
 
             par.life = par.life - 1
-            if par.life == 0 then table.remove(particles, i) if processMaterial.onDespawn then processMaterial.onDespawn() end end
+            if par.life == 0 then table.remove(particles, i) if processMaterial.onDespawn then processMaterial.onDespawn() end goto continue end
 
             par.scaleVx = par.scaleVx + (processMaterial.scaleAx or 0)
             par.scaleVy = par.scaleVy + (processMaterial.scaleAy or 0)
@@ -62,6 +62,7 @@ return {
             if (math.abs(par.sx) <= (processMaterial.shrinkDespawnScale or 0)) or (math.abs(par.sy) <= (processMaterial.shrinkDespawnScale or 0)) then
                 table.remove(particles, i)
                 if processMaterial.onDespawn then processMaterial.onDespawn() end
+                goto continue
             end
 
             par.vy = par.vy + (processMaterial.gravity or 0)
@@ -72,7 +73,9 @@ return {
 
             par.x, par.y = par.x + par.vx, par.y + par.vy
 
-            if par.y+(par.processMaterial.bound or {y=0}).y > 0 then table.remove(particles, i) end
+            if par.y+(par.processMaterial.bound or {y=0}).y > 0 then table.remove(particles, i) goto continue end
+
+            ::continue::
         end
     end,
     draw = function ()

@@ -19,6 +19,8 @@ function LightningBolt.new(x, y, dir, fromPlayer)
     ---@class instance.lightningBolt: class.lightningBolt
     local self = setmetatable(Projectile.new(x, y, 0, 0, 0, 6, 6, img), LightningBolt)
 
+    self.damage = 50
+
     self.direction = dir
     self.spawnPar = 0
 

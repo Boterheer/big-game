@@ -19,6 +19,8 @@ function Fireball.new(x, y, dir, fromPlayer)
     ---@class instance.fireball: class.fireball
     local self = setmetatable(Projectile.new(x, y, 0, 0, 0, 6, 6, img), Fireball)
 
+    self.damage = 50
+
     self.direction = dir
     self.spawnPar = 0
 

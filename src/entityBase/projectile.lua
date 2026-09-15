@@ -18,7 +18,12 @@ function Projectile.new(x, y, r, sx, sy, width, height, image)
     self.bounceForce = 1.2
     self.rotationSpeed = 0.1
 
-    self.parryVy = 0
+    ---@type number?
+    self.parryVy = nil
+    ---@type number?
+    self.parryVx = nil
+    ---@type number?
+    self.parryGravity = nil
 
     self.direction = 1
 
@@ -55,14 +60,17 @@ function Projectile:onUpdate()
     for ent in pairs(cols) do
         if self.fromPlayer then
             if ent.flags.npc and ent.flags.diesToProjectile then
-                ent:destroy(self)
+                ent:hurt(self)
+                self:destroy(ent)
+            end
+            if ent.flags.boss then
+                ent:hurt(self)
                 self:destroy(ent)
             end
         else
             ---@diagnostic disable-next-line: undefined-field
             if ent.flags.player and (ent.invincible < 0) then
-                ent:destroy(self)
-                if ent:isDestroyed() then self:destroy(ent) end
+                ent:hurt(self)
             end
         end
     end

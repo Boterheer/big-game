@@ -5,9 +5,6 @@ Player.__index = Player
 ---@type {[instance.player]: true}
 Player.players = {}
 
-local Katana = require("src.swords.katana")
-local Rapier = require("src.swords.rapier")
-
 local Blood = require("src.entities.effects.blood")
 
 local dust = love.graphics.newImage("assets/particles/dust.png")
@@ -95,6 +92,9 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
 
     self.shoot = nil
 
+    self.health = 50
+    self.damage = 150
+
     self.dashTime = 0
     ---@type instance.rapier | instance.katana
     self.sword = nil
@@ -174,7 +174,7 @@ function Player:onUpdate()
             local oBounds = ent:getBounds()
             local overlap = oBounds.top-bounds.bottom
             ---@diagnostic disable-next-line: undefined-field
-            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts and (ent.dontHit < 0) and (self.invincible < 0) then self:destroy(ent) return end goto continue end
+            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts and (ent.dontHit < 0) and (self.invincible < 0) then self:hurt(ent) self.invincible = 60 return end goto continue end
             self.vx = (math.abs(self.vx)+stats.stompBoost)*self.xInput
             self.vy = -stats.stompForce
             self.jumpBuffer = 0
@@ -183,10 +183,17 @@ function Player:onUpdate()
             self.wallClimbing = false
             self.groundLevel = self.y
             if self.sword then self.sword:recharge("enemy") end
-            ent:destroy(self)
+            ent:hurt(self)
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVx = math.randomfloat(-1.0, 1.0), startVy = -0.1
+                })
+            end
         ---@diagnostic disable-next-line: undefined-field
         elseif ent.flags.hurts and (ent.dontHit < 0) and (self.invincible < 0) then
-            EDITOR_SWITCH()
+            self:hurt(ent)
+            self.invincible = 60
             return
         end
         ::continue::
@@ -207,13 +214,21 @@ end
 ---@param self instance.player
 function Player:onDestroy(source)
     if not source then self.players[self] = nil return end
-
-    if self.sword and self.sword:onHit(source) then return true end
-
     for _ = 1, 15 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), { 1,0,0, 1 })
     end
     self.players[self] = nil
+end
+---@param self instance.player
+function Player:onHurt(source, amount)
+    amount = self.sword and self.sword:onHit(source, amount) or amount
+    if (not self.sword) and source.flags.projectile then source:destroy(self) end
+    if amount > 0 then
+        for _ = 1, 5 do
+            Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), { 1,0,0, 1 })
+        end
+    end
+    return amount
 end
 ---@param self instance.player
 function Player:isOnGround()

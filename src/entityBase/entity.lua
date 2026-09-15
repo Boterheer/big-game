@@ -66,6 +66,8 @@ end
 function Entity.new(transform, collisionBox, image)
     ---@class instance.entity: class.entity
     local self = setmetatable({}, Entity)
+    self.health = 100
+    self.damage = 10
     ---@type {[string]: true}
     self.flags = {}
     self.x, self.y, self.rotation, self.sx, self.sy = transform.x, transform.y, transform.r, transform.sx, transform.sy
@@ -165,6 +167,24 @@ function Entity:destroy(source)
     self:enableVisible(false)
     rows[self.myRows[1]][self], rows[self.myRows[2]][self] = nil, nil
     self.inLoadingZone[self] = nil
+end
+---@param self instance.entity
+---@param source instance.entity
+---@param amount number
+---@return number
+function Entity:onHurt(source, amount) return amount end
+---@param self instance.entity
+---@param source instance.entity
+---@param amount number?
+function Entity:hurt(source, amount)
+    amount = self:onHurt(source, amount or source.damage)
+    if amount <= 0 then return end
+    self.health = self.health - amount
+    if self.health <= 0 then
+        self.health = 0
+        self:destroy(source)
+        return
+    end
 end
 ---@param self class.entity
 function Entity:clearAll()
