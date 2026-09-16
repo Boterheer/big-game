@@ -220,8 +220,9 @@ function Player:onDestroy(source)
     self.players[self] = nil
 end
 ---@param self instance.player
-function Player:onHurt(source, amount)
-    amount = self.sword and self.sword:onHit(source, amount) or amount
+---@param unParryable boolean?
+function Player:onHurt(source, amount, unParryable)
+    amount = self.sword and self.sword:onHit(source, amount, unParryable) or amount
     if (not self.sword) and source.flags.projectile then source:destroy(self) end
     if amount > 0 then
         for _ = 1, 5 do
@@ -229,6 +230,18 @@ function Player:onHurt(source, amount)
         end
     end
     return amount
+end
+---@param self instance.player
+---@param unParryable boolean?
+function Player:hurt(source, amount, unParryable)
+    amount = self:onHurt(source, amount or source.damage, unParryable)
+    if amount <= 0 then return end
+    self.health = self.health - amount
+    if self.health <= 0 then
+        self.health = 0
+        self:destroy(source)
+        return
+    end
 end
 ---@param self instance.player
 function Player:isOnGround()

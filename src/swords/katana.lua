@@ -35,7 +35,9 @@ end
 ---@param self instance.katana
 ---@param source instance.entity
 ---@param amount number
-function Katana:onHit(source, amount)
+---@param unParryable boolean?
+function Katana:onHit(source, amount, unParryable)
+    if unParryable then return amount end
     local ply = self.player
     if source.flags.projectile then
         if self.parry >= 0 then

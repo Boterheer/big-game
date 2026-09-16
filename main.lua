@@ -51,6 +51,8 @@ require("src.entityBase.projectile")
 require("src.entityBase.boss")
 local editor = require("src.gameSystems.editor")
 
+SONG_OVERRIDE = nil
+
 --- I quickly js added pathetique 3rd but I'm gonna get a better recording trust me
 local playlist = {
     love.audio.newSource("assets/music/pathetique_3rd.wav", "stream")
@@ -92,7 +94,8 @@ function love.load()
     ---@param fromPlayer boolean
     ---@param damage number
     ---@param onSpawn function?
-    function SPAWN_LASER(source, fromX, fromY, toX, toY, effectWidth, laserWidth, chargeMult, rgb, fromPlayer, damage, onSpawn)
+    ---@param unParryable boolean?
+    function SPAWN_LASER(source, fromX, fromY, toX, toY, effectWidth, laserWidth, chargeMult, rgb, fromPlayer, damage, onSpawn, unParryable)
         local dx, dy = toX-fromX, toY-fromY
         local length = math.sqrt(dx*dx + dy*dy)
         local x, y = (fromX+toX)/2, (fromY+toY)/2
@@ -126,7 +129,7 @@ function love.load()
                 for ent in pairs(hit1) do hit[ent] = true end
                 for ent in pairs(hit2) do hit[ent] = true end
                 for ent in pairs(hit) do
-                    if ent.flags.player then ent:hurt(source, damage) end
+                    if ent.flags.player then ent:hurt(source, damage, unParryable) end
                 end
             end
         })
@@ -141,7 +144,8 @@ function love.load()
     ---@param rgb [number, number, number]
     ---@param fromPlayer boolean
     ---@param damage number
-    function SPAWN_LASER_INSTANT(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer, damage)
+    ---@param unParryable boolean?
+    function SPAWN_LASER_INSTANT(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer, damage, unParryable)
         local dx, dy = toX-fromX, toY-fromY
         local length = math.sqrt(dx*dx + dy*dy)
         local x, y = (fromX+toX)/2, (fromY+toY)/2
@@ -170,7 +174,7 @@ function love.load()
         local hit =  {}
         for ent in pairs(hit1) do hit[ent] = true end
         for ent in pairs(hit2) do hit[ent] = true end
-        for ent in pairs(hit) do if ent.flags.player then ent:hurt(source, damage) end end
+        for ent in pairs(hit) do if ent.flags.player then ent:hurt(source, damage, unParryable) end end
     end
     ---@param source instance.entity
     ---@param fromX number
@@ -182,7 +186,8 @@ function love.load()
     ---@param rgb [number, number, number]
     ---@param fromPlayer boolean
     ---@param damage number
-    function SPAWN_LASER_END(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer, damage)
+    ---@param unParryable boolean?
+    function SPAWN_LASER_END(source, fromX, fromY, toX, toY, effectWidth, laserWidth, rgb, fromPlayer, damage, unParryable)
         local dx, dy = toX-fromX, toY-fromY
         local length = math.sqrt(dx*dx + dy*dy)
         local x, y = (fromX+toX)/2, (fromY+toY)/2
@@ -212,7 +217,7 @@ function love.load()
         for ent in pairs(hit1) do hit[ent] = true end
         for ent in pairs(hit2) do hit[ent] = true end
         for ent in pairs(hit) do
-            if ent.flags.player then ent:hurt(source, damage) end
+            if ent.flags.player then ent:hurt(source, damage, unParryable) end
         end
     end
 end
@@ -256,7 +261,7 @@ local function update()
         end
     end
 
-    if not current:isPlaying() then
+    if SONG_OVERRIDE then if not SONG_OVERRIDE:isPlaying() then SONG_OVERRIDE:play() current:stop() end elseif not current:isPlaying() then
         currentI = currentI + 1
         currentI = ((currentI-1)%#playlist)+1
         current = playlist[currentI]

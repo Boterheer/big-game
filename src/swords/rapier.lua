@@ -164,7 +164,8 @@ end
 ---@param self instance.rapier
 ---@param source instance.entity
 ---@param amount number
-function Rapier:onHit(source, amount)
+---@param unParryable boolean?
+function Rapier:onHit(source, amount, unParryable)
     local ply = self.player
     if ply.state == "sword" then return 0 end
     if ply.state ~= "dash" then if source.flags.projectile then source:destroy(ply) end return amount end
