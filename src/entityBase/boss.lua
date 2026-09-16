@@ -18,8 +18,10 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     self.health = 500
 
-    ---@type {[number]: true}
-    self.unParryable = {}
+    self.attackCooldown = { 0, 0 }
+    self.freeState = 0
+    self.attackDatas = {}
+    self.attacking = {}
 
     self.flags.boss = true
 
@@ -29,12 +31,10 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     ---@type instance.player?
     self.nearestPlayer = nil
-    ---@type number
-    self.attack = 1
 
     return self
 end
----@type fun(self: instance.boss)[]
+---@type {func: (fun(self: instance.boss, attackData: table): true?), onEnter: fun(self: instance.boss, attackData: table), data: table, chance: number}[]
 Boss.attacks = {}
 ---@param self instance.boss
 function Boss:onUpdate()
@@ -49,5 +49,24 @@ function Boss:onUpdate()
         end
     end
     self.nearestPlayer = nearest
-    self.attacks[self.attack](self)
+    if #self.attacking == 0 then self.freeState = self.freeState - 1 end
+    if self.freeState < 0 then
+        self.freeState = math.random(self.attackCooldown[1], self.attackCooldown[2])
+        for i = 1, #self.attacks do
+            local attack = self.attacks[i]
+            local overlap = false
+            for j = 1, #self.attacking do if self.attacking[j] == attack then overlap = true break end end
+            if (not overlap) and (math.random(attack.chance) == 1) then
+                if not self.attackDatas[i] then self.attackDatas[i] = {} end
+                self.attacking[#self.attacking+1] = attack
+                ---@diagnostic disable-next-line: inject-field
+                attack.idx = i
+                attack.onEnter(self, self.attackDatas[i])
+            end
+        end
+    end
+    for i = #self.attacking, 1, -1 do
+        local attack = self.attacking[i]
+        if attack.func(self, self.attackDatas[attack.idx]) then table.remove(self.attacking, i) end
+    end
 end

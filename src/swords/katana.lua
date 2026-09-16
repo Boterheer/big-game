@@ -91,7 +91,7 @@ function Katana:onHit(source, amount)
         return 0
     end
     ---@diagnostic disable-next-line: undefined-field
-    if source.flags.boss and (self.parry >= 0) and (not source.unParryable[source.attack]) then
+    if source.flags.boss and (self.parry >= 0) then
         self.parried = 15
         self.parry = 10
         ply.vx = -ply.xInput * 2

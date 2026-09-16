@@ -100,14 +100,21 @@ function love.load()
         local sx, sy = effectWidth, length/256
 
         PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
+            background = true,
             shrinkMultX = chargeMult,shrinkDespawnScale = 0.01,
             onDespawn = function ()
                 if onSpawn then onSpawn() end
                 PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
+                    background = true,
                     scaleStartVx = 0.05, fade = 0.02
                 })
                 PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
+                    background = true,
                     fade = 0.02
+                })
+                PARTICLE_SPAWN(x, y, r, laserWidth/256, sy, laser, { 1,1,1 }, true, 128, 128, {
+                    alpha = 0.5, fade = 0.02,
+                    background = true,
                 })
 
                 local nx, ny = dx/length, dy/length
@@ -142,9 +149,16 @@ function love.load()
         local sx, sy = effectWidth, length/256
 
         PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
+            background = true,
             lifetime = 2
         })
         PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
+            background = true,
+            lifetime = 2
+        })
+        PARTICLE_SPAWN(x, y, r, laserWidth/256, sy, laser, { 1,1,1 }, true, 128, 128, {
+            alpha = 0.5,
+            background = true,
             lifetime = 2
         })
 
@@ -176,10 +190,17 @@ function love.load()
         local sx, sy = effectWidth, length/256
 
         PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
+            background = true,
             fade=0.02
         })
         PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
+            background = true,
             fade=0.02
+        })
+        PARTICLE_SPAWN(x, y, r, laserWidth/256, sy, laser, { 1,1,1 }, true, 128, 128, {
+            alpha = 0.5,
+            background = true,
+            fade = 0.02
         })
 
         local nx, ny = dx/length, dy/length

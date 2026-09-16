@@ -1,4 +1,5 @@
 local particles = {}
+local bgParticles = {}
 
 ---@class particleProcessMaterial
 ---@field shrinkMultX number?
@@ -17,6 +18,7 @@ local particles = {}
 ---@field bound { x: number, y: number }?
 ---@field lifetime number?
 ---@field onDespawn function?
+---@field background true?
 
 ---@param x number
 ---@param y number
@@ -30,7 +32,7 @@ local particles = {}
 ---@param oy number
 ---@param processMaterial particleProcessMaterial
 function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processMaterial)
-    particles[#particles+1] = {
+    local self = {
         x = x, y = y, r = r, sx = sx, sy = sy,
         vx = processMaterial.startVx or 0, vy = processMaterial.startVy or 0, rotationSpeed = processMaterial.rotationSpeed or 0,
         scaleVx = processMaterial.scaleStartVx or 0, scaleVy = processMaterial.scaleStartVy or 0,
@@ -38,11 +40,34 @@ function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processMate
         life = processMaterial.lifetime or 0, despawned = false,
         processMaterial = processMaterial
     }
+    if processMaterial.background then bgParticles[#bgParticles+1] = self end
+    particles[#particles+1] = self
+end
+function PARTICLE_CLEAR()
+    particles = {}
+    bgParticles = {}
+end
+
+local function despawn(par, i)
+    if par.processMaterial.background then
+        for bgI = 1, #bgParticles do if bgParticles[bgI] == par then table.remove(bgParticles, bgI) break end end
+    end
+    table.remove(particles, i)
+    if par.processMaterial.onDespawn then par.processMaterial.onDespawn() end
 end
 
 local setColor = love.graphics.setColor
 local blendMode = love.graphics.setBlendMode
 local draw = love.graphics.draw
+local function drawPar(par)
+    if par.additive then blendMode("add") end
+    setColor(par.rgb[1], par.rgb[2], par.rgb[3], par.alpha)
+    local bound = par.processMaterial.bound or { x=0, y=0 }
+    draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
+    setColor(1, 1, 1, 1)
+    blendMode("alpha")
+end
+
 return {
     update = function ()
         for i = #particles, 1, -1 do
@@ -50,7 +75,7 @@ return {
             local processMaterial = par.processMaterial
 
             par.life = par.life - 1
-            if par.life == 0 then table.remove(particles, i) if processMaterial.onDespawn then processMaterial.onDespawn() end goto continue end
+            if par.life == 0 then despawn(par, i) goto continue end
 
             par.scaleVx = par.scaleVx + (processMaterial.scaleAx or 0)
             par.scaleVy = par.scaleVy + (processMaterial.scaleAy or 0)
@@ -60,8 +85,7 @@ return {
 
             par.sx, par.sy = par.sx * (processMaterial.shrinkMultX or 1), par.sy * (processMaterial.shrinkMultY or 1)
             if (math.abs(par.sx) <= (processMaterial.shrinkDespawnScale or 0)) or (math.abs(par.sy) <= (processMaterial.shrinkDespawnScale or 0)) then
-                table.remove(particles, i)
-                if processMaterial.onDespawn then processMaterial.onDespawn() end
+                despawn(par, i)
                 goto continue
             end
 
@@ -69,24 +93,22 @@ return {
             par.r = par.r + par.rotationSpeed
 
             par.alpha = par.alpha - (processMaterial.fade or 0)
-            if par.alpha <= 0 then table.remove(particles, i) if processMaterial.onDespawn then processMaterial.onDespawn() end end
+            if par.alpha <= 0 then despawn(par, i) end
 
             par.x, par.y = par.x + par.vx, par.y + par.vy
 
-            if par.y+(par.processMaterial.bound or {y=0}).y > 0 then table.remove(particles, i) goto continue end
+            if par.y+(par.processMaterial.bound or {y=0}).y > 0 then despawn(par, i) goto continue end
 
             ::continue::
         end
     end,
     draw = function ()
+        for i = 1, #bgParticles do
+            drawPar(bgParticles[i])
+        end
         for i = 1, #particles do
             local par = particles[i]
-            if par.additive then blendMode("add") end
-            setColor(par.rgb[1], par.rgb[2], par.rgb[3], par.alpha)
-            local bound = par.processMaterial.bound or { x=0, y=0 }
-            draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
-            setColor(1, 1, 1, 1)
-            blendMode("alpha")
+            if not par.processMaterial.background then drawPar(par) end
         end
     end
 }
