@@ -201,7 +201,7 @@ Flamewall.attacks[3] = {
                     })
                 end
                 CameraShake = 10
-                CameraShakeIntensity = 2
+                CameraShakeIntensity = 4
                 CameraShakeRate = 2
             end
         end

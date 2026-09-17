@@ -174,7 +174,7 @@ function Player:onUpdate()
             local oBounds = ent:getBounds()
             local overlap = oBounds.top-bounds.bottom
             ---@diagnostic disable-next-line: undefined-field
-            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts and (ent.dontHit < 0) and (self.invincible < 0) then self:hurt(ent) self.invincible = 60 return end goto continue end
+            if math.abs(overlap) > (math.abs(self.vy)+4) then if ent.flags.hurts and (ent.dontHit < 0) and (self.invincible < 0) then self:hurt(ent) return end goto continue end
             self.vx = (math.abs(self.vx)+stats.stompBoost)*self.xInput
             self.vy = -stats.stompForce
             self.jumpBuffer = 0
@@ -193,7 +193,6 @@ function Player:onUpdate()
         ---@diagnostic disable-next-line: undefined-field
         elseif ent.flags.hurts and (ent.dontHit < 0) and (self.invincible < 0) then
             self:hurt(ent)
-            self.invincible = 60
             return
         end
         ::continue::

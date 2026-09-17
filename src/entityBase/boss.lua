@@ -2,6 +2,8 @@
 Boss = setmetatable({}, Entity)
 Boss.__index = Boss
 
+local Blood = require("src.entities.effects.blood")
+
 Boss.updateEntities = {}
 
 ---@param x number
@@ -23,6 +25,8 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
     self.attackDatas = {}
     self.attacking = {}
 
+    self.bloodColor = { 1,0,0, 1 }
+
     self.flags.boss = true
 
     self:enableHitbox(true)
@@ -33,6 +37,13 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
     self.nearestPlayer = nil
 
     return self
+end
+---@param self instance.boss
+function Boss:onHurt(source, amount)
+    for _ = 1, 5 do
+        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self.bloodColor)
+    end
+    return amount
 end
 ---@type {func: (fun(self: instance.boss, attackData: table): true?), onEnter: fun(self: instance.boss, attackData: table), data: table, chance: number}[]
 Boss.attacks = {}

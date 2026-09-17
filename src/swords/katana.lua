@@ -17,6 +17,8 @@ function Katana.new(player)
     self.parried = 0
     self.player = player
 
+    self.damage = 10
+
     return self
 end
 ---@param self instance.katana
@@ -86,10 +88,7 @@ function Katana:onHit(source, amount, unParryable)
             alpha = 0.2, bound = self.player
         })
         self.charge = true
-        for _ = 1, 5 do
-            ---@diagnostic disable-next-line: undefined-field
-            Blood.new(source.x, source.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), source:getBloodColor())
-        end
+        source:hurt(ply, self.damage)
         return 0
     end
     ---@diagnostic disable-next-line: undefined-field
@@ -111,6 +110,7 @@ function Katana:onHit(source, amount, unParryable)
             alpha = 0.2, bound = self.player
         })
         self.charge = true
+        source:hurt(ply, self.damage)
         return 0
     end
     return amount
