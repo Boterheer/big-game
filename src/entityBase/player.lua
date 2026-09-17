@@ -221,6 +221,7 @@ function Player:onDestroy(source)
     end
     self.players[self] = nil
 end
+local font = love.graphics.newImageFont("assets/numbers.png", "1234567890")
 ---@param self instance.player
 ---@param unParryable boolean?
 function Player:onHurt(source, amount, unParryable)
@@ -235,6 +236,11 @@ function Player:onHurt(source, amount, unParryable)
         for _ = 1, 5 do
             Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), { 1,0,0, 1 })
         end
+        local txt = tostring(amount)
+        PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, font, { 1,0,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
+            text = txt,
+            startVy = -0.2, lifetime = 80
+        })
     end
     return amount
 end

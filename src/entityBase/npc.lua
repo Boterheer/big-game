@@ -19,7 +19,7 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Npc)
 
     self.flags.npc = true
-
+    
     self.dontHit = 0
 
     ---@type { idle: number, walk: { frames: number[], speed: number } }?
@@ -236,11 +236,17 @@ function Npc:onDestroy(source)
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self:getBloodColor())
     end
 end
+local font = love.graphics.newImageFont("assets/numbers.png", "1234567890")
 ---@param self instance.npc
 function Npc:onHurt(source, amount)
     for _ = 1, 5 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self:getBloodColor())
     end
+    local txt = tostring(amount)
+    PARTICLE_SPAWN(self.x + math.random(-6, 6), self.y, 0, 1, 1, font, { 0,1,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
+        text = txt,
+        startVy = -0.2, lifetime = 80
+    })
     return amount
 end
 ---@param self instance.npc

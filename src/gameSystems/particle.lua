@@ -19,6 +19,7 @@ local bgParticles = {}
 ---@field lifetime number?
 ---@field onDespawn function?
 ---@field background true?
+---@field text string?
 
 ---@param x number
 ---@param y number
@@ -56,14 +57,23 @@ local function despawn(par, i)
     if par.processMaterial.onDespawn then par.processMaterial.onDespawn() end
 end
 
+local default = love.graphics.getFont()
 local setColor = love.graphics.setColor
 local blendMode = love.graphics.setBlendMode
 local draw = love.graphics.draw
+local lgPrint = love.graphics.print
+local setFont = love.graphics.setFont
 local function drawPar(par)
     if par.additive then blendMode("add") end
     setColor(par.rgb[1], par.rgb[2], par.rgb[3], par.alpha)
     local bound = par.processMaterial.bound or { x=0, y=0 }
-    draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
+    if par.processMaterial.text then
+        setFont(par.img)
+        lgPrint(par.processMaterial.text, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
+        setFont(default)
+    else
+        draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
+    end
     setColor(1, 1, 1, 1)
     blendMode("alpha")
 end

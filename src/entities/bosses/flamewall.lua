@@ -22,6 +22,7 @@ Flamewall.editorImages = { image }
 local fire = love.graphics.newImage("assets/particles/fire.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
 local song = love.audio.newSource("assets/music/flamewall.ogg", "stream")
+song:setVolume(0.1)
 local glowScale = 128/256
 
 ---@param x number
@@ -35,7 +36,7 @@ function Flamewall.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Boss.new(x, y, r, sx, sy, 64, 64, image), Flamewall)
 
     self.attackCooldown = { 10, 30 }
-    self.freeState = 120*12
+    self.freeState = 120*2
 
     self.move = 0
     self.turn = 0
@@ -47,6 +48,7 @@ function Flamewall.new(x, y, r, sx, sy, subType)
     self.firstAttack = { 4, 1 }
 
     SONG_OVERRIDE = song
+    song:seek(10, "seconds")
 
     return self
 end
@@ -99,6 +101,33 @@ function Flamewall:draw()
     setColor(1, 1, 1)
     Boss.draw(self)
 end
+local Blood = require("src.entities.effects.blood")
+function Flamewall:onDestroy(source)
+    if not source then return end
+    ---@diagnostic disable-next-line: undefined-field
+    SONG_OVERRIDE:stop()
+    SONG_OVERRIDE = nil
+    local totalScale = glowScale + math.sin(TIME*0.07) * 0.02
+    PARTICLE_SPAWN(self.x, self.y, 0, math.abs(self.sx)*totalScale, math.abs(self.sy)*totalScale, glow, { 0.9,0.2,0.1 }, true, 128, 128, {
+        scaleStartVx = -0.03, scaleStartVy = -0.03,
+        scaleAx = 0.0015, scaleAy = 0.0015,
+        fade = 0.005
+    })
+    for _ = 1, 30 do
+        local bounds = self:getBounds()
+        local fireX, fireY = math.random(bounds.left, bounds.right), math.random(bounds.top, bounds.bottom)
+        PARTICLE_SPAWN(fireX, fireY, 0, 1, 1, fire, { 1,1,1 }, false, 1.5, 1.5, {
+            fade = 0.02
+        })
+        PARTICLE_SPAWN(fireX, fireY, 0, 0.1, 0.1, glow, { 0.9, 0.1, 0.02 }, true, 128, 128, {
+            alpha = 0.4,
+            shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
+        })
+    end
+    for _ = 1, 50 do
+        Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self.bloodColor)
+    end
+end
 Flamewall.attacks[1] = {
     chance = 5,
     ---@param self instance.flamewall
@@ -114,10 +143,13 @@ Flamewall.attacks[1] = {
             if attackData.attackCount < 0 then return true end
 
             local ball = Cannonball.new(self.x, self.y, 0, false)
-            ball.moveType = "noCollide"
-            ball.parryVx = 8
-            ball.parryVy = 0
+            ball.noCollide = true
             ball.parryGravity = 0
+            ball.parryFunc = function ()
+                ball.moveSpeed = 6
+                ball.moveType = "homing"
+                ball.homing = self
+            end
             local nearest = self.nearestPlayer
             if nearest then
                 ball.direction = math.sign(nearest.x-self.x)

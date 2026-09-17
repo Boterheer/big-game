@@ -24,7 +24,6 @@ function Rapier.new(player)
 
     self.cooldown = 0
     self.charge = false
-    self.queueDestroyed = false
 
     self.addX, self.addY = 0, 0
 
@@ -76,17 +75,13 @@ function Rapier:onUpdate()
 
     local attacking = self.attacking
 
-    if self.queueDestroyed then
+    if not attacking.spawned then
         ply.invincible = 30
         ply.state = "free"
         ply.falling = false
         ply.lastWalljump = false
         ply.wallClimbing = false
-        ply.x, ply.y = attacking.x, attacking.y
-        ply.vx = math.sign(ply.sx) * math.max(self.attackCombo * 0.1 + 1.5, math.abs(ply.vx))
-        ply.vy = -self.attackCombo * 0.05
-        attacking:hurt(ply, self.attackCombo*2)
-        self.queueDestroyed = false
+        ply.vx, ply.vy = 0, 0
         return
     end
 
@@ -96,6 +91,7 @@ function Rapier:onUpdate()
 
     self.rapierAttack = self.rapierAttack - 1
     if ply.swordPressed then
+        attacking:hurt(ply, 2 + self.attackCombo)
         for _ = 1, 10 do
             Blood.new(attacking.x - attacking.width/2 * math.sign(ply.sx), attacking.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5), attacking:getBloodColor())
         end
@@ -109,37 +105,32 @@ function Rapier:onUpdate()
             fade = 0.025,
         })
     end
+    if attacking:isDestroyed() then
+        FreezeFrames = 10
+        ply.invincible = 30
+        ply.state = "free"
+        ply.falling = false
+        ply.lastWalljump = false
+        ply.wallClimbing = false
+        ply.x, ply.y = attacking.x, attacking.y
+        ply.vx = math.sign(ply.sx) * math.max(self.attackCombo * 0.1 + 1.5, math.abs(ply.vx))
+        ply.vy = -self.attackCombo * 0.1
+        PARTICLE_SPAWN(attacking.x, attacking.y, math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
+            rotationSpeed = math.randomfloat(-0.04, 0.04),
+            shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
+        })
+    end
     if self.rapierAttack < 0 then
-        if self.attackCombo > math.min(5, attacking.health) then
-            FreezeFrames = 5
-            self.queueDestroyed = true
-
-            for _ = 1, 10 do
-                Blood.new(attacking.x - attacking.width/2 * math.sign(ply.sx), attacking.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5), attacking:getBloodColor())
-            end
-            self.attackCombo = self.attackCombo + 1
-            self.rapierAttackMax = 30 - self.attackCombo*0.5
-            self.rapierAttack = self.rapierAttackMax
-            self.rapierY = math.random(2, -2)
-            local rapierR = math.pi/2*math.sign(ply.sx) + math.atan(self.rapierY/8*math.sign(ply.sx))
-            local addX, addY = math.sin(rapierR), math.cos(rapierR)
-            PARTICLE_SPAWN(ply.x + addX * 32, ply.y - addY * 32, rapierR, 1, 1, rapierAttack, { 1,1,1 }, false, 4, 12, {
-                fade = 0.025,
-            })
-            PARTICLE_SPAWN(attacking.x, attacking.y, math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
-                rotationSpeed = math.randomfloat(-0.04, 0.04),
-                shrinkMultX=1.02, shrinkMultY=0.88, shrinkDespawnScale=0.01
-            })
-        else
-            ply.invincible = 30
-            ply.state = "free"
-            ply.falling = false
-            ply.lastWalljump = false
-            ply.wallClimbing = false
-            ply.x, ply.y = attacking.x, attacking.y
-            ply.vx = math.sign(ply.sx) * math.max(self.attackCombo * 0.1 + 1.5, math.abs(ply.vx))
-            ply.vy = -self.attackCombo * 0.05
-        end
+        ply.invincible = 30
+        attacking.vx = math.sign(ply.sx) * self.attackCombo / 4
+        attacking.vy = -1.2
+        attacking.sx = -math.sign(ply.sx) * math.abs(attacking.sx)
+        ply.state = "free"
+        ply.falling = false
+        ply.lastWalljump = false
+        ply.wallClimbing = false
+        ply.x, ply.y = attacking.x, attacking.y
+        ply.vx, ply.vy = 0, 0
     end
 end
 ---@param self instance.rapier

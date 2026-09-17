@@ -45,16 +45,19 @@ function Katana:onHit(source, amount, unParryable)
         if self.parry >= 0 then
             self.parried = 15
             self.parry = 15
+            ply.vy = ply.vy - 0.4
             ---@diagnostic disable-next-line: undefined-field
             source.vy = source.parryVy or source.vy
-            ---@diagnostic disable-next-line: inject-field
-            source.direction = -source.direction
             ---@diagnostic disable-next-line: undefined-field
-            source.vx = source.direction * (source.parryVx or math.abs(source.vx))
-            ---@diagnostic disable-next-line: inject-field
-            source.fromPlayer = true
+            source.vx = -source.direction * (source.parryVx or math.abs(source.vx))
             ---@diagnostic disable-next-line: inject-field, undefined-field
             source.gravity = source.parryGravity or source.gravity
+            ---@diagnostic disable-next-line: inject-field
+            source.fromPlayer = true
+            ---@diagnostic disable-next-line: undefined-field
+            if source.parryFunc then source.parryFunc() end
+            ---@diagnostic disable-next-line: inject-field
+            source.direction = -source.direction
             FreezeFrames = 4
             PARTICLE_SPAWN(ply.x + 6*math.sign(ply.sx) + math.random(-2, 2), ply.y - 2 + math.random(-2, 2), math.randomfloat(0, math.pi*2), 0.2, 0.6, glint, { 1,1,1 }, false, 128, 128, {
                 rotationSpeed = math.randomfloat(-0.04, 0.04),
@@ -74,6 +77,7 @@ function Katana:onHit(source, amount, unParryable)
     if source.flags.npc and (self.parry >= 0) then
         self.parried = 15
         self.parry = 15
+        ply.vy = ply.vy - 0.4
         source.vy = -2
         source.vx = ply.xInput * 2
         ---@diagnostic disable-next-line: inject-field

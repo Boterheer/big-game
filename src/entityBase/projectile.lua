@@ -18,12 +18,18 @@ function Projectile.new(x, y, r, sx, sy, width, height, image)
     self.bounceForce = 1.2
     self.rotationSpeed = 0.1
 
+    self.noCollide = false
+
     ---@type number?
     self.parryVy = nil
     ---@type number?
     self.parryVx = nil
     ---@type number?
     self.parryGravity = nil
+    ---@type function?
+    self.parryFunc = nil
+
+    self.homing = nil
 
     self.direction = 1
 
@@ -48,8 +54,17 @@ function Projectile:onUpdate()
     if (self.moveType == "bounce") or (self.moveType == "destroyOnContact") or (self.moveType == "noCollide") then
         self.vy = self.vy + self.gravity
     end
+    if self.moveType == "homing" then
+        if not self.homing:isDestroyed() then
+            local dx, dy = self.homing.x-self.x, self.homing.y-self.y
+            local length = math.sqrt(dx*dx + dy*dy)
+            self.vx = dx/length * self.moveSpeed
+            self.vy = dy/length * self.moveSpeed
+            if dx ~= 0 then self.direction = -math.sign(dx) end
+        end
+    end
     self.rotation = self.rotation + self.vx * self.rotationSpeed
-    if self.moveType == "noCollide" then self.x = self.x + self.vx self.y = self.y + self.vy else self:physicsTick() end
+    if self.noCollide then self.x = self.x + self.vx self.y = self.y + self.vy else self:physicsTick() end
     if (self.moveType == "bounce") and self.onGround then
         self.vy = -self.bounceForce
         self.onGround = false

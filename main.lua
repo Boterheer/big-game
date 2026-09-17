@@ -53,6 +53,13 @@ local editor = require("src.gameSystems.editor")
 
 SONG_OVERRIDE = nil
 
+local background = {
+    { image = love.graphics.newImage("assets/background/sun.png"), rgb = { 1,1,1 }, speed = 0, speedY = 0, offY = 0 },
+    { image = love.graphics.newImage("assets/background/clouds.png"), rgb = { 1,1,1 }, speed = 0.1, speedY = 0, offY = 0 },
+    { image = love.graphics.newImage("assets/background/mountains2.png"), rgb = { 1,1,1 }, speed = 0.4, speedY = 0.4, offY = 0 },
+    { image = love.graphics.newImage("assets/background/mountains.png"), rgb = { 1,1,1 }, speed = 0.6, speedY = 0.8, offY = 0 },
+}
+
 --- I quickly js added pathetique 3rd but I'm gonna get a better recording trust me
 local playlist = {
     love.audio.newSource("assets/music/pathetique_3rd.wav", "stream")
@@ -67,7 +74,7 @@ GAME_SIZE = { WIDTH = GAME_RESOLUTION.WIDTH/GAME_SCALE, HEIGHT = GAME_RESOLUTION
 ---@type { x: number, y: number }
 CAMERA_POSITION = { x = 0, y = -256 }
 ---@type { red: number, green: number, blue: number }
-BACKGROUND_COLOR = { red = 36/255, green = 140/255, blue = 240/255}
+BACKGROUND_COLOR = { red = 80/255, green = 160/255, blue = 245/255}
 ---@type { X: number, Y: number }
 MOUSE_POSITION = { X = 0, Y = 0 }
 ---@type { X: number, Y: number }
@@ -282,7 +289,19 @@ local function update()
         current:play()
     end
 end
+local setColor = love.graphics.setColor
+local draw = love.graphics.draw
 local function render()
+    for i = 1, #background do
+        local data = background[i]
+        if not data.imgSize then data.imgSize = { x=data.image:getWidth(), y=data.image:getHeight() } end
+        local bgX = CAMERA_POSITION.x - (CAMERA_POSITION.x*data.speed)%data.imgSize.x
+        local bgY = CAMERA_POSITION.y - ((CAMERA_POSITION.y+256)*data.speedY)
+        setColor(data.rgb[1], data.rgb[2], data.rgb[3])
+        draw(data.image, bgX*GAME_SCALE, (bgY+data.offY)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, data.imgSize.x/2, data.imgSize.y/2)
+        draw(data.image, (bgX+data.imgSize.x)*GAME_SCALE, (bgY+data.offY)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, data.imgSize.x/2, data.imgSize.y/2)
+    end
+    setColor(1, 1, 1)
     if IS_EDITOR_ACTIVE() then
         editor.draw()
     else
@@ -325,7 +344,6 @@ local canvas = love.graphics.newCanvas(GAME_RESOLUTION.WIDTH, GAME_RESOLUTION.HE
 local push, pop = love.graphics.push, love.graphics.pop
 local setCanvas = love.graphics.setCanvas
 local translate = love.graphics.translate
-local draw = love.graphics.draw
 local clear = love.graphics.clear
 function love.draw()
     clear()
