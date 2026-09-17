@@ -19,7 +19,10 @@ local image = Entity.constructImg("assets/bosses/flamewall.png", {
 
 Flamewall.editorImages = { image }
 
+local fire = love.graphics.newImage("assets/particles/fire.png")
+local glow = love.graphics.newImage("assets/particles/glow.png")
 local song = love.audio.newSource("assets/music/flamewall.ogg", "stream")
+local glowScale = 128/256
 
 ---@param x number
 ---@param y number
@@ -32,15 +35,17 @@ function Flamewall.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Boss.new(x, y, r, sx, sy, 64, 64, image), Flamewall)
 
     self.attackCooldown = { 10, 30 }
-    self.freeState = 120*12
+    self.freeState = 120*2
 
     self.move = 0
     self.turn = 0
-    self.dir = 1
+    self.dir = (math.random(2) == 1) and -1 or 1
 
     self.nextFrame = 10
+    self.nextPar = 0
 
     SONG_OVERRIDE = song
+    song:seek(10, "seconds")
 
     return self
 end
@@ -70,13 +75,35 @@ function Flamewall:onUpdate()
         if dx ~= 0 then self.sx = math.abs(self.sx) * dx end
     end
     Boss.onUpdate(self)
+    local bounds = self:getBounds()
+    local fireX, fireY = math.random(bounds.left, bounds.right), math.random(bounds.top, bounds.bottom)
+    PARTICLE_SPAWN(fireX, fireY, 0, 1, 1, fire, { 1,1,1 }, false, 1.5, 1.5, {
+        fade = 0.02
+    })
+    PARTICLE_SPAWN(fireX, fireY, 0, 0.1, 0.1, glow, { 0.9, 0.1, 0.02 }, true, 128, 128, {
+        alpha = 0.4,
+        shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
+    })
+end
+local draw = love.graphics.draw
+local blendMode = love.graphics.setBlendMode
+local setColor = love.graphics.setColor
+---@param self instance.flamewall
+function Flamewall:draw()
+    setColor(0.9, 0.2, 0.1)
+    blendMode("add")
+    local totalScale = glowScale + math.sin(TIME*0.07) * 0.02
+    draw(glow, self.x*GAME_SCALE, self.y*GAME_SCALE, 0, self.sx*totalScale*GAME_SCALE, self.sy*totalScale*GAME_SCALE, 128, 128)
+    blendMode("alpha")
+    setColor(1, 1, 1)
+    Boss.draw(self)
 end
 Flamewall.attacks[1] = {
-    chance = 2,
+    chance = 5,
     ---@param self instance.flamewall
     onEnter = function (self, attackData)
         attackData.attackTime = 0
-        attackData.attackCount = 8
+        attackData.attackCount = 4
     end,
     ---@param self instance.flamewall
     func = function (self, attackData)
@@ -93,7 +120,7 @@ Flamewall.attacks[1] = {
             local nearest = self.nearestPlayer
             if nearest then
                 ball.direction = math.sign(nearest.x-self.x)
-                local tarX, tarY = nearest.x + nearest.vx * 64 + math.random(-64, 64), nearest.y
+                local tarX, tarY = nearest.x + nearest.vx * 80 + math.random(-64, 64), nearest.y
                 local ticks = 120
                 local gravity = 0.05
 
@@ -109,7 +136,7 @@ Flamewall.attacks[2] = {
     ---@param self instance.flamewall
     onEnter = function (self, attackData)
         attackData.attackTime = 0
-        attackData.attackCount = math.random(6, 10)
+        attackData.attackCount = math.random(2, 4)
     end,
     ---@param self instance.flamewall
     func = function (self, attackData)
@@ -123,7 +150,11 @@ Flamewall.attacks[2] = {
                 local dx, dy = nearest.x-self.x, nearest.y-self.y
                 local dLen = math.sqrt(dx*dx+dy*dy)
                 dx, dy = dx/dLen, dy/dLen
-                SPAWN_LASER(self, self.x-dx*1000, self.y-dy*1000, self.x+dx*1000, self.y+dy*1000, 0.25, 4, 0.96, { 1,0,0 }, false, 50)
+                SPAWN_LASER(self, self.x-dx*1000, self.y-dy*1000, self.x+dx*1000, self.y+dy*1000, 0.25, 4, 0.96, { 1,0,0 }, false, 50, function ()
+                    CameraShake = 20
+                    CameraShakeIntensity = 2
+                    CameraShakeRate = 1
+                end)
             end
             attackData.attackTime = 20
         end
@@ -131,11 +162,11 @@ Flamewall.attacks[2] = {
 }
 local electricity = love.graphics.newImage("assets/particles/electricity.png")
 Flamewall.attacks[3] = {
-    chance = 5,
+    chance = 10,
     ---@param self instance.flamewall
     onEnter = function (self, attackData)
         attackData.attackTime = 0
-        attackData.attackCount = 120*3
+        attackData.attackCount = 120*2
         attackData.bigLaserSpawned = false
         attackData.attackTime = 0
         attackData.bigLaserFrom = { x=0, y=0 }
@@ -147,26 +178,31 @@ Flamewall.attacks[3] = {
 
         attackData.attackCount = attackData.attackCount - 1
         if attackData.attackCount < 0 then
-            SPAWN_LASER_END(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*1 + 0.458, 458, { 1,0,0 }, false, 50, true)
+            SPAWN_LASER_END(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*1 + 0.270, 270, { 1,0,0 }, false, math.huge, true)
             return true
         end
 
         local nearest = self.nearestPlayer
         if nearest then
-            if attackData.attackCount == 120*3-1 then
-                attackData.bigLaserFrom, attackData.bigLaserTo = { x=nearest.x, y=self.y-GAME_SIZE.HEIGHT }, { x=nearest.x, y=self.y+GAME_SIZE.HEIGHT }
-                SPAWN_LASER(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth, 8, 0.97, { 1,0,0 }, false, 50, function ()
+            if attackData.attackCount == 120*2-1 then
+                attackData.bigLaserFrom, attackData.bigLaserTo = { x=nearest.x, y=self.y-GAME_SIZE.HEIGHT*4 }, { x=nearest.x, y=self.y+GAME_SIZE.HEIGHT*4 }
+                SPAWN_LASER(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth, 8, 0.97, { 1,0,0 }, false, math.huge, function ()
                     attackData.bigLaserSpawned = true
                     attackData.attackTime = 0
                 end, true)
             end
             if attackData.bigLaserSpawned then
                 attackData.attackTime = attackData.attackTime + 1
-                local width = 8 + attackData.attackTime*2
-                SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, 50, true)
-                PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
-                    shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
-                })
+                local width = 8 + attackData.attackTime*2.5
+                SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
+                for _ = 1, 4 do
+                    PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
+                        shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
+                    })
+                end
+                CameraShake = 10
+                CameraShakeIntensity = 2
+                CameraShakeRate = 2
             end
         end
     end

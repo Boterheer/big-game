@@ -76,6 +76,10 @@ WORLD_MOUSE_POSITION = { X = 0, Y = 0 }
 FreezeFrames = 0
 ---@type number
 TimeScale = 1
+CameraShakeIntensity = 0
+CameraShakeRate = 0
+CameraShake = 0
+local curShakeX, curShakeY = 0, 0
 function love.load()
     editor.load()
 
@@ -258,6 +262,16 @@ local function update()
             Boss:updateAll()
             particles.update()
             updateInput()
+            CameraShake = CameraShake - 1
+            if CameraShake > 0 then
+                if (TIME % CameraShakeRate) == 0 then
+                    curShakeX, curShakeY = math.randomfloat(-CameraShakeIntensity, CameraShakeIntensity), math.randomfloat(-CameraShakeIntensity, CameraShakeIntensity)
+                end
+            else
+                curShakeX, curShakeY = 0, 0
+            end
+            CAMERA_POSITION.x = CAMERA_POSITION.x + curShakeX
+            CAMERA_POSITION.y = CAMERA_POSITION.y + curShakeY
         end
     end
 

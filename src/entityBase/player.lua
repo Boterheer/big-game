@@ -92,7 +92,7 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
 
     self.shoot = nil
 
-    self.health = 50
+    self.health = 250
     self.damage = 150
 
     self.dashTime = 0
@@ -208,6 +208,9 @@ function Player:onUpdate()
 end
 ---@param self instance.player
 function Player:draw()
+    if self.invincible > 0 then
+        if self.invincible%30 > 15 then return end
+    end
     Entity.draw(self)
     if self.sword then self.sword:draw() end
 end
@@ -225,6 +228,11 @@ function Player:onHurt(source, amount, unParryable)
     amount = self.sword and self.sword:onHit(source, amount, unParryable) or amount
     if (not self.sword) and source.flags.projectile then source:destroy(self) end
     if amount > 0 then
+        self.invincible = 120
+        FreezeFrames = 10
+        CameraShake = 30
+        CameraShakeIntensity = 2
+        CameraShakeRate = 2
         for _ = 1, 5 do
             Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), { 1,0,0, 1 })
         end

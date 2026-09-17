@@ -27,7 +27,7 @@ end
 ---@param self instance.katana
 function Katana:attack()
     if not self.charge then return end
-    self.parry = 20
+    self.parry = 30
     self.charge = false
     local ply = self.player
     ply.vx = ply.vx + ply.xInput * 0.2
@@ -42,7 +42,7 @@ function Katana:onHit(source, amount, unParryable)
     if source.flags.projectile then
         if self.parry >= 0 then
             self.parried = 15
-            self.parry = 5
+            self.parry = 15
             ---@diagnostic disable-next-line: undefined-field
             source.vy = source.parryVy or source.vy
             ---@diagnostic disable-next-line: inject-field
@@ -71,7 +71,7 @@ function Katana:onHit(source, amount, unParryable)
     end
     if source.flags.npc and (self.parry >= 0) then
         self.parried = 15
-        self.parry = 10
+        self.parry = 15
         source.vy = -2
         source.vx = ply.xInput * 2
         ---@diagnostic disable-next-line: inject-field
@@ -95,7 +95,7 @@ function Katana:onHit(source, amount, unParryable)
     ---@diagnostic disable-next-line: undefined-field
     if source.flags.boss and (self.parry >= 0) then
         self.parried = 15
-        self.parry = 10
+        self.parry = 15
         ply.vx = -ply.xInput * 2
         ply.vy = -1.2
         ply.falling = false
@@ -119,16 +119,16 @@ local draw = love.graphics.draw
 ---@param self instance.katana
 function Katana:draw()
     local ply = self.player
-    if self.parry > 0 then
-        local parryRad = self.parry/20 * math.pi*2
-        local facing = math.sign(ply.sx)
-        local sin, cos = math.sin(parryRad/2*facing), math.cos(parryRad/2*facing)
-        draw(katana, (ply.x+sin*8)*GAME_SCALE, (ply.y+cos*8)*GAME_SCALE, -parryRad*facing, GAME_SCALE, GAME_SCALE, 2, 32)
-    elseif self.parried > 0 then
+    if self.parried > 0 then
         local parryRad = self.parried/15 * math.pi*2
         local facing = math.sign(ply.sx)
         local sin, cos = math.sin(parryRad*facing), math.cos(parryRad*facing)
         draw(katana, (ply.x+sin*8)*GAME_SCALE, (ply.y-cos*8)*GAME_SCALE, parryRad*facing, GAME_SCALE, GAME_SCALE, 2, 32)
+    elseif self.parry > 0 then
+        local parryRad = self.parry/30 * math.pi*2
+        local facing = math.sign(ply.sx)
+        local sin, cos = math.sin(parryRad/2*facing), math.cos(parryRad/2*facing)
+        draw(katana, (ply.x+sin*8)*GAME_SCALE, (ply.y+cos*8)*GAME_SCALE, -parryRad*facing, GAME_SCALE, GAME_SCALE, 2, 32)
     end
 end
 ---@param self instance.katana
