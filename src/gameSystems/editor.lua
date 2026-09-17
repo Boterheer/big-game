@@ -119,8 +119,8 @@ return {
         uid = uid + 1
     end,
     update = function ()
-        local speed = INPUT_CHECK("x") and 8 or 2.4
-        CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("left", "right") * speed, CAMERA_POSITION.y + INPUT_AXIS("up", "down") * speed
+        local speed = INPUT_CHECK("lshift") and 8 or 2.4
+        CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
 
         local newPx, newPy = WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y
         local accurate = INPUT_CHECK("lalt")
