@@ -35,7 +35,7 @@ function Flamewall.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Boss.new(x, y, r, sx, sy, 64, 64, image), Flamewall)
 
     self.attackCooldown = { 10, 30 }
-    self.freeState = 120*2
+    self.freeState = 120*12
 
     self.move = 0
     self.turn = 0
@@ -44,8 +44,9 @@ function Flamewall.new(x, y, r, sx, sy, subType)
     self.nextFrame = 10
     self.nextPar = 0
 
+    self.firstAttack = { 4, 1 }
+
     SONG_OVERRIDE = song
-    song:seek(10, "seconds")
 
     return self
 end
@@ -194,6 +195,52 @@ Flamewall.attacks[3] = {
             if attackData.bigLaserSpawned then
                 attackData.attackTime = attackData.attackTime + 1
                 local width = 8 + attackData.attackTime*2.5
+                SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
+                for _ = 1, 4 do
+                    PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
+                        shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
+                    })
+                end
+                CameraShake = 10
+                CameraShakeIntensity = 4
+                CameraShakeRate = 2
+            end
+        end
+    end
+}
+Flamewall.attacks[4] = {
+    chance = 0,
+    ---@param self instance.flamewall
+    onEnter = function (self, attackData)
+        attackData.attackTime = 0
+        attackData.attackCount = 120*4
+        attackData.bigLaserSpawned = false
+        attackData.attackTime = 0
+        attackData.bigLaserFrom = { x=0, y=0 }
+        attackData.bigLaserTo = { x=0, y=0 }
+    end,
+    ---@param self instance.flamewall
+    func = function (self, attackData)
+        local effectWidth = 0.6
+
+        attackData.attackCount = attackData.attackCount - 1
+        if attackData.attackCount < 0 then
+            SPAWN_LASER_END(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*1 + 0.353, 353, { 1,0,0 }, false, math.huge, true)
+            return true
+        end
+
+        local nearest = self.nearestPlayer
+        if nearest then
+            if attackData.attackCount == 120*4-1 then
+                attackData.bigLaserFrom, attackData.bigLaserTo = { x=nearest.x, y=self.y-GAME_SIZE.HEIGHT*4 }, { x=nearest.x, y=self.y+GAME_SIZE.HEIGHT*4 }
+                SPAWN_LASER(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth, 8, 0.97, { 1,0,0 }, false, math.huge, function ()
+                    attackData.bigLaserSpawned = true
+                    attackData.attackTime = 0
+                end, true)
+            end
+            if attackData.bigLaserSpawned then
+                attackData.attackTime = attackData.attackTime + 1
+                local width = 8 + attackData.attackTime*1
                 SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
                 for _ = 1, 4 do
                     PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {

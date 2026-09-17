@@ -27,6 +27,9 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     self.bloodColor = { 1,0,0, 1 }
 
+    ---@type number[]?
+    self.firstAttack = nil
+
     self.flags.boss = true
 
     self:enableHitbox(true)
@@ -63,16 +66,29 @@ function Boss:onUpdate()
     if #self.attacking == 0 then self.freeState = self.freeState - 1 end
     if self.freeState < 0 then
         self.freeState = math.random(self.attackCooldown[1], self.attackCooldown[2])
-        for i = 1, #self.attacks do
-            local attack = self.attacks[i]
-            local overlap = false
-            for j = 1, #self.attacking do if self.attacking[j] == attack then overlap = true break end end
-            if (not overlap) and (math.random(attack.chance) == 1) then
-                if not self.attackDatas[i] then self.attackDatas[i] = {} end
-                self.attacking[#self.attacking+1] = attack
+        if self.firstAttack then
+            for i = 1, #self.firstAttack do
+                local attackI = self.firstAttack[i]
+                if not self.attackDatas[attackI] then self.attackDatas[attackI] = {} end
+                local attack = self.attacks[attackI]
                 ---@diagnostic disable-next-line: inject-field
-                attack.idx = i
-                attack.onEnter(self, self.attackDatas[i])
+                attack.idx = attackI
+                self.attacking[#self.attacking+1] = attack
+                attack.onEnter(self, self.attackDatas[attackI])
+            end
+            self.firstAttack = nil
+        else
+            for i = 1, #self.attacks do
+                local attack = self.attacks[i]
+                local overlap = false
+                for j = 1, #self.attacking do if self.attacking[j] == attack then overlap = true break end end
+                if (not overlap) and (attack.chance > 0) and (math.random(attack.chance) == 1) then
+                    if not self.attackDatas[i] then self.attackDatas[i] = {} end
+                    self.attacking[#self.attacking+1] = attack
+                    ---@diagnostic disable-next-line: inject-field
+                    attack.idx = i
+                    attack.onEnter(self, self.attackDatas[i])
+                end
             end
         end
     end
