@@ -48,6 +48,7 @@ require("src.entityBase.block")
 require("src.entityBase.deco")
 require("src.entityBase.npc")
 require("src.entityBase.projectile")
+require("src.entityBase.item")
 require("src.entityBase.boss")
 local editor = require("src.gameSystems.editor")
 

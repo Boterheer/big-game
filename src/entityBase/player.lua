@@ -93,6 +93,7 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.shoot = nil
 
     self.health = 250
+    self.maxHealth = 250
     self.damage = 150
 
     self.dashTime = 0
@@ -221,7 +222,10 @@ function Player:onDestroy(source)
     end
     self.players[self] = nil
 end
-local font = love.graphics.newImageFont("assets/numbers.png", "1234567890")
+---@param self instance.player
+---@param item instance.item
+function Player:collect(item) end
+local font = love.graphics.newImageFont("assets/numbers.png", "1234567890+-.")
 ---@param self instance.player
 ---@param unParryable boolean?
 function Player:onHurt(source, amount, unParryable)

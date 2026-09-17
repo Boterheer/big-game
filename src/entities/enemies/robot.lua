@@ -26,6 +26,7 @@ function Robot.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), Robot)
 
     self.health = 50
+    self.maxHealth = 50
     self.damage = 100
 
     self.bloodColor = { 0,0,0, 1 }

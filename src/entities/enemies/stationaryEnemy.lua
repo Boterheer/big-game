@@ -20,6 +20,7 @@ function StationaryEnemy.new(x, y, r, sx, sy, subType)
 
     self.rainbowBlood = true
     self.health = 50
+    self.maxHealth = 50
     self.damage = 100
 
     self.moveType = "idle"

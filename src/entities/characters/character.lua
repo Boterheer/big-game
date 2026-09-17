@@ -117,7 +117,7 @@ function Character:onUpdate()
             self.camShift = false
             self.camGround = CAMERA_POSITION.y
         end
-        self.camGround = self.camGround + (self.groundLevel-32-self.camGround)*0.02
+        self.camGround = self.camGround + (self.groundLevel-48-self.camGround)*0.02
         CAMERA_POSITION.y = (self.y+self.camGround)/2
     end
 end

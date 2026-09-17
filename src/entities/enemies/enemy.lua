@@ -20,6 +20,7 @@ function Enemy.new(x, y, r, sx, sy, subType)
 
     self.bloodColor = { 0,0,0, 1 }
     self.health = 50
+    self.maxHealth = 50
     self.damage = 100
 
     self.moveType = "leftRight"

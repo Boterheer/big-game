@@ -19,6 +19,7 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Boss)
 
     self.health = 1000
+    self.maxHealth = 1000
 
     self.attackCooldown = { 0, 0 }
     self.freeState = 0
@@ -41,7 +42,7 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     return self
 end
-local font = love.graphics.newImageFont("assets/numbers.png", "1234567890")
+local font = love.graphics.newImageFont("assets/numbers.png", "1234567890+-.")
 ---@param self instance.boss
 function Boss:onHurt(source, amount)
     for _ = 1, 5 do

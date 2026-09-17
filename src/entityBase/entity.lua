@@ -67,6 +67,7 @@ function Entity.new(transform, collisionBox, image)
     ---@class instance.entity: class.entity
     local self = setmetatable({}, Entity)
     self.health = 100
+    self.maxHealth = 100
     self.damage = 10
     ---@type {[string]: true}
     self.flags = {}

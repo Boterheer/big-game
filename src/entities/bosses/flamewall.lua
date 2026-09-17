@@ -1,4 +1,5 @@
 local Cannonball = require("src.entities.projectiles.cannonball")
+local Heart = require("src.entities.items.heart")
 
 ---@class class.flamewall: instance.boss
 local Flamewall = setmetatable({}, Boss)
@@ -25,6 +26,7 @@ local song = love.audio.newSource("assets/music/flamewall.ogg", "stream")
 song:setVolume(0.1)
 local glowScale = 128/256
 
+local dropHeart = 30
 ---@param x number
 ---@param y number
 ---@param r number
@@ -41,6 +43,8 @@ function Flamewall.new(x, y, r, sx, sy, subType)
     self.move = 0
     self.turn = 0
     self.dir = (math.random(2) == 1) and -1 or 1
+
+    self.dropHeart = dropHeart
 
     self.nextFrame = 10
     self.nextPar = 0
@@ -140,25 +144,32 @@ Flamewall.attacks[1] = {
         attackData.attackTime = attackData.attackTime - 1
         if attackData.attackTime < 0 then
             attackData.attackCount = attackData.attackCount - 1
+            self.dropHeart = self.dropHeart - 1
             if attackData.attackCount < 0 then return true end
 
-            local ball = Cannonball.new(self.x, self.y, 0, false)
-            ball.noCollide = true
-            ball.parryGravity = 0
-            ball.parryFunc = function ()
-                ball.moveSpeed = 6
-                ball.moveType = "homing"
-                ball.homing = self
-            end
-            local nearest = self.nearestPlayer
-            if nearest then
-                ball.direction = math.sign(nearest.x-self.x)
-                local tarX, tarY = nearest.x + nearest.vx * 80 + math.random(-64, 64), nearest.y
-                local ticks = 120
-                local gravity = 0.05
+            if self.dropHeart < 0 then
+                local heart = Heart.new(self.x, self.y, 0, 1, 1, 1)
+                heart.vy = -1
+                self.dropHeart = dropHeart
+            else
+                local ball = Cannonball.new(self.x, self.y, 0, false)
+                ball.noCollide = true
+                ball.parryGravity = 0
+                ball.parryFunc = function ()
+                    ball.moveSpeed = 6
+                    ball.moveType = "homing"
+                    ball.homing = self
+                end
+                local nearest = self.nearestPlayer
+                if nearest then
+                    ball.direction = math.sign(nearest.x-self.x)
+                    local tarX, tarY = nearest.x + nearest.vx * 80 + math.random(-64, 64), nearest.y
+                    local ticks = 120
+                    local gravity = 0.05
 
-                ball.vx = (tarX - ball.x) / ticks
-                ball.vy = (tarY - ball.y - gravity * ticks * (ticks - 1) / 2) / ticks
+                    ball.vx = (tarX - ball.x) / ticks
+                    ball.vy = (tarY - ball.y - gravity * ticks * (ticks - 1) / 2) / ticks
+                end
             end
             attackData.attackTime = 5
         end

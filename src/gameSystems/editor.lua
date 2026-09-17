@@ -6,12 +6,14 @@ local ShootingEnemy = require("src.entities.enemies.shootingEnemy")
 local StationaryEnemy = require("src.entities.enemies.stationaryEnemy")
 local Robot = require("src.entities.enemies.robot")
 local Flamewall = require("src.entities.bosses.flamewall")
+local Heart = require("src.entities.items.heart")
 local brushes = {
     [0] = { Character },
     [1] = { Ground },
     [2] = { Enemy, ShootingEnemy, StationaryEnemy, Robot },
     [3] = { Foliage },
-    [4] = { Flamewall }
+    [4] = { Flamewall },
+    [5] = { Heart }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}
