@@ -243,7 +243,7 @@ function Player:onHurt(source, amount, unParryable)
         local txt = tostring(amount)
         PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, font, { 1,0,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
             text = txt,
-            startVy = -0.2, lifetime = 80
+            startVy = -0.2, shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
         })
     end
     return amount
@@ -258,6 +258,13 @@ function Player:hurt(source, amount, unParryable)
         self.health = 0
         self:destroy(source)
         return
+    end
+end
+---@param self instance.player
+function Player:onPhysicalCollision(with, dir)
+    if with.flags.block and (dir.y == -1) then
+        ---@diagnostic disable-next-line: undefined-field
+        with:onHit(self, dir)
     end
 end
 ---@param self instance.player

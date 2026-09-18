@@ -166,6 +166,9 @@ function Entity:destroy(source)
     self:enableHitbox(false)
     self:enableUpdate(false)
     self:enableVisible(false)
+    for _, blood in pairs(self.bloodCovered) do
+        blood:destroy()
+    end
     rows[self.myRows[1]][self], rows[self.myRows[2]][self] = nil, nil
     self.inLoadingZone[self] = nil
 end
@@ -203,11 +206,19 @@ function Entity:levelStarted()
     end
 end
 ---@param self instance.entity
-function Entity:postOnLevelStarted() end
+function Entity:onStackNpcs() end
 ---@param self class.entity
-function Entity:postLevelStarted()
+function Entity:stackNpcs()
     for ent in pairs(self.entities) do
-        ent:postOnLevelStarted()
+        ent:onStackNpcs()
+    end
+end
+---@param self instance.entity
+function Entity:onApplyContents() end
+---@param self class.entity
+function Entity:applyContents()
+    for ent in pairs(self.entities) do
+        ent:onApplyContents()
     end
 end
 

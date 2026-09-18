@@ -142,6 +142,7 @@ function love.load()
                 for ent in pairs(hit2) do hit[ent] = true end
                 for ent in pairs(hit) do
                     if ent.flags.player then ent:hurt(source, damage, unParryable) end
+                    if ent.flags.block then ent:onHit(source, { x=0, y=0 }) end
                 end
             end
         })
@@ -186,7 +187,10 @@ function love.load()
         local hit =  {}
         for ent in pairs(hit1) do hit[ent] = true end
         for ent in pairs(hit2) do hit[ent] = true end
-        for ent in pairs(hit) do if ent.flags.player then ent:hurt(source, damage, unParryable) end end
+        for ent in pairs(hit) do
+            if ent.flags.player then ent:hurt(source, damage, unParryable) end
+            if ent.flags.block then ent:onHit(source, { x=0, y=0 }) end
+        end
     end
     ---@param source instance.entity
     ---@param fromX number
@@ -230,6 +234,7 @@ function love.load()
         for ent in pairs(hit2) do hit[ent] = true end
         for ent in pairs(hit) do
             if ent.flags.player then ent:hurt(source, damage, unParryable) end
+            if ent.flags.block then ent:onHit(source, { x=0, y=0 }) end
         end
     end
 end

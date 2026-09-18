@@ -26,6 +26,9 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
     self.animations = nil
     self.walkFrame = 1
 
+    self.inBlock = nil
+    self.contents = {}
+
     ---@type "idle"|"leftRight"
     self.moveType = "idle"
     self.moveSpeed = 0.6
@@ -54,15 +57,30 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
     return self
 end
 ---@param self instance.npc
-function Npc:onLevelStarted()
+function Npc:onApplyContents()
+    local cols = self:getCollisions()
+    for col in pairs(cols) do
+        if col.flags.block then
+            self:enableVisible(false)
+            self:enableUpdate(false)
+            self.inBlock = col
+            ---@diagnostic disable-next-line: undefined-field
+            col.contents[#col.contents+1] = self
+            return
+        end
+    end
+end
+---@param self instance.npc
+function Npc:onStackNpcs()
     if not self.canStack then return end
+    if self.inBlock then return end
 
     local bottom = self:getBounds().bottom
     self.y = self.y + 8
     local cols = self:getCollisions()
     for ent in pairs(cols) do
         ---@diagnostic disable-next-line: undefined-field
-        if ent.flags.npc and ent.canBeStackedOn then
+        if ent.flags.npc and ent.canBeStackedOn and (not ent.inBlock) then
             if bottom < ent:getBounds().top then
                 ---@diagnostic disable-next-line: assign-type-mismatch
                 self.stackDown = ent
@@ -76,7 +94,7 @@ function Npc:onLevelStarted()
     self.y = self.y - 8
 end
 ---@param self instance.npc
-function Npc:postOnLevelStarted()
+function Npc:onLevelStarted()
     self:enableHitbox(false)
 end
 ---@param self instance.npc
@@ -109,7 +127,16 @@ function Npc:onUpdate()
         local cols = self:getCollisions()
         for ent in pairs(cols) do
             if (ent ~= self.stackUp) and (ent ~= self.stackDown) and ent.flags.turnsOthers then
-                if ent.x ~= self.x then self.sx = math.sign(self.x-ent.x)*math.abs(self.sx) self.vx = self.moveSpeed * self.sx end
+                if ent.x ~= self.x then
+                    self.sx = math.sign(self.x-ent.x)*math.abs(self.sx)
+                    self.vx = self.moveSpeed * self.sx
+                    ---@diagnostic disable-next-line: undefined-field
+                    if ent.flags.npc and (ent.moveType == "leftRight") then
+                        ent.sx = -math.sign(self.sx) * math.abs(ent.sx)
+                        ---@diagnostic disable-next-line: undefined-field
+                        ent.vx = ent.sx * ent.moveSpeed
+                    end
+                end
             end
         end
     end
@@ -171,8 +198,19 @@ function Npc:onUpdate()
     if self.y > 0 then self:despawn() end
 end
 ---@param self instance.npc
+---@param from instance.entity
+function Npc:release(from)
+    self:enableHitbox(true)
+    self:enableVisible(true)
+    self:enableUpdate(true)
+    self.inBlock = nil
+    self.spawned = true
+    self.vy = -1.4
+end
+---@param self instance.npc
 function Npc:onLoadingZoneEntered()
     if self.spawned then return end
+    if self.inBlock then return end
     if self.stackDown then return end
 
     self.spawned = true
@@ -235,6 +273,15 @@ function Npc:onDestroy(source)
     for _ = 1, 15 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self:getBloodColor())
     end
+    local contents = self.contents
+    for i = 1, #contents do
+        local content = contents[i]
+        content.x, content.y = self.x, self.y
+        content:enableVisible(true)
+        content:enableHitbox(true)
+        content:enableUpdate(true)
+        content:release(self)
+    end
 end
 local font = love.graphics.newImageFont("assets/numbers.png", "1234567890+-.")
 ---@param self instance.npc
@@ -245,7 +292,7 @@ function Npc:onHurt(source, amount)
     local txt = tostring(amount)
     PARTICLE_SPAWN(self.x + math.random(-6, 6), self.y, 0, 1, 1, font, { 0,1,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
         text = txt,
-        startVy = -0.2, lifetime = 80
+        startVy = -0.2, shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
     })
     return amount
 end

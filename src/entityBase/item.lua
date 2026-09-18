@@ -25,6 +25,36 @@ function Item.new(x, y, r, sx, sy, width, height, image)
     return self
 end
 ---@param self instance.item
+function Item:onApplyContents()
+    local cols = self:getCollisions()
+    for col in pairs(cols) do
+        if col.flags.block then
+            self:enableHitbox(false)
+            self:enableVisible(false)
+            self:enableUpdate(false)
+            ---@diagnostic disable-next-line: undefined-field
+            col.contents[#col.contents+1] = self
+            return
+        end
+        if col.flags.npc then
+            self:enableHitbox(false)
+            self:enableVisible(false)
+            self:enableUpdate(false)
+            ---@diagnostic disable-next-line: undefined-field
+            col.contents[#col.contents+1] = self
+            return
+        end
+    end
+end
+---@param self instance.item
+---@param from instance.entity
+function Item:release(from)
+    self:enableHitbox(true)
+    self:enableVisible(true)
+    self:enableUpdate(true)
+    self.vy = -1.4
+end
+---@param self instance.item
 ---@param by instance.player
 function Item:onCollected(by) end
 local font = love.graphics.newImageFont("assets/numbers.png", "1234567890+-.")
@@ -46,9 +76,9 @@ function Item:onUpdate()
                 if self.heal > 0 then
                     col.health = col.health + self.heal
                     local txt = "+"..tostring(self.heal)
-                    PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, font, { 0,1,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
+                    PARTICLE_SPAWN(col.x, col.y, 0, 1, 1, font, { 0,1,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
                         text = txt,
-                        startVy = -0.2, lifetime = 80
+                        startVy = -0.2, shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
                     })
                 end
                 ---@diagnostic disable-next-line: undefined-field

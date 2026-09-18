@@ -51,7 +51,7 @@ function Boss:onHurt(source, amount)
     local txt = tostring(amount)
     PARTICLE_SPAWN(self.x + math.random(-6, 6), self.y, 0, 1, 1, font, { 0,1,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
         text = txt,
-        startVy = -0.2, lifetime = 80
+        startVy = -0.2, shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
     })
     return amount
 end

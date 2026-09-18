@@ -6,16 +6,16 @@ local Flamewall = setmetatable({}, Boss)
 Flamewall.__index = Flamewall
 
 local image = Entity.constructImg("assets/bosses/flamewall.png", {
-    { x=0*50, y=0, width=50, height=48 },
-    { x=1*50, y=0, width=50, height=48 },
-    { x=2*50, y=0, width=50, height=48 },
-    { x=3*50, y=0, width=50, height=48 },
-    { x=4*50, y=0, width=50, height=48 },
-    { x=5*50, y=0, width=50, height=48 },
-    { x=6*50, y=0, width=50, height=48 },
-    { x=7*50, y=0, width=50, height=48 },
-    { x=8*50, y=0, width=50, height=48 },
-    { x=9*50, y=0, width=50, height=48 },
+    { x=0*50, y=0, width=48, height=48 },
+    { x=1*50, y=0, width=48, height=48 },
+    { x=2*50, y=0, width=48, height=48 },
+    { x=3*50, y=0, width=48, height=48 },
+    { x=4*50, y=0, width=48, height=48 },
+    { x=5*50, y=0, width=48, height=48 },
+    { x=6*50, y=0, width=48, height=48 },
+    { x=7*50, y=0, width=48, height=48 },
+    { x=8*50, y=0, width=48, height=48 },
+    { x=9*50, y=0, width=48, height=48 },
 }, 128, 144, 80)
 
 Flamewall.editorImages = { image }
@@ -26,7 +26,7 @@ local song = love.audio.newSource("assets/music/flamewall.ogg", "stream")
 song:setVolume(0.1)
 local glowScale = 128/256
 
-local dropHeart = 30
+local dropHeart = 25
 ---@param x number
 ---@param y number
 ---@param r number

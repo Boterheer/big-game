@@ -7,9 +7,10 @@ local StationaryEnemy = require("src.entities.enemies.stationaryEnemy")
 local Robot = require("src.entities.enemies.robot")
 local Flamewall = require("src.entities.bosses.flamewall")
 local Heart = require("src.entities.items.heart")
+local BreakableBlock = require("src.entities.levelBuilding.breakableBlock")
 local brushes = {
     [0] = { Character },
-    [1] = { Ground },
+    [1] = { Ground, BreakableBlock },
     [2] = { Enemy, ShootingEnemy, StationaryEnemy, Robot },
     [3] = { Foliage },
     [4] = { Flamewall },
@@ -87,8 +88,9 @@ function EDITOR_SWITCH()
         local class = brushes[entBrush[1]][entBrush[2]]
         class.new(ent.x, ent.y, ent.r, ent.sx, ent.sy, entBrush[3])
     end
+    Entity:applyContents()
+    Entity:stackNpcs()
     Entity:levelStarted()
-    Entity:postLevelStarted()
     placedHash = {}
 end
 local save = love.filesystem.write

@@ -95,4 +95,8 @@ end
 ---@param self instance.projectile
 function Projectile:onPhysicalCollision(with, dir)
     if self.moveType == "destroyOnContact" then self:destroy(with) end
+    if with.flags.block and (dir.y ~= 1) then
+        ---@diagnostic disable-next-line: undefined-field
+        with:onHit(self, dir)
+    end
 end
