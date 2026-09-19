@@ -101,8 +101,13 @@ CameraShakeRate = 0
 CameraShake = 0
 
 local logs = {}
+---@param txt string
+---@param color [number, number, number]
 function SCREEN_LOG(txt, color)
     logs[#logs+1] = { txt=txt, color=color, life = 240 }
+end
+function CLEAR_SCREEN_LOG()
+    logs = {}
 end
 
 local curShakeX, curShakeY = 0, 0

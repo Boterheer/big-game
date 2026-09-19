@@ -79,6 +79,7 @@ function EDITOR_SWITCH()
         if SONG_OVERRIDE then SONG_OVERRIDE:stop() SONG_OVERRIDE = nil end
         PARTICLE_CLEAR()
         TRAIL_CLEAR()
+        CLEAR_SCREEN_LOG()
         for i = 1, #placed do
             addToPlacedQuad(placed[i])
         end

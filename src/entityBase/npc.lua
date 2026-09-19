@@ -36,6 +36,8 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
     self.acceleration = 0.04
     self.gravity = 0.05
 
+    self.spawnDust = 0
+
     self.startX, self.startY = x, y
     self.startR = r
     self.startSx, self.startSy = sx, sy
@@ -116,6 +118,15 @@ function Npc:onUpdate()
     self.vy = self.vy + self.gravity
     if self.moveType == "idle" then
         if self.onGround then
+            if math.abs(self.vx) > 0.4 then
+                self.spawnDust = self.spawnDust - 1
+                if self.spawnDust < 0 then
+                    PARTICLE_SPAWN(self.x + math.random(-2, 2), self:getBounds().bottom + math.random(-2, 2), 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                        fade = 0.03
+                    })
+                    self.spawnDust = 5
+                end
+            end
             local svx = math.sign(self.vx)
             self.vx = self.vx - svx * self.friction
             if self.vx * svx < 0 then self.vx = 0 end

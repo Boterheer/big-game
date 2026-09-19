@@ -653,16 +653,18 @@ end
 ---@param self instance.entity
 ---@param with instance.entity
 ---@param dir { x: number, y: number }
-function Entity:onPhysicalCollision(with, dir) end
+---@param impact number
+function Entity:onPhysicalCollision(with, dir, impact) end
 ---@param self instance.entity
 function Entity:physicsTick()
     local collisionX, collisionY
 
-    if self.vx ~= 0 then
+    local startVx = self.vx
+    if startVx ~= 0 then
 
     self.onWall = 0
 
-    local startVel = self.vx
+    local startVel = startVx
     local target = self.x + startVel
     self.x = target
     local collisions = self:getCollisions();
@@ -713,13 +715,14 @@ function Entity:physicsTick()
 
     end
 
-    if self.vy ~= 0 then
+    local startVy = self.vy
+    if startVy ~= 0 then
 
     self.onGround = false
     self.onCeil = false
     self.airTime = self.airTime + 1
 
-    local startVel = self.vy
+    local startVel = startVy
     local target = self.y + startVel
     self.y = target
     local collisions = self:getCollisions()
@@ -800,8 +803,8 @@ function Entity:physicsTick()
 
     end
 
-    if collisionX then self:onPhysicalCollision(collisionX[1], { x=collisionX[2], y=0 }) end
-    if collisionY then self:onPhysicalCollision(collisionY[1], { x=0, y=collisionY[2] }) end
+    if collisionX then self:onPhysicalCollision(collisionX[1], { x=collisionX[2], y=0 }, math.abs(startVx)) end
+    if collisionY then self:onPhysicalCollision(collisionY[1], { x=0, y=collisionY[2] }, math.abs(startVy)) end
 end
 --#endregion
 --#region Loading zone

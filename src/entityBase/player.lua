@@ -284,16 +284,14 @@ function Player:collect(item)
         local equip = hotbar[i]
         if equip[1].name == name then
             equip[#equip+1] = item
-            self.equipped = i
             local txt = "+"..name.." ("..#equip..")"
             SCREEN_LOG(txt, { 0,1,0 })
             return
         end
     end
-    self.equipped = #hotbar + 1
     local equip = {}
     equip[#equip+1] = item
-    hotbar[self.equipped] = equip
+    hotbar[#hotbar + 1] = equip
     local txt = "+"..name.." (1)"
     SCREEN_LOG(txt, { 0,1,0 })
 end

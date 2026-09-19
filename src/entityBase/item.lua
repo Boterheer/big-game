@@ -2,6 +2,9 @@
 Item = setmetatable({}, Entity)
 Item.__index = Item
 
+local circle = love.graphics.newImage("assets/particles/circle.png")
+local dust = love.graphics.newImage("assets/particles/dust.png")
+
 ---@param x number
 ---@param y number
 ---@param r number
@@ -22,6 +25,9 @@ function Item.new(x, y, r, sx, sy, width, height, image)
     self.noCollect = 0
 
     self.uses = 1
+    self.spawnDust = 0
+
+    self.rotationVel = 0
 
     self:enableHitbox(true)
     self:enableVisible(true)
@@ -58,7 +64,11 @@ end
 function Item:dropped(by)
     self.vy = -1
     self.vx = math.sign(by.sx) * 1.4
+    self.rotation = self.vx*1.2
     self.noCollect = 30
+    self.onGround = false
+    self.onWall = 0
+    self.onCeil = false
     self:enableHitbox(true)
     self:enableVisible(true)
     self:enableUpdate(true)
@@ -82,6 +92,17 @@ end
 ---@param by instance.player
 function Item:onCollected(by) end
 ---@param self instance.item
+function Item:poof()
+    local bounds = self:getBounds()
+    for _ = 1, 30 do
+        local scale = math.randomfloat(0.02, 0.06)
+        local shrink = math.randomfloat(0.9, 0.94)
+        PARTICLE_SPAWN(math.random(bounds.left, bounds.right), math.random(bounds.top, bounds.bottom), 0, scale, scale, circle, { 1,1,1 }, false, 128, 128, {
+            shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.003
+        })
+    end
+end
+---@param self instance.item
 ---@param by instance.player
 function Item:onUsed(by)
     if self.heal == 0 then return end
@@ -98,8 +119,21 @@ function Item:onUsed(by)
 end
 ---@param self instance.item
 function Item:onUpdate()
+    self.rotationVel = self.rotationVel - self.rotation * 0.007
+    self.rotationVel = self.rotationVel * 0.94
+    self.rotation = self.rotation + self.rotationVel
+    
     self.vy = self.vy + self.gravity
     if self.onGround then
+        if math.abs(self.vx) > 0.4 then
+            self.spawnDust = self.spawnDust - 1
+            if self.spawnDust < 0 then
+                PARTICLE_SPAWN(self.x + math.random(-2, 2), self:getBounds().bottom + math.random(-2, 2), 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03
+                })
+                self.spawnDust = 5
+            end
+        end
         local svx = math.sign(self.vx)
         self.vx = self.vx - svx * self.friction
         if self.vx * svx < 0 then self.vx = 0 end
