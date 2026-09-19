@@ -66,9 +66,21 @@ function Rapier:onUpdate()
                     Blood.new(ent.x - ent.width/2 * math.sign(ply.sx), ent.y, math.randomfloat(0.8, 1.5) * -math.sign(ply.sx), math.randomfloat(-1.5, 0.5), ent:getBloodColor())
                 end
             end
+            if ent.flags.block then
+                ---@diagnostic disable-next-line: undefined-field
+                ent:onHit(ply, { x=math.sign(ply.sx), y=0 })
+                if ent:isDestroyed() then
+                    ply.dashTime = 30
+                    ply.vx = math.sign(ply.sx) * 2
+                    ply.vy = ply.yInput * 0.5
+                    FreezeFrames = 4
+                end
+            end
         end
     end
     if ply.state ~= "sword" then return end
+
+    ply.enableTrail = false
 
     ply.quad = ply.animations.idle
     ply.groundLevel = ply.y
@@ -144,6 +156,7 @@ function Rapier:attack()
     self.rapierY = 0
     ply.state = "dash"
     ply.falling = false
+    ply.enableTrail = true
     self.charge = false
     for _ = 1, 6 do
         PARTICLE_SPAWN(ply.x - math.sign(ply.sx)*ply.width/2, ply.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {

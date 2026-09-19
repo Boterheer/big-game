@@ -314,24 +314,21 @@ function Entity:getEntitiesInRect(x, y, width, height)
     end
     return result
 end
-
-function lineVsAABB(ax1,ay1,ax2,ay2,bx,by,bw,bh)
-    local dx,dy=ax2-ax1,ay2-ay1
-    local tmin,tmax=0,1
-
-    for p,d,min,max in
-        {{ax1,dx,bx-bw/2,bx+bw/2},{ay1,dy,by-bh/2,by+bh/2}}
-    do
-        if d==0 then
-            if p<min or p>max then return false end
-        else
-            local t1,t2=(min-p)/d,(max-p)/d
-            if t1>t2 then t1,t2=t2,t1 end
-            tmin,tmax=math.max(tmin,t1),math.min(tmax,t2)
-            if tmin>tmax then return false end
+---@param self class.entity
+---@param x number
+---@param y number
+---@return {[instance.entity]: true}
+function Entity:getEntitiesAt(x, y)
+    local result = {}
+    local q = self.collidingEntities[toKey(math.floor(x/self.QUAD_SIZE), math.floor(y/self.QUAD_SIZE))]
+    if q then
+        for ent in pairs(q) do
+            if ent:intersectsPoint(x, y) then
+                result[ent] = true
+            end
         end
     end
-    return true
+    return result
 end
 
 local function entVsLine(ent, fromX, fromY, toX, toY)
@@ -417,6 +414,17 @@ function Entity:intersectsBounds(bounds)
         (myBounds.left<bounds.right) and (myBounds.right>bounds.left)
         and
         (myBounds.top<bounds.bottom) and (myBounds.bottom>bounds.top)
+    )
+end
+---@param self instance.entity
+---@param x number
+---@param y number
+function Entity:intersectsPoint(x, y)
+    local myBounds = self:getBounds()
+    return (
+        (myBounds.left<x) and (myBounds.right>x)
+        and
+        (myBounds.top<y) and (myBounds.bottom>y)
     )
 end
 ---@param self instance.entity

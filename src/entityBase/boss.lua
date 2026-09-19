@@ -28,6 +28,9 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     self.bloodColor = { 1,0,0, 1 }
 
+    ---@type instance.entity?
+    self.inBlock = nil
+        
     ---@type number[]?
     self.firstAttack = nil
 
@@ -98,9 +101,30 @@ function Boss:onUpdate()
                 end
             end
         end
+        self:onAttack()
     end
     for i = #self.attacking, 1, -1 do
         local attack = self.attacking[i]
         if attack.func(self, self.attackDatas[attack.idx]) then table.remove(self.attacking, i) end
     end
 end
+---@param self instance.boss
+function Boss:onApplyContents()
+    local cols = Entity.getEntitiesAt(self.x, self.y)
+    for col in pairs(cols) do
+        if col.flags.block then
+            self:enableVisible(false)
+            self:enableUpdate(false)
+            self:enableHitbox(false)
+            self.inBlock = col
+            ---@diagnostic disable-next-line: undefined-field
+            col.contents[#col.contents+1] = self
+            return
+        end
+    end
+end
+---@param self instance.boss
+---@param from instance.entity
+function Boss:release(from) end
+---@param self instance.boss
+function Boss:onAttack() end

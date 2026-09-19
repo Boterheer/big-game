@@ -45,6 +45,7 @@ function Katana:onHit(source, amount, unParryable)
         if self.parry >= 0 then
             self.parried = 15
             self.parry = 15
+            ply.enableTrail = true
             ply.vy = ply.vy - 0.4
             ---@diagnostic disable-next-line: undefined-field
             source.vy = source.parryVy or source.vy
@@ -77,6 +78,7 @@ function Katana:onHit(source, amount, unParryable)
     if source.flags.npc and (self.parry >= 0) then
         self.parried = 15
         self.parry = 15
+        ply.enableTrail = true
         ply.vy = ply.vy - 0.4
         source.vy = -2
         source.vx = ply.xInput * 2
@@ -99,6 +101,7 @@ function Katana:onHit(source, amount, unParryable)
     if source.flags.boss and (self.parry >= 0) then
         self.parried = 15
         self.parry = 15
+        ply.enableTrail = true
         ply.vx = -ply.xInput * 2
         ply.vy = -1.2
         ply.falling = false

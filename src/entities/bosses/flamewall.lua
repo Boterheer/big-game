@@ -26,7 +26,7 @@ local song = love.audio.newSource("assets/music/flamewall.ogg", "stream")
 song:setVolume(0.1)
 local glowScale = 128/256
 
-local dropHeart = 25
+local dropHeart = 50
 ---@param x number
 ---@param y number
 ---@param r number
@@ -38,7 +38,7 @@ function Flamewall.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Boss.new(x, y, r, sx, sy, 64, 64, image), Flamewall)
 
     self.attackCooldown = { 10, 30 }
-    self.freeState = 120*2
+    self.freeState = 120*12
 
     self.move = 0
     self.turn = 0
@@ -51,10 +51,18 @@ function Flamewall.new(x, y, r, sx, sy, subType)
 
     self.firstAttack = { 4, 1 }
 
-    SONG_OVERRIDE = song
-    song:seek(10, "seconds")
-
     return self
+end
+---@param self instance.flamewall
+function Flamewall:onLevelStarted()
+    if not self.inBlock then
+        SONG_OVERRIDE = song
+    end
+end
+---@param self instance.flamewall
+function Flamewall:release(from)
+    self.x, self.y = CAMERA_POSITION.x+GAME_SIZE.WIDTH, CAMERA_POSITION.y+GAME_SIZE.HEIGHT
+    SONG_OVERRIDE = song
 end
 
 ---@param self instance.flamewall
@@ -91,6 +99,15 @@ function Flamewall:onUpdate()
         alpha = 0.4,
         shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
     })
+end
+---@param self instance.flamewall
+function Flamewall:onAttack()
+    self.dropHeart = self.dropHeart - 1
+    if self.dropHeart < 0 then
+        local heart = Heart.new(self.x, self.y, 0, 1, 1, 1)
+        heart.vy = -2
+        self.dropHeart = dropHeart
+    end
 end
 local draw = love.graphics.draw
 local blendMode = love.graphics.setBlendMode
@@ -144,32 +161,25 @@ Flamewall.attacks[1] = {
         attackData.attackTime = attackData.attackTime - 1
         if attackData.attackTime < 0 then
             attackData.attackCount = attackData.attackCount - 1
-            self.dropHeart = self.dropHeart - 1
             if attackData.attackCount < 0 then return true end
 
-            if self.dropHeart < 0 then
-                local heart = Heart.new(self.x, self.y, 0, 1, 1, 1)
-                heart.vy = -1
-                self.dropHeart = dropHeart
-            else
-                local ball = Cannonball.new(self.x, self.y, 0, false)
-                ball.noCollide = true
-                ball.parryGravity = 0
-                ball.parryFunc = function ()
-                    ball.moveSpeed = 6
-                    ball.moveType = "homing"
-                    ball.homing = self
-                end
-                local nearest = self.nearestPlayer
-                if nearest then
-                    ball.direction = math.sign(nearest.x-self.x)
-                    local tarX, tarY = nearest.x + nearest.vx * 80 + math.random(-64, 64), nearest.y
-                    local ticks = 120
-                    local gravity = 0.05
+            local ball = Cannonball.new(self.x, self.y, 0, false)
+            ball.noCollide = true
+            ball.parryGravity = 0
+            ball.parryFunc = function ()
+                ball.moveSpeed = 6
+                ball.moveType = "homing"
+                ball.homing = self
+            end
+            local nearest = self.nearestPlayer
+            if nearest then
+                ball.direction = math.sign(nearest.x-self.x)
+                local tarX, tarY = nearest.x + nearest.vx * 80 + math.random(-64, 64), nearest.y
+                local ticks = 120
+                local gravity = 0.05
 
-                    ball.vx = (tarX - ball.x) / ticks
-                    ball.vy = (tarY - ball.y - gravity * ticks * (ticks - 1) / 2) / ticks
-                end
+                ball.vx = (tarX - ball.x) / ticks
+                ball.vy = (tarY - ball.y - gravity * ticks * (ticks - 1) / 2) / ticks
             end
             attackData.attackTime = 5
         end

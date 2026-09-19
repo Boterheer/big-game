@@ -114,6 +114,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
 
     self.sliding = false
 
+    self.enableTrail = false
+
     self.spawnDust = 0
 
     self.controls = controls
@@ -157,7 +159,6 @@ function Player:onUpdate()
 
     self.jumpBuffer = self.jumpBuffer - 1
     if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
-
     self.states[self.state](self)
     if self.shoot and self.runPressed then
         self.shoot.new(self.x, self.y, math.sign(self.sx), true)
@@ -182,6 +183,7 @@ function Player:onUpdate()
             self.falling = false
             self.lastWalljump = false
             self.wallClimbing = false
+            self.enableTrail = true
             self.groundLevel = self.y
             if self.sword then self.sword:recharge("enemy") end
             ent:hurt(self)
@@ -199,14 +201,14 @@ function Player:onUpdate()
         ::continue::
     end
 
+    if self.enableTrail then TRAIL_BEGIN(self, 12, 0.2, 0.3, { 1,1,1 }) else TRAIL_END(self) end
+
     if self.y > 0 then
         for _ = 1, 15 do
             Blood.new(self.x, self.y-32, math.randomfloat(-1.5, 1.5), math.randomfloat(-3.4, -5), { 1,0,0, 1 })
         end
         self:destroy()
     end
-
-    if self.vx*self.vx+self.vy*self.vy > 2*2 then ADD_TRAIL(self, 16, 0.2, 0.15, { 1,1,1 }) end
 end
 ---@param self instance.player
 function Player:draw()
@@ -332,6 +334,7 @@ function Player.states:free()
         self.lastWalljump = false
         self.wallClimbing = false
         self.groundLevel = self.y
+        self.enableTrail = false
         if self.sword then self.sword:recharge("ground") end
         if self.jumpHeld and (self.jumpBuffer > 0) then
             self.airTime = math.huge
@@ -385,6 +388,10 @@ function Player.states:free()
             end
         elseif self.falling then self.quad = anims.fall else self.quad = anims.jump end
     end
+    if self.sliding or (not self:isOnGround()) then
+        if self.vy >= (stats.maxFallSpeed-2) then self.enableTrail = true end
+        if math.abs(self.vx) > 3 then self.enableTrail = true end
+    end
 
     local impact = math.abs(self.vx)
     local onGround = self:isOnGround()
@@ -428,6 +435,8 @@ function Player.states:free()
 end
 ---@param self instance.player
 function Player.states:wallrun()
+    self.enableTrail = false
+
     local stats = self.stats
     local anims = self.animations
 
@@ -485,6 +494,7 @@ function Player.states:wallrun()
             self.lastWalljump = self.x
             self.wallClimbing = false
             self.state = "free"
+            self.enableTrail = true
             self.groundLevel = self.y
             self.states.free(self)
             return
@@ -515,6 +525,7 @@ function Player.states:wallrun()
     if self.vy < 0 then
         if self.wallClimbing then
             self.quad = anims.wallclimb
+            self.enableTrail = true
         else
             self.rotation = self.rotation + ((math.rad(90)*-self.sx) - self.rotation) * 0.1
             self.quad = anims.wallrun.frames[math.floor(self.walkFrame)]

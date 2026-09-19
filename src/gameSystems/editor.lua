@@ -77,6 +77,7 @@ function EDITOR_SWITCH()
         Entity:clearAll()
         if SONG_OVERRIDE then SONG_OVERRIDE:stop() SONG_OVERRIDE = nil end
         PARTICLE_CLEAR()
+        TRAIL_CLEAR()
         for i = 1, #placed do
             addToPlacedQuad(placed[i])
         end
