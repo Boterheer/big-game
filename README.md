@@ -5,5 +5,6 @@ Third-party libraries used:
 
 Awesome music:
 - Camellia - Flamewall
+- Creo - Flow
 
 Js don't steal ts it's officially licensed

@@ -30,7 +30,7 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     ---@type instance.entity?
     self.inBlock = nil
-        
+
     ---@type number[]?
     self.firstAttack = nil
 
@@ -110,8 +110,9 @@ function Boss:onUpdate()
 end
 ---@param self instance.boss
 function Boss:onApplyContents()
-    local cols = Entity.getEntitiesAt(self.x, self.y)
+    local cols = Entity:getEntitiesAt(self.x, self.y)
     for col in pairs(cols) do
+        if col == self then goto continue end
         if col.flags.block then
             self:enableVisible(false)
             self:enableUpdate(false)
@@ -121,6 +122,7 @@ function Boss:onApplyContents()
             col.contents[#col.contents+1] = self
             return
         end
+        ::continue::
     end
 end
 ---@param self instance.boss

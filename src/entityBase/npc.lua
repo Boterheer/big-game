@@ -58,8 +58,9 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
 end
 ---@param self instance.npc
 function Npc:onApplyContents()
-    local cols = self:getCollisions()
+    local cols = Entity:getEntitiesAt(self.x, self.y)
     for col in pairs(cols) do
+        if col == self then goto continue end
         if col.flags.block then
             self:enableVisible(false)
             self:enableUpdate(false)
@@ -68,6 +69,7 @@ function Npc:onApplyContents()
             col.contents[#col.contents+1] = self
             return
         end
+        ::continue::
     end
 end
 ---@param self instance.npc

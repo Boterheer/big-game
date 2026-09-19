@@ -23,7 +23,7 @@ Flamewall.editorImages = { image }
 local fire = love.graphics.newImage("assets/particles/fire.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
 local song = love.audio.newSource("assets/music/flamewall.ogg", "stream")
-song:setVolume(0.1)
+song:setVolume(0.15)
 local glowScale = 128/256
 
 local dropHeart = 50

@@ -62,10 +62,19 @@ local background = {
     { image = love.graphics.newImage("assets/background/mountains.png"), rgb = { 1,1,1 }, speed = 0.6, speedY = 0.8, offY = 0 },
 }
 
---- I quickly js added pathetique 3rd but I'm gonna get a better recording trust me
-local playlist = {
-    love.audio.newSource("assets/music/pathetique_3rd.wav", "stream")
+local songs = {
+    ["assets/music/pathetique_3rd.wav"] = 1, --- I quickly js added pathetique 3rd but I'm gonna get a better recording trust me
+    ["assets/music/flow.mp3"] = 0.13 --- Flow is a great song :)
 }
+
+local playlist = {}
+
+for songPath, volume in pairs(songs) do
+    local song = love.audio.newSource(songPath, "stream")
+    song:setVolume(volume)
+    playlist[#playlist+1] = song
+end
+
 local currentI = 1
 local current = playlist[currentI]
 current:play()
@@ -247,6 +256,14 @@ local function update()
     local added = TimeScale + ((INPUT_CHECK_PRESSED("r") and 1 or 0)-(INPUT_CHECK_PRESSED("f") and 1 or 0))*0.1
     if added >= 0.1 then TimeScale = added end
 
+    if SONG_OVERRIDE then if not SONG_OVERRIDE:isPlaying() then SONG_OVERRIDE:play() current:stop() end elseif (not current:isPlaying()) or INPUT_CHECK_PRESSED("f4") then
+        current:stop()
+        currentI = currentI + 1
+        currentI = ((currentI-1)%#playlist)+1
+        current = playlist[currentI]
+        current:play()
+    end
+
     if IS_EDITOR_ACTIVE() then
         local kPressed = INPUT_CHECK_PRESSED
         local pressedNums = {}
@@ -287,13 +304,6 @@ local function update()
             CAMERA_POSITION.x = CAMERA_POSITION.x + curShakeX
             CAMERA_POSITION.y = CAMERA_POSITION.y + curShakeY
         end
-    end
-
-    if SONG_OVERRIDE then if not SONG_OVERRIDE:isPlaying() then SONG_OVERRIDE:play() current:stop() end elseif not current:isPlaying() then
-        currentI = currentI + 1
-        currentI = ((currentI-1)%#playlist)+1
-        current = playlist[currentI]
-        current:play()
     end
 end
 local setColor = love.graphics.setColor

@@ -26,8 +26,9 @@ function Item.new(x, y, r, sx, sy, width, height, image)
 end
 ---@param self instance.item
 function Item:onApplyContents()
-    local cols = self:getCollisions()
+    local cols = Entity:getEntitiesAt(self.x, self.y)
     for col in pairs(cols) do
+        if col == self then goto continue end
         if col.flags.block then
             self:enableHitbox(false)
             self:enableVisible(false)
@@ -44,6 +45,7 @@ function Item:onApplyContents()
             col.contents[#col.contents+1] = self
             return
         end
+        ::continue::
     end
 end
 ---@param self instance.item
