@@ -205,6 +205,8 @@ function Player:onUpdate()
         end
         self:destroy()
     end
+
+    if self.vx*self.vx+self.vy*self.vy > 2*2 then ADD_TRAIL(self, 16, 0.2, 0.15, { 1,1,1 }) end
 end
 ---@param self instance.player
 function Player:draw()

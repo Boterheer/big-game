@@ -42,6 +42,7 @@ end
 
 local updateInput = require("src.gameSystems.input")
 local particles = require("src.gameSystems.particle")
+local trails = require("src.gameSystems.trail")
 require("src.entityBase.entity")
 require("src.entityBase.player")
 require("src.entityBase.block")
@@ -264,7 +265,6 @@ local function update()
         local wheel = INPUT_AXIS("wheelup", "wheeldown")
         if wheel then editor.cycleBrush(wheel) end
         editor.update()
-        particles.update()
 
         updateInput()
     else
@@ -274,6 +274,7 @@ local function update()
             if CAMERA_POSITION.y > -256 then CAMERA_POSITION.y = -256 end
             Boss:updateAll()
             particles.update()
+            trails.update()
             updateInput()
             CameraShake = CameraShake - 1
             if CameraShake > 0 then
@@ -308,6 +309,7 @@ local function render()
         draw(data.image, (bgX+data.imgSize.x)*GAME_SCALE, (bgY+data.offY)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, data.imgSize.x/2, data.imgSize.y/2)
     end
     setColor(1, 1, 1)
+    trails.draw()
     if IS_EDITOR_ACTIVE() then
         editor.draw()
     else
