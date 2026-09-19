@@ -99,6 +99,14 @@ function Entity.new(transform, collisionBox, image)
     self.hitboxEnabled = false
     self.visible = false
     self.uid = uid
+
+    self.oldHealthBarFilled = 1
+    self.healthBarVisible = 0
+    self.healthBarFilled = 1
+    self.healthBarTarget = 1
+    self.healthBarAnimation = 0
+    self.hideHealthBar = 0
+
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
     self.myRows = {rowMin, rowMax}
@@ -145,8 +153,23 @@ function Entity:updateAll()
         ent:onUpdate()
         ent:updateHitbox()
         ent:updateSprite()
+        ent.healthBarVisible = ent.healthBarVisible - 1
+        ent.hideHealthBar = ent.hideHealthBar - 1
+        if ent.healthBarVisible == 0 then ent.hideHealthBar = 20 end
+        ent.healthBarAnimation = ent.healthBarAnimation - 1
+        local filled = ent.health/ent.maxHealth
+        ent.healthBarTarget = filled
+        if ent.healthBarVisible > 0 then
+            ent.healthBarFilled = ent.healthBarFilled + (filled-ent.healthBarFilled) * 0.05
+        end
     end
     self:checkLoadedEntities()
+end
+---@param self instance.entity
+function Entity:showHealthbar()
+    if self.healthBarVisible <= 0 then self.healthBarAnimation = 20 end
+    self.healthBarVisible = 120
+    self.hideHealthBar = 0
 end
 ---@param self instance.entity
 ---@return boolean
@@ -183,7 +206,9 @@ function Entity:onHurt(source, amount) return amount end
 function Entity:hurt(source, amount)
     amount = self:onHurt(source, amount or source.damage)
     if amount <= 0 then return end
+    self.oldHealthBarFilled = self.health/self.maxHealth
     self.health = self.health - amount
+    self:showHealthbar()
     if self.health <= 0 then
         self.health = 0
         self:destroy(source)
@@ -573,14 +598,36 @@ function Entity:drawAll()
         local ent = draw[i]
         if ent.additive then blendMode("add") end
         ent:draw()
+        ent:drawHealthBar()
         blendMode("alpha")
     end
 end
 local draw = love.graphics.draw
+local rect = love.graphics.rectangle
+local setColor = love.graphics.setColor
 ---@param self instance.entity
 function Entity:draw()
     local q = self.quads[self.quad]
     draw(self.image, q.quad, (self.x+self.sprOffX)*GAME_SCALE, (self.y+self.sprOffY)*GAME_SCALE, self.rotation, self.sx*GAME_SCALE, self.sy*GAME_SCALE, q.width/2, q.height/2)
+end
+---@param self instance.entity
+function Entity:drawHealthBar()
+    if (self.healthBarVisible <= 0) and (self.hideHealthBar <= 0) then return end
+    local x, y, w, h = self.x, self:getBounds().top-8, self.width, (self.width/4)*math.min((20-self.healthBarAnimation)/20, 1)
+    if self.hideHealthBar > 0 then h = 4*(math.min(self.hideHealthBar/20, 1)) end
+    if self.healthBarFilled == self.oldHealthBarFilled then
+        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarFilled*GAME_SCALE, h*GAME_SCALE)
+    elseif self.healthBarFilled > self.oldHealthBarFilled then
+        setColor(0, 1, 0)
+        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarTarget*GAME_SCALE, h*GAME_SCALE)
+        setColor(1, 1, 1)
+        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarFilled*GAME_SCALE, h*GAME_SCALE)
+    else
+        setColor(1, 0, 0)
+        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarFilled*GAME_SCALE, h*GAME_SCALE)
+        setColor(1, 1, 1)
+        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarTarget*GAME_SCALE, h*GAME_SCALE)
+    end
 end
 
 --#endregion

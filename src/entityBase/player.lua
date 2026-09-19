@@ -67,6 +67,8 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@
 ---@field wallJumpMargin number
 
+local showHp = 80
+
 ---@class player.animations
 ---@field idle number
 ---@field jump number
@@ -102,6 +104,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.invincible = 0
 
     self.flags.player = true
+
+    self.showHealth = showHp
 
     self.xInput = 0
     self.yInput = 0
@@ -257,7 +261,9 @@ end
 function Player:hurt(source, amount, unParryable)
     amount = self:onHurt(source, amount or source.damage, unParryable)
     if amount <= 0 then return end
+    self.oldHealthBarFilled = self.health/self.maxHealth
     self.health = self.health - amount
+    self:showHealthbar()
     if self.health <= 0 then
         self.health = 0
         self:destroy(source)
@@ -374,9 +380,7 @@ function Player.states:free()
         self.rotationVel = self.rotationVel * 0.9
         self.rotation = self.rotation + self.rotationVel
         if self:isOnGround() then
-            if self.vx == 0 then self.quad = anims.idle else
-                self.quad = anims.walk.frames[math.floor(self.walkFrame)]
-            end
+            if self.vx == 0 then self.quad = anims.idle else self.quad = anims.walk.frames[math.floor(self.walkFrame)] end
             if math.abs(self.vx) > (stats.walkSpeed+stats.runSpeed)/2 then
                 self.spawnDust = self.spawnDust-1
                 if self.spawnDust < 0 then
@@ -387,6 +391,12 @@ function Player.states:free()
                 end
             end
         elseif self.falling then self.quad = anims.fall else self.quad = anims.jump end
+    end
+    if self.quad == anims.idle then
+            self.showHealth = self.showHealth - 1
+        if self.showHealth < 0 then self:showHealthbar() end
+    else
+        self.showHealth = showHp
     end
     if self.sliding or (not self:isOnGround()) then
         if self.vy >= (stats.maxFallSpeed-2) then self.enableTrail = true end

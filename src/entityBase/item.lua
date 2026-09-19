@@ -76,7 +76,9 @@ function Item:onUpdate()
         if col.flags.player then
             if col.health < col.maxHealth then
                 if self.heal > 0 then
-                    col.health = col.health + self.heal
+                    col.oldHealthBarFilled = col.health/col.maxHealth
+                    col.health = math.min(col.health + self.heal, col.maxHealth)
+                    col:showHealthbar()
                     local txt = "+"..tostring(self.heal)
                     PARTICLE_SPAWN(col.x, col.y, 0, 1, 1, font, { 0,1,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
                         text = txt,
