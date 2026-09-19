@@ -45,14 +45,13 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     return self
 end
-local font = love.graphics.newImageFont("assets/numbers.png", "1234567890+-.")
 ---@param self instance.boss
 function Boss:onHurt(source, amount)
     for _ = 1, 5 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self.bloodColor)
     end
     local txt = tostring(amount)
-    PARTICLE_SPAWN(self.x + math.random(-6, 6), self.y, 0, 1, 1, font, { 0,1,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
+    PARTICLE_SPAWN(self.x + math.random(-6, 6), self.y, 0, 1, 1, FONT, { 0,1,0 }, false, FONT:getWidth(txt)/2, FONT:getHeight()/2, {
         text = txt,
         startVy = -0.2, shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
     })

@@ -40,6 +40,8 @@ function HSV(h, s, v)
     return r+m, g+m, b+m
 end
 
+FONT = love.graphics.newImageFont("assets/font.png", "1234567890+-.abcdefghijklmnopqrstuvwxyz!?,:()[]{} ")
+
 local updateInput = require("src.gameSystems.input")
 local particles = require("src.gameSystems.particle")
 local trails = require("src.gameSystems.trail")
@@ -97,6 +99,12 @@ TimeScale = 1
 CameraShakeIntensity = 0
 CameraShakeRate = 0
 CameraShake = 0
+
+local logs = {}
+function SCREEN_LOG(txt, color)
+    logs[#logs+1] = { txt=txt, color=color, life = 240 }
+end
+
 local curShakeX, curShakeY = 0, 0
 function love.load()
     editor.load()
@@ -301,6 +309,11 @@ local function update()
             else
                 curShakeX, curShakeY = 0, 0
             end
+            for i = #logs, 1, -1 do
+                local log = logs[i]
+                log.life = log.life - 1
+                if log.life < 0 then table.remove(logs, i) end
+            end
             CAMERA_POSITION.x = CAMERA_POSITION.x + curShakeX
             CAMERA_POSITION.y = CAMERA_POSITION.y + curShakeY
         end
@@ -308,6 +321,9 @@ local function update()
 end
 local setColor = love.graphics.setColor
 local draw = love.graphics.draw
+local lgPrint = love.graphics.print
+local defaultFont = love.graphics.getFont()
+local setFont = love.graphics.setFont
 local function render()
     for i = 1, #background do
         local data = background[i]
@@ -326,6 +342,14 @@ local function render()
         Entity:drawAll()
     end
     particles.draw()
+    setFont(FONT)
+    for i = #logs, 1, -1 do
+        local log = logs[i]
+        setColor(log.color[1], log.color[2], log.color[3], log.life/60)
+        lgPrint(log.txt, (CAMERA_POSITION.x-GAME_SIZE.WIDTH/2+2)*GAME_SCALE, (CAMERA_POSITION.y+GAME_SIZE.HEIGHT/2-FONT:getHeight()-2 - (#logs-i) * (FONT:getHeight()+4))*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 0, 0)
+    end
+    setColor(1, 1, 1)
+    setFont(defaultFont)
 end
 local function uiRender()
     if IS_EDITOR_ACTIVE() then

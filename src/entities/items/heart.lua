@@ -21,10 +21,13 @@ function Heart.new(x, y, r, sx, sy, subType)
     ---@class instance.heart: class.heart
     local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image), Heart)
 
+    self.name = "heart"
+
     return self
 end
 ---@param self instance.heart
-function Heart:onCollected(by)
+function Heart:onUsed(by)
+    if Item.onUsed(self, by) then return true end
     local bounds = self:getBounds()
     for _ = 1, 30 do
         local scale = math.randomfloat(0.02, 0.06)

@@ -17,6 +17,10 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field jump inputId
 ---@field run inputId
 ---@field sword inputId
+---@field item inputId
+---@field nextItem inputId
+---@field prevItem inputId
+---@field dropItem inputId
 
 ---@class player.stats
 ---@
@@ -107,6 +111,9 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
 
     self.showHealth = showHp
 
+    self.hotbar = {}
+    self.equipped = 0
+
     self.xInput = 0
     self.yInput = 0
     self.jumpPressed = false
@@ -148,9 +155,19 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     return self
 end
 ---@param self instance.player
+function Player:unequipHeld()
+    local equipped = self.hotbar[self.equipped]
+    if not equipped then return end
+    local item = table.remove(equipped, 1)
+    local txt = "-"..item.name.." ("..#equipped..")"
+    SCREEN_LOG(txt, { 1,0,0 })
+    if #equipped == 0 then table.remove(self.hotbar, self.equipped) self.equipped = -1 end
+end
+---@param self instance.player
 function Player:onUpdate()
     self.xInput = INPUT_AXIS(self.controls.left, self.controls.right)
     self.yInput = INPUT_AXIS(self.controls.up, self.controls.down)
+    self.cycleItem = INPUT_AXIS(self.controls.prevItem, self.controls.nextItem)
 
     self.jumpPressed = INPUT_CHECK_PRESSED(self.controls.jump)
     self.jumpHeld = INPUT_CHECK(self.controls.jump)
@@ -158,6 +175,10 @@ function Player:onUpdate()
     self.runHeld = INPUT_CHECK(self.controls.run)
     self.swordPressed = INPUT_CHECK_PRESSED(self.controls.sword)
     self.swordHeld = INPUT_CHECK(self.controls.sword)
+    self.itemPressed = INPUT_CHECK_PRESSED(self.controls.item)
+    self.itemHeld = INPUT_CHECK(self.controls.item)
+    self.dropItemPressed = INPUT_CHECK_PRESSED(self.controls.dropItem)
+    self.dropItemHeld = INPUT_CHECK(self.controls.dropItem)
 
     local stats = self.stats
 
@@ -166,6 +187,28 @@ function Player:onUpdate()
     self.states[self.state](self)
     if self.shoot and self.runPressed then
         self.shoot.new(self.x, self.y, math.sign(self.sx), true)
+    end
+    if self.cycleItem ~= 0 then self.equipped = (self.equipped + self.cycleItem - 1) % #self.hotbar + 1 end
+    local equipped = self.hotbar[self.equipped]
+    if equipped then
+        local item = equipped[1]
+        if self.itemPressed and (not item:onUsed(self)) then
+            item.uses = item.uses - 1
+            if item.uses <= 0 then
+                item:destroy(self)
+                self:unequipHeld()
+            end
+        end
+        if self.dropItemPressed then
+            item:dropped(self)
+            self:unequipHeld()
+        end
+        equipped = self.hotbar[self.equipped]
+        if equipped then
+            item = equipped[1]
+            item.x, item.y = self.x + self.sx*self.width/2, self.y
+            item:playerHold()
+        end
     end
     if self.sword then
         self.sword:onUpdate()
@@ -220,6 +263,8 @@ function Player:draw()
         if self.invincible%30 > 15 then return end
     end
     Entity.draw(self)
+    local equipped = self.hotbar[self.equipped]
+    if equipped then equipped[1]:playerDraw() end
     if self.sword then self.sword:draw() end
 end
 ---@param self instance.player
@@ -232,8 +277,26 @@ function Player:onDestroy(source)
 end
 ---@param self instance.player
 ---@param item instance.item
-function Player:collect(item) end
-local font = love.graphics.newImageFont("assets/numbers.png", "1234567890+-.")
+function Player:collect(item)
+    local hotbar = self.hotbar
+    local name = item.name
+    for i = 1, #hotbar do
+        local equip = hotbar[i]
+        if equip[1].name == name then
+            equip[#equip+1] = item
+            self.equipped = i
+            local txt = "+"..name.." ("..#equip..")"
+            SCREEN_LOG(txt, { 0,1,0 })
+            return
+        end
+    end
+    self.equipped = #hotbar + 1
+    local equip = {}
+    equip[#equip+1] = item
+    hotbar[self.equipped] = equip
+    local txt = "+"..name.." (1)"
+    SCREEN_LOG(txt, { 0,1,0 })
+end
 ---@param self instance.player
 ---@param unParryable boolean?
 function Player:onHurt(source, amount, unParryable)
@@ -249,7 +312,7 @@ function Player:onHurt(source, amount, unParryable)
             Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), { 1,0,0, 1 })
         end
         local txt = tostring(amount)
-        PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, font, { 1,0,0 }, false, font:getWidth(txt)/2, font:getHeight()/2, {
+        PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, FONT, { 1,0,0 }, false, FONT:getWidth(txt)/2, FONT:getHeight()/2, {
             text = txt,
             startVy = -0.2, shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
         })

@@ -27,7 +27,8 @@ function Character.new(x, y, r, sx, sy, subType)
     ---@class instance.character: class.character
     local self = setmetatable(Player.new(x, y, r, sx, sy, 14, 14, image, {
         left = "a", right = "d", up = "w", down = "s",
-        jump = "space", run = "lshift", sword = "mouse1"
+        jump = "space", run = "lshift", sword = "mouse1", item = "mouse2",
+        nextItem = "wheelup", prevItem = "wheeldown", dropItem = "q"
     }, {
         baseAcceleration = 0.02,
         airAcceleration = 0.04,
@@ -97,11 +98,6 @@ end
 ---@param self instance.character
 function Character:onUpdate()
     Player.onUpdate(self)
-
-    if self.state == "free" then
-        if INPUT_CHECK_PRESSED("wheelup") then self.sword = Katana.new(self) end
-        if INPUT_CHECK_PRESSED("wheeldown") then self.sword = Rapier.new(self) end
-    end
 
     self.camAddX = self.camAddX + (math.sign(self.sx)*16 + ((math.sign(self.vx)==math.sign(self.sx)) and self.vx*12 or 0) - self.camAddX) * 0.03
     CAMERA_POSITION.x = self.x+self.camAddX

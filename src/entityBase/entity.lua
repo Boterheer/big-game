@@ -606,9 +606,16 @@ local draw = love.graphics.draw
 local rect = love.graphics.rectangle
 local setColor = love.graphics.setColor
 ---@param self instance.entity
-function Entity:draw()
+---@param x number?
+---@param y number?
+---@param r number?
+---@param sx number?
+---@param sy number?
+---@param ox number?
+---@param oy number?
+function Entity:draw(x, y, r, sx, sy, ox, oy)
     local q = self.quads[self.quad]
-    draw(self.image, q.quad, (self.x+self.sprOffX)*GAME_SCALE, (self.y+self.sprOffY)*GAME_SCALE, self.rotation, self.sx*GAME_SCALE, self.sy*GAME_SCALE, q.width/2, q.height/2)
+    draw(self.image, q.quad, ((x or self.x)+self.sprOffX)*GAME_SCALE, ((y or self.y)+self.sprOffY)*GAME_SCALE, r or self.rotation, (sx or self.sx)*GAME_SCALE, (sy or self.sy)*GAME_SCALE, q.width/2 + (ox or 0), q.height/2 + (oy or 0))
 end
 ---@param self instance.entity
 function Entity:drawHealthBar()
