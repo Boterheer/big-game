@@ -79,6 +79,7 @@ function Entity.new(transform, collisionBox, image)
     self.width, self.height = collisionBox.width, collisionBox.height
     ---@type { left: instance.blood?, right: instance.blood?, top: instance.blood?, bottom: instance.blood? }
     self.bloodCovered = { left=nil, right=nil, top=nil, bottom=nil }
+    self.imageData = image
     self.image = image.image
     self.quads = image.quads
     self.quad = 1

@@ -2,6 +2,8 @@
 Item = setmetatable({}, Entity)
 Item.__index = Item
 
+local ItemPickup = require("src.entities.effects.itemPickup")
+
 local circle = love.graphics.newImage("assets/particles/circle.png")
 local dust = love.graphics.newImage("assets/particles/dust.png")
 
@@ -63,8 +65,8 @@ end
 ---@param by instance.player
 function Item:dropped(by)
     self.vy = -1
-    self.vx = math.sign(by.sx) * 1.4
-    self.rotation = self.vx*1.2
+    self.vx = math.sign(by.sx) * 1.4 + by.vx
+    self.rotation = math.sign(by.sx)*1.8
     self.noCollect = 30
     self.onGround = false
     self.onWall = 0
@@ -153,6 +155,8 @@ function Item:onUpdate()
                 self:enableHitbox(false)
                 self:enableUpdate(false)
                 self:enableVisible(false)
+                ---@diagnostic disable-next-line: param-type-mismatch
+                ItemPickup.new(self.x, self.y, self.rotation, self.sx, self.sy, self.imageData, self.quad, col)
             end
         end
     end
