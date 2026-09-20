@@ -27,6 +27,10 @@ function Fireball.new(x, y, dir, fromPlayer)
     self.vx = dir * self.moveSpeed
 
     self.fromPlayer = fromPlayer
+
+    TRAIL_BEGIN(self, 4, 0.2, 0.1, { 1,1,1 })
+
+    return self
 end
 ---@param self instance.fireball
 function Fireball:onUpdate()

@@ -6,7 +6,7 @@ local heart = love.graphics.newImage("assets/particles/heart.png")
 
 local image = Entity.constructImg("assets/items/heart.png", {
     { x = 0, y = 0, width = 16, height = 16 }
-}, 24, 24, 50)
+}, 24, 24, 60)
 
 Heart.editorImages = { image }
 
@@ -27,7 +27,7 @@ end
 ---@param self instance.heart
 function Heart:onUsed(by)
     if Item.onUsed(self, by) then return true end
-    self:poof()
+    if self.uses == 1 then self:poof() end
     for _ = 1, 5 do
         local scale = math.randomfloat(1, 2)
         PARTICLE_SPAWN(math.random(-by.width/2, by.width/2), math.random(-by.height/2, by.height/2), 0, scale, scale, heart, { 1,1,1 }, false, 2.5, 2.5, {

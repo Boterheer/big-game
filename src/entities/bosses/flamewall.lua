@@ -51,6 +51,8 @@ function Flamewall.new(x, y, r, sx, sy, subType)
 
     self.firstAttack = { 4, 1 }
 
+    TRAIL_BEGIN(self, 16, 0.2, 0.4, { 1,1,1 })
+
     return self
 end
 ---@param self instance.flamewall
@@ -245,19 +247,19 @@ Flamewall.attacks[3] = {
                     attackData.attackTime = 0
                 end, true)
             end
-            if attackData.bigLaserSpawned then
-                attackData.attackTime = attackData.attackTime + 1
-                local width = 8 + attackData.attackTime*2.5
-                SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
-                for _ = 1, 4 do
-                    PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
-                        shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
-                    })
-                end
-                CameraShake = 10
-                CameraShakeIntensity = 4
-                CameraShakeRate = 2
+        end
+        if attackData.bigLaserSpawned then
+            attackData.attackTime = attackData.attackTime + 1
+            local width = 8 + attackData.attackTime*2.5
+            SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
+            for _ = 1, 4 do
+                PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
+                    shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
+                })
             end
+            CameraShake = 10
+            CameraShakeIntensity = 4
+            CameraShakeRate = 2
         end
     end
 }
@@ -291,19 +293,19 @@ Flamewall.attacks[4] = {
                     attackData.attackTime = 0
                 end, true)
             end
-            if attackData.bigLaserSpawned then
-                attackData.attackTime = attackData.attackTime + 1
-                local width = 8 + attackData.attackTime*1
-                SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
-                for _ = 1, 4 do
-                    PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
-                        shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
-                    })
-                end
-                CameraShake = 10
-                CameraShakeIntensity = 4
-                CameraShakeRate = 2
+        end
+        if attackData.bigLaserSpawned then
+            attackData.attackTime = attackData.attackTime + 1
+            local width = 8 + attackData.attackTime*1
+            SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
+            for _ = 1, 4 do
+                PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
+                    shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
+                })
             end
+            CameraShake = 10
+            CameraShakeIntensity = 4
+            CameraShakeRate = 2
         end
     end
 }

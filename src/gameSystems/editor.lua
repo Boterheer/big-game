@@ -9,13 +9,14 @@ local Flamewall = require("src.entities.bosses.flamewall")
 local Heart = require("src.entities.items.heart")
 local BreakableBlock = require("src.entities.levelBuilding.breakableBlock")
 local Jumpcoil = require("src.entities.items.jumpcoil")
+local FireCannon = require("src.entities.items.fireCannon")
 local brushes = {
     [0] = { Character },
     [1] = { Ground, BreakableBlock },
     [2] = { Enemy, ShootingEnemy, StationaryEnemy, Robot },
     [3] = { Foliage },
     [4] = { Flamewall },
-    [5] = { Heart, Jumpcoil }
+    [5] = { Heart, Jumpcoil, FireCannon }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}

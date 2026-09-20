@@ -26,6 +26,8 @@ function Item.new(x, y, r, sx, sy, width, height, image)
     self.name = "item"
     self.noCollect = 0
 
+    self.pointToMouse = false
+
     self.uses = 1
     self.spawnDust = 0
 
@@ -64,8 +66,18 @@ end
 ---@param self instance.item
 ---@param by instance.player
 function Item:dropped(by)
-    self.vy = -1
-    self.vx = math.sign(by.sx) * 1.4 + by.vx
+    if self.pointToMouse then
+        local dx, dy = WORLD_MOUSE_POSITION.X-by.x, WORLD_MOUSE_POSITION.Y-by.y
+        local len = math.sqrt(dx*dx + dy*dy)
+        local ndx, ndy = dx/len, dy/len
+        self.vx = ndx*1.4 + by.vx
+        self.vy = by.vy + ndy - 1
+        self.sy = math.abs(self.sy)
+        if self.vx ~= 0 then self.sx = math.sign(self.vx) * math.abs(self.sx) end
+    else
+        self.vy = by.vy - 1
+        self.vx = math.sign(by.sx) * 1.4 + by.vx
+    end
     self.rotation = math.sign(by.sx)*1.8
     self.noCollect = 30
     self.onGround = false
@@ -124,7 +136,7 @@ function Item:onUpdate()
     self.rotationVel = self.rotationVel - self.rotation * 0.007
     self.rotationVel = self.rotationVel * 0.94
     self.rotation = self.rotation + self.rotationVel
-    
+
     self.vy = self.vy + self.gravity
     if self.onGround then
         if math.abs(self.vx) > 0.4 then

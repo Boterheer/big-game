@@ -194,9 +194,11 @@ function Player:onUpdate()
         local item = equipped[1]
         if self.itemPressed and (not item:onUsed(self)) then
             item.uses = item.uses - 1
-            if item.uses <= 0 then
+            if item.uses == 0 then
                 item:destroy(self)
                 self:unequipHeld()
+            else
+                SCREEN_LOG("used "..item.name.." ("..((item.uses >= 0) and item.uses or "I")..")", { 1,0,0 })
             end
         end
         if self.dropItemPressed then
@@ -206,7 +208,19 @@ function Player:onUpdate()
         equipped = self.hotbar[self.equipped]
         if equipped then
             item = equipped[1]
-            item.x, item.y = self.x + self.sx*self.width/2, self.y
+            if item.pointToMouse then
+                local mx, my = WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y
+                local dx, dy = mx-self.x, my-self.y
+                local len = math.sqrt(dx*dx + dy*dy)
+                local ndx, ndy = dx/len, dy/len
+                item.sx = math.abs(item.sx)
+                item.x, item.y = self.x+ndx*self.width/2, self.y+ndy*self.height/2
+                if dx ~= 0 then item.sy = math.sign(dx)*math.abs(item.sy) end
+                item.rotation = math.atan2(dy, dx)
+            else
+                item.x, item.y = self.x + self.sx*self.width/2, self.y
+                item.sx = math.sign(self.sx)*math.abs(item.sx)
+            end
             item:playerHold()
         end
     end

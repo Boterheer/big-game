@@ -4,7 +4,7 @@ Jumpcoil.__index = Jumpcoil
 
 local image = Entity.constructImg("assets/items/jumpcoil.png", {
     { x = 0, y = 0, width = 16, height = 16 }
-}, 24, 24, 50)
+}, 24, 24, 60)
 
 Jumpcoil.editorImages = { image }
 
@@ -30,15 +30,24 @@ end
 ---@param self instance.jumpcoil
 function Jumpcoil:onUsed(by)
     if Item.onUsed(self, by) then return true end
-    self:poof()
+    if self.uses == 1 then self:poof() end
     PARTICLE_SPAWN(0, by.height/2, 0, 1, 1, arrow, { 1,1,1 }, false, 8, 8, {
         startVy = -0.6,
         shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02,
         bound=by
     })
+    by.enableTrail = true
     by.vy = -1.6
     by.falling = false
     by.groundLevel = by.y
+    by.vx = by.xInput * math.abs(by.vx)
+
+    for _ = 1, 6 do
+        PARTICLE_SPAWN(by.x, by:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+            fade = 0.03,
+            startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
+        })
+    end
 end
 ---@param self instance.jumpcoil
 function Jumpcoil:onPhysicalCollision(with, dir, impact)

@@ -2,6 +2,8 @@
 Entity = {}
 Entity.__index = Entity
 
+local trails = require("src.gameSystems.trail")
+
 ---@type {[instance.entity]: true}
 Entity.entities = {}
 local uid = 0
@@ -193,6 +195,7 @@ function Entity:destroy(source)
     for _, blood in pairs(self.bloodCovered) do
         blood:destroy()
     end
+    TRAIL_END(self)
     rows[self.myRows[1]][self], rows[self.myRows[2]][self] = nil, nil
     self.inLoadingZone[self] = nil
 end
@@ -595,13 +598,19 @@ function Entity:drawAll()
     local draw = {}
     for ent in pairs(toDraw) do draw[#draw+1] = ent end
     table.sort(draw, function (a, b) return ((a.zIndex == b.zIndex) and (a.uid < b.uid)) or (a.zIndex < b.zIndex) end)
+    local drawnTrails = false
     for i = 1, #draw do
         local ent = draw[i]
+        if (not drawnTrails) and (ent.zIndex >= 50) then
+            drawnTrails = true
+            trails.draw()
+        end
         if ent.additive then blendMode("add") end
         ent:draw()
         ent:drawHealthBar()
         blendMode("alpha")
     end
+    if not drawnTrails then trails.draw() end
 end
 local draw = love.graphics.draw
 local rect = love.graphics.rectangle
@@ -765,7 +774,10 @@ function Entity:physicsTick()
                 if stop then self.x = self.x - diffXL self.y = colY else
                     self.vy = startVel
                     self.onCeil = false
-                    if self.vx >= 0 then self.onWall = -1 end
+                    if self.vx >= 0 then
+                        self.onWall = -1
+                        if not collisionX then collisionX = { col, -1 } end
+                    end
                     break
                 end
             end
@@ -788,7 +800,10 @@ function Entity:physicsTick()
                 if stop then self.x = self.x - diffXR self.y = colY else
                     self.vy = startVel
                     self.onCeil = false
-                    if self.vx <= 0 then self.onWall = 1 end
+                    if self.vx <= 0 then
+                        self.onWall = 1
+                        if not collisionX then collisionX = { col, 1 } end
+                    end
                     break
                 end
             end

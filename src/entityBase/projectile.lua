@@ -67,6 +67,7 @@ function Projectile:onUpdate()
     if self.noCollide then self.x = self.x + self.vx self.y = self.y + self.vy else self:physicsTick() end
     if (self.moveType == "bounce") and self.onGround then
         self.vy = -self.bounceForce
+        self.vx = self.direction*self.moveSpeed
         self.onGround = false
     end
     if self.onGround or self.onCeil or (self.onWall ~= 0) then self:destroy(self) end

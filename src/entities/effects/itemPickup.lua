@@ -50,6 +50,7 @@ function ItemPickup:onUpdate()
         local len = math.sqrt(dx*dx+dy*dy)
         local mult = math.min(len/self.dist, 1)
         self.sx, self.sy = self.sxStart*mult, self.syStart*mult
+        self.rotation = mult*self.addVx*1.4
     else
         self.dist = math.sqrt(dx*dx+dy*dy)*0.75
     end

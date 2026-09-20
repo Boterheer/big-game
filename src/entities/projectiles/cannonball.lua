@@ -29,6 +29,8 @@ function Cannonball.new(x, y, dir, fromPlayer)
 
     self.fromPlayer = fromPlayer
 
+    TRAIL_BEGIN(self, 8, 0.2, 0.2, { 1,1,1 })
+
     return self
 end
 ---@param self instance.fireball

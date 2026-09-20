@@ -29,6 +29,10 @@ function LightningBolt.new(x, y, dir, fromPlayer)
     self.moveType = "line"
 
     self.fromPlayer = fromPlayer
+
+    TRAIL_BEGIN(self, 4, 0.2, 0.1, { 1,1,1 })
+
+    return self
 end
 ---@param self instance.fireball
 function LightningBolt:onUpdate()

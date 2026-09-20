@@ -13,6 +13,10 @@ end
 function math.randomfloat(m, n)
     return m + math.random() * (n-m)
 end
+local pi, tau = math.pi, math.pi*2
+function math.angledifference(a, b)
+    return (a - b + pi) % tau - pi
+end
 ---Converts HSV to RGB
 ---@param h number
 ---@param s number
@@ -40,7 +44,7 @@ function HSV(h, s, v)
     return r+m, g+m, b+m
 end
 
-FONT = love.graphics.newImageFont("assets/font.png", "1234567890+-.abcdefghijklmnopqrstuvwxyz!?,:()[]{} ")
+FONT = love.graphics.newImageFont("assets/font.png", "I1234567890+-.abcdefghijklmnopqrstuvwxyz!?,:()[]{} ")
 
 local updateInput = require("src.gameSystems.input")
 local particles = require("src.gameSystems.particle")
@@ -340,7 +344,6 @@ local function render()
         draw(data.image, (bgX+data.imgSize.x)*GAME_SCALE, (bgY+data.offY)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, data.imgSize.x/2, data.imgSize.y/2)
     end
     setColor(1, 1, 1)
-    trails.draw()
     if IS_EDITOR_ACTIVE() then
         editor.draw()
     else
