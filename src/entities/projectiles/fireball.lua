@@ -67,7 +67,7 @@ local setColor = love.graphics.setColor
 function Fireball:draw()
     setColor(0.9, 0.2, 0.1)
     blendMode("add")
-    local totalScale = glowScale + math.sin(TIME*0.07) * 0.02
+    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.04
     draw(glow, self.x*GAME_SCALE, self.y*GAME_SCALE, 0, self.sx*totalScale*GAME_SCALE, self.sy*totalScale*GAME_SCALE, 128, 128)
     blendMode("alpha")
     setColor(1, 1, 1)

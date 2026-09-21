@@ -262,7 +262,7 @@ function Player:onUpdate()
         ::continue::
     end
 
-    if self.enableTrail then TRAIL_BEGIN(self, 12, 0.2, 0.3, { 1,1,1 }) else TRAIL_END(self) end
+    if self.enableTrail then TRAIL_BEGIN(self, 10, 0.2, 0.3, { 1,1,1 }) else TRAIL_END(self) end
 
     if self.y > 0 then
         for _ = 1, 15 do
@@ -276,7 +276,7 @@ function Player:draw()
     if self.invincible > 0 then
         if self.invincible%30 > 15 then return end
     end
-    Entity.draw(self)
+    Entity.draw(self, nil, nil, nil, self.sx, self.sy)
     local equipped = self.hotbar[self.equipped]
     if equipped then equipped[1]:playerDraw() end
     if self.sword then self.sword:draw() end

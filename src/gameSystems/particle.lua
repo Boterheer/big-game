@@ -19,6 +19,7 @@ local bgParticles = {}
 ---@field lifetime number?
 ---@field onDespawn function?
 ---@field background true?
+---@field pulse number?
 ---@field text string?
 
 ---@param x number
@@ -67,12 +68,13 @@ local function drawPar(par)
     if par.additive then blendMode("add") end
     setColor(par.rgb[1], par.rgb[2], par.rgb[3], par.alpha)
     local bound = par.processMaterial.bound or { x=0, y=0 }
+    local pulse = 1+SMOOTHED_SONGPULSE*(par.processMaterial.pulse or 0)
     if par.processMaterial.text then
         setFont(par.img)
-        lgPrint(par.processMaterial.text, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
+        lgPrint(par.processMaterial.text, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
         setFont(default)
     else
-        draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*GAME_SCALE, par.sy*GAME_SCALE, par.ox, par.oy)
+        draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
     end
     setColor(1, 1, 1, 1)
     blendMode("alpha")

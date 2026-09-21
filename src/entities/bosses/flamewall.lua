@@ -22,8 +22,8 @@ Flamewall.editorImages = { image }
 
 local fire = love.graphics.newImage("assets/particles/fire.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
-local song = love.audio.newSource("assets/music/flamewall.ogg", "stream")
-song:setVolume(0.15)
+local song = LOAD_SONG("assets/music/flamewall.ogg")
+song.song:setVolume(0.15)
 local glowScale = 128/256
 
 local dropHeart = 50
@@ -118,7 +118,7 @@ local setColor = love.graphics.setColor
 function Flamewall:draw()
     setColor(0.9, 0.2, 0.1)
     blendMode("add")
-    local totalScale = glowScale + math.sin(TIME*0.07) * 0.02
+    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.08
     draw(glow, self.x*GAME_SCALE, self.y*GAME_SCALE, 0, self.sx*totalScale*GAME_SCALE, self.sy*totalScale*GAME_SCALE, 128, 128)
     blendMode("alpha")
     setColor(1, 1, 1)
@@ -128,9 +128,9 @@ local Blood = require("src.entities.effects.blood")
 function Flamewall:onDestroy(source)
     if not source then return end
     ---@diagnostic disable-next-line: undefined-field
-    SONG_OVERRIDE:stop()
+    SONG_OVERRIDE.song:stop()
     SONG_OVERRIDE = nil
-    local totalScale = glowScale + math.sin(TIME*0.07) * 0.02
+    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.04
     PARTICLE_SPAWN(self.x, self.y, 0, math.abs(self.sx)*totalScale, math.abs(self.sy)*totalScale, glow, { 0.9,0.2,0.1 }, true, 128, 128, {
         scaleStartVx = -0.03, scaleStartVy = -0.03,
         scaleAx = 0.0015, scaleAy = 0.0015,
@@ -234,7 +234,7 @@ Flamewall.attacks[3] = {
 
         attackData.attackCount = attackData.attackCount - 1
         if attackData.attackCount < 0 then
-            SPAWN_LASER_END(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*1 + 0.270, 270, { 1,0,0 }, false, math.huge, true)
+            SPAWN_LASER_END(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth + 0.270, 270, { 1,0,0 }, false, math.huge, true)
             return true
         end
 
@@ -251,7 +251,7 @@ Flamewall.attacks[3] = {
         if attackData.bigLaserSpawned then
             attackData.attackTime = attackData.attackTime + 1
             local width = 8 + attackData.attackTime*2.5
-            SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
+            SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth + width*0.01, width, { 1,0,0 }, false, math.huge, true)
             for _ = 1, 4 do
                 PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
                     shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
@@ -280,7 +280,7 @@ Flamewall.attacks[4] = {
 
         attackData.attackCount = attackData.attackCount - 1
         if attackData.attackCount < 0 then
-            SPAWN_LASER_END(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*1 + 0.353, 353, { 1,0,0 }, false, math.huge, true)
+            SPAWN_LASER_END(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth + 0.353, 353, { 1,0,0 }, false, math.huge, true)
             return true
         end
 
@@ -297,7 +297,7 @@ Flamewall.attacks[4] = {
         if attackData.bigLaserSpawned then
             attackData.attackTime = attackData.attackTime + 1
             local width = 8 + attackData.attackTime*1
-            SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth+math.sin(TIME*0.05)*0.1 + width*0.01, width, { 1,0,0 }, false, math.huge, true)
+            SPAWN_LASER_INSTANT(self, attackData.bigLaserFrom.x, attackData.bigLaserFrom.y, attackData.bigLaserTo.x, attackData.bigLaserTo.y, effectWidth + width*0.01, width, { 1,0,0 }, false, math.huge, true)
             for _ = 1, 4 do
                 PARTICLE_SPAWN(attackData.bigLaserFrom.x + math.random(-width, width)/2, math.randomfloat(attackData.bigLaserFrom.y, attackData.bigLaserTo.y), math.randomfloat(0, math.pi*2), 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
                     shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02

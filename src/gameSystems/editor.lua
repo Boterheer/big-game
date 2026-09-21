@@ -77,7 +77,7 @@ function EDITOR_SWITCH()
     if active then
         FreezeFrames = 0
         Entity:clearAll()
-        if SONG_OVERRIDE then SONG_OVERRIDE:stop() SONG_OVERRIDE = nil end
+        if SONG_OVERRIDE then SONG_OVERRIDE.song:stop() SONG_OVERRIDE = nil end
         PARTICLE_CLEAR()
         TRAIL_CLEAR()
         CLEAR_SCREEN_LOG()

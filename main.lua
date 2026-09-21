@@ -43,6 +43,26 @@ function HSV(h, s, v)
     end
     return r+m, g+m, b+m
 end
+function LOAD_SONG(path)
+    local song = love.audio.newSource(path, "stream")
+    local data = love.sound.newSoundData(path)
+
+    local sampleCount = data.getSampleCount and data:getSampleCount() or data:getCount()
+    local channels = data:getChannelCount()
+
+    local peak = 0.0
+
+    for i = 0, sampleCount - 1 do
+        for c = 1, channels do
+            local sample = math.abs(data:getSample(i, c))
+            if sample > peak then
+                peak = sample
+            end
+        end
+    end
+
+    return { song=song, data=data, peak=peak, rate=data:getSampleRate(), channels=channels }
+end
 
 FONT = love.graphics.newImageFont("assets/font.png", "I1234567890+-.abcdefghijklmnopqrstuvwxyz!?,:()[]{} ")
 
@@ -76,14 +96,14 @@ local songs = {
 local playlist = {}
 
 for songPath, volume in pairs(songs) do
-    local song = love.audio.newSource(songPath, "stream")
-    song:setVolume(volume)
+    local song = LOAD_SONG(songPath)
+    song.song:setVolume(volume)
     playlist[#playlist+1] = song
 end
 
 local currentI = 1
 local current = playlist[currentI]
-current:play()
+current.song:play()
 
 GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }
 GAME_SCALE = 4
@@ -96,6 +116,10 @@ BACKGROUND_COLOR = { red = 80/255, green = 160/255, blue = 245/255}
 MOUSE_POSITION = { X = 0, Y = 0 }
 ---@type { X: number, Y: number }
 WORLD_MOUSE_POSITION = { X = 0, Y = 0 }
+---@type number
+SONGPULSE = 0
+---@type number
+SMOOTHED_SONGPULSE = 0
 ---@type number
 FreezeFrames = 0
 ---@type number
@@ -121,6 +145,8 @@ function love.load()
     local laser = love.graphics.newImage("assets/particles/beam.png")
     local pixel = love.graphics.newImage("assets/particles/pixel.png")
 
+    local laserPulse = 0.4
+
     ---@param source instance.entity
     ---@param fromX number
     ---@param fromY number
@@ -143,12 +169,12 @@ function love.load()
 
         PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
             background = true,
-            shrinkMultX = chargeMult,shrinkDespawnScale = 0.01,
+            shrinkMultX = chargeMult,shrinkDespawnScale = 0.01, pulse = laserPulse,
             onDespawn = function ()
                 if onSpawn then onSpawn() end
                 PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
                     background = true,
-                    scaleStartVx = 0.05, fade = 0.02
+                    scaleStartVx = 0.05, fade = 0.02, pulse = laserPulse
                 })
                 PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
                     background = true,
@@ -156,7 +182,7 @@ function love.load()
                 })
                 PARTICLE_SPAWN(x, y, r, laserWidth/256, sy, laser, { 1,1,1 }, true, 128, 128, {
                     alpha = 0.5, fade = 0.02,
-                    background = true,
+                    background = true
                 })
 
                 local nx, ny = dx/length, dy/length
@@ -194,7 +220,7 @@ function love.load()
 
         PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
             background = true,
-            lifetime = 2
+            lifetime = 2, pulse = laserPulse
         })
         PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
             background = true,
@@ -239,7 +265,7 @@ function love.load()
 
         PARTICLE_SPAWN(x, y, r, sx, sy, laser, rgb, true, 128, 128, {
             background = true,
-            fade=0.02
+            fade=0.02, pulse = laserPulse
         })
         PARTICLE_SPAWN(x, y, r, laserWidth, sy*256, pixel, rgb, false, 0.5, 0.5, {
             background = true,
@@ -273,12 +299,26 @@ local function update()
     local added = TimeScale + ((INPUT_CHECK_PRESSED("r") and 1 or 0)-(INPUT_CHECK_PRESSED("f") and 1 or 0))*0.1
     if added >= 0.1 then TimeScale = added end
 
-    if SONG_OVERRIDE then if not SONG_OVERRIDE:isPlaying() then SONG_OVERRIDE:play() current:stop() end elseif (not current:isPlaying()) or INPUT_CHECK_PRESSED("f4") then
-        current:stop()
+    local cur = SONG_OVERRIDE and SONG_OVERRIDE or current
+    if SONG_OVERRIDE then if not SONG_OVERRIDE.song:isPlaying() then SONG_OVERRIDE.song:play() current.song:stop() end elseif (not current.song:isPlaying()) or INPUT_CHECK_PRESSED("f4") then
+        current.song:stop()
         currentI = currentI + 1
         currentI = ((currentI-1)%#playlist)+1
         current = playlist[currentI]
-        current:play()
+        current.song:play()
+    end
+
+    if cur.song:isPlaying() then
+        local song, data = cur.song, cur.data
+        local sampleI = math.floor(song:tell("seconds")*cur.rate)
+
+        local amplitude = 0
+        for c = 1, cur.channels do
+            amplitude = amplitude + math.abs(data:getSample(sampleI, c))
+        end
+
+        SONGPULSE = amplitude/cur.peak
+        SMOOTHED_SONGPULSE = math.max(SMOOTHED_SONGPULSE * 0.94, SONGPULSE)
     end
 
     if IS_EDITOR_ACTIVE() then

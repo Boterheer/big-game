@@ -630,7 +630,7 @@ end
 ---@param self instance.entity
 function Entity:drawHealthBar()
     if (self.healthBarVisible <= 0) and (self.hideHealthBar <= 0) then return end
-    local x, y, w, h = self.x, self:getBounds().top-8, self.width, (self.width/4)*math.min((20-self.healthBarAnimation)/20, 1)
+    local x, y, w, h = self.x, self:getBounds().top-8, self.width, (self.width/4+SMOOTHED_SONGPULSE*1.4)*math.min((20-self.healthBarAnimation)/20, 1)
     if self.hideHealthBar > 0 then h = 4*(math.min(self.hideHealthBar/20, 1)) end
     if self.healthBarFilled == self.oldHealthBarFilled then
         rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarFilled*GAME_SCALE, h*GAME_SCALE)
