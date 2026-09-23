@@ -13,5 +13,11 @@ Trigger.__index = Trigger
 function Trigger.new(x, y, r, sx, sy, width, height, image)
     ---@class instance.trigger: class.trigger
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Trigger)
+    self.flags.trigger = true
+    self:enableHitbox(true)
     return self
+end
+---@param self instance.trigger
+function Trigger:onLevelStarted()
+    self:enableHitbox(false)
 end

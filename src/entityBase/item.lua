@@ -151,6 +151,7 @@ function Item:onUpdate()
                 self:enableHitbox(false)
                 self:enableUpdate(false)
                 self:enableVisible(false)
+                self:releaseContents()
                 ---@diagnostic disable-next-line: param-type-mismatch
                 ItemPickup.new(self.x, self.y, self.rotation, self.sx, self.sy, self.imageData, self.quad, col)
             end

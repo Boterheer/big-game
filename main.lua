@@ -372,7 +372,7 @@ end
 local setColor = love.graphics.setColor
 local draw = love.graphics.draw
 local lgPrint = love.graphics.print
-local defaultFont = love.graphics.getFont()
+DEFAULTFONT = love.graphics.getFont()
 local setFont = love.graphics.setFont
 local function render()
     for i = 1, #background do
@@ -398,7 +398,7 @@ local function render()
         lgPrint(log.txt, (CAMERA_POSITION.x-GAME_SIZE.WIDTH/2+2)*GAME_SCALE, (CAMERA_POSITION.y+GAME_SIZE.HEIGHT/2-FONT:getHeight()-2 - (#logs-i) * (FONT:getHeight()+4))*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 0, 0)
     end
     setColor(1, 1, 1)
-    setFont(defaultFont)
+    setFont(DEFAULTFONT)
 end
 local function uiRender()
     if IS_EDITOR_ACTIVE() then

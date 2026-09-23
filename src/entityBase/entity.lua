@@ -177,8 +177,7 @@ function Entity:updateAll()
         ent:updateSprite()
         local colList = {}
         local cols = ent:getCollisions()
-        for col in pairs(cols) do colList[#colList+1] = col end
-        if #colList > 0 then ent:onOverlapped(colList) end
+        for col in pairs(cols) do col:onOverlapped(ent) end
         ent.healthBarVisible = ent.healthBarVisible - 1
         ent.hideHealthBar = ent.hideHealthBar - 1
         if ent.healthBarVisible == 0 then ent.hideHealthBar = 20 end
@@ -230,7 +229,7 @@ function Entity:destroy(source)
     self.inLoadingZone[self] = nil
 end
 ---@param self instance.entity
----@param by instance.entity[]
+---@param by instance.entity
 function Entity:onOverlapped(by) end
 ---@param self instance.entity
 ---@param source instance.entity
@@ -252,12 +251,16 @@ function Entity:hurt(source, amount)
         return
     end
 end
+Entity.cleanup = {}
 ---@param self class.entity
 function Entity:clearAll()
     self.entities = {}
     self.collidingEntities = {}
     self.updateEntities = {}
     self.visibleEntities = {}
+    for i = 1, #self.cleanup do
+        self.cleanup[i]()
+    end
     rows = {}
     uid = 0
 end

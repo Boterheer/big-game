@@ -11,7 +11,9 @@ local BreakableBlock = require("src.entities.levelBuilding.breakableBlock")
 local Jumpcoil = require("src.entities.items.jumpcoil")
 local FireCannon = require("src.entities.items.fireCannon")
 local Area = require("src.entities.triggers.area")
-local Test = require("src.entities.triggers.test")
+local Number = require("src.entities.triggers.number")
+local Ticker = require("src.entities.triggers.ticker")
+local Adder = require("src.entities.triggers.adder")
 local brushes = {
     [0] = { Character },
     [1] = { Ground, BreakableBlock },
@@ -19,7 +21,7 @@ local brushes = {
     [3] = { Foliage },
     [4] = { Flamewall },
     [5] = { Heart, Jumpcoil, FireCannon },
-    [6] = { Area, Test }
+    [6] = { Area, Number, Ticker, Adder }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}

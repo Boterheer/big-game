@@ -42,6 +42,9 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     return self
 end
+Boss.cleanup[#Boss.cleanup+1] = function ()
+    Boss.updateEntities = {}
+end
 ---@param self instance.boss
 function Boss:onHurt(source, amount)
     for _ = 1, 5 do

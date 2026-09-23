@@ -5,6 +5,10 @@ Player.__index = Player
 ---@type {[instance.player]: true}
 Player.players = {}
 
+Entity.cleanup[#Entity.cleanup+1] = function ()
+    Player.players = {}
+end
+
 local Blood = require("src.entities.effects.blood")
 
 local dust = love.graphics.newImage("assets/particles/dust.png")
