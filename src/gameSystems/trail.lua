@@ -52,7 +52,7 @@ return {
             setColor(trail.color[1], trail.color[2], trail.color[3])
             for i = #segments, 1, -1 do
                 local segment = segments[i]
-                local hW = segment.width*segment.widthMult/2*(1+SMOOTHED_SONGPULSE*0.5)
+                local hW = segment.width*segment.widthMult/2*(1+SMOOTHED_SONGPULSE*0.8)
                 local segmentBef = segments[i + 1] or segment
                 local hWbef = segmentBef.width*segmentBef.widthMult/2
                 local dx, dy = segment.x-segmentBef.x, segment.y-segmentBef.y

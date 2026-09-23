@@ -16,8 +16,6 @@ function Block.new(x, y, r, sx, sy, width, height, image)
 
     self.flags.block = true
 
-    self.contents = {}
-
     self.isSolid = {
         left = {all=true}, right = {all=true},
         top = {all=true}, bottom = {all=true}
@@ -36,13 +34,5 @@ function Block:onHit(by, dir) end
 function Block:onDestroy(source)
     if not source then return end
 
-    local contents = self.contents
-    for i = 1, #contents do
-        local content = contents[i]
-        content.x, content.y = self.x, self.y
-        content:enableVisible(true)
-        content:enableHitbox(true)
-        content:enableUpdate(true)
-        content:release(self)
-    end
+    self:releaseContents()
 end

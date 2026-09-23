@@ -57,12 +57,13 @@ function Flamewall.new(x, y, r, sx, sy, subType)
 end
 ---@param self instance.flamewall
 function Flamewall:onLevelStarted()
-    if not self.inBlock then
+    if not self.inContainer then
         SONG_OVERRIDE = song
     end
 end
 ---@param self instance.flamewall
-function Flamewall:release(from)
+function Flamewall:releaseFromContainer(container)
+    Boss.releaseFromContainer(self, container)
     self.x, self.y = CAMERA_POSITION.x+GAME_SIZE.WIDTH, CAMERA_POSITION.y+GAME_SIZE.HEIGHT
     SONG_OVERRIDE = song
 end
@@ -118,7 +119,7 @@ local setColor = love.graphics.setColor
 function Flamewall:draw()
     setColor(0.9, 0.2, 0.1)
     blendMode("add")
-    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.08
+    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.2
     draw(glow, self.x*GAME_SCALE, self.y*GAME_SCALE, 0, self.sx*totalScale*GAME_SCALE, self.sy*totalScale*GAME_SCALE, 128, 128)
     blendMode("alpha")
     setColor(1, 1, 1)
@@ -130,7 +131,7 @@ function Flamewall:onDestroy(source)
     ---@diagnostic disable-next-line: undefined-field
     SONG_OVERRIDE.song:stop()
     SONG_OVERRIDE = nil
-    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.04
+    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.2
     PARTICLE_SPAWN(self.x, self.y, 0, math.abs(self.sx)*totalScale, math.abs(self.sy)*totalScale, glow, { 0.9,0.2,0.1 }, true, 128, 128, {
         scaleStartVx = -0.03, scaleStartVy = -0.03,
         scaleAx = 0.0015, scaleAy = 0.0015,
@@ -150,6 +151,7 @@ function Flamewall:onDestroy(source)
     for _ = 1, 50 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self.bloodColor)
     end
+    self:releaseContents()
 end
 Flamewall.attacks[1] = {
     chance = 5,

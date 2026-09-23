@@ -110,6 +110,11 @@ function Entity.new(transform, collisionBox, image)
     self.healthBarAnimation = 0
     self.hideHealthBar = 0
 
+    ---@type instance.entity?
+    self.inContainer = nil
+    ---@type instance.entity[]
+    self.contains = {}
+
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
     self.myRows = {rowMin, rowMax}
@@ -118,6 +123,21 @@ function Entity.new(transform, collisionBox, image)
     uid = uid + 1
     self.entities[self] = true
     return self
+end
+---@param self instance.entity
+---@param container instance.entity
+function Entity:releaseFromContainer(container)
+    self.x, self.y = container.x, container.y
+    self.inContainer = nil
+    for i = 1, #container.contains do
+        if container.contains[i] == self then table.remove(container.contains, i) break end
+    end
+end
+---@param self instance.entity
+function Entity:releaseContents()
+    for cI = #self.contains, 1, -1 do
+        self.contains[cI]:releaseFromContainer(self)
+    end
 end
 
 --#endregion
@@ -154,8 +174,11 @@ function Entity:updateAll()
     for i = 1, #upd do
         local ent = upd[i]
         ent:onUpdate()
-        ent:updateHitbox()
         ent:updateSprite()
+        local colList = {}
+        local cols = ent:getCollisions()
+        for col in pairs(cols) do colList[#colList+1] = col end
+        if #colList > 0 then ent:onOverlapped(colList) end
         ent.healthBarVisible = ent.healthBarVisible - 1
         ent.hideHealthBar = ent.hideHealthBar - 1
         if ent.healthBarVisible == 0 then ent.hideHealthBar = 20 end
@@ -195,10 +218,20 @@ function Entity:destroy(source)
     for _, blood in pairs(self.bloodCovered) do
         blood:destroy()
     end
+    local inContainer = self.inContainer
+    if inContainer then
+        for i = 1, #inContainer.contains do
+            local c = inContainer.contains[i]
+            if c == self then table.remove(inContainer.contains, i) break end
+        end
+    end
     TRAIL_END(self)
     rows[self.myRows[1]][self], rows[self.myRows[2]][self] = nil, nil
     self.inLoadingZone[self] = nil
 end
+---@param self instance.entity
+---@param by instance.entity[]
+function Entity:onOverlapped(by) end
 ---@param self instance.entity
 ---@param source instance.entity
 ---@param amount number
@@ -221,9 +254,11 @@ function Entity:hurt(source, amount)
 end
 ---@param self class.entity
 function Entity:clearAll()
-    for ent in pairs(self.entities) do
-        ent:destroy()
-    end
+    self.entities = {}
+    self.collidingEntities = {}
+    self.updateEntities = {}
+    self.visibleEntities = {}
+    rows = {}
     uid = 0
 end
 ---@param self instance.entity
@@ -630,7 +665,7 @@ end
 ---@param self instance.entity
 function Entity:drawHealthBar()
     if (self.healthBarVisible <= 0) and (self.hideHealthBar <= 0) then return end
-    local x, y, w, h = self.x, self:getBounds().top-8, self.width, (self.width/4+SMOOTHED_SONGPULSE*1.4)*math.min((20-self.healthBarAnimation)/20, 1)
+    local x, y, w, h = self.x, self:getBounds().top-8, self.width, (self.width/4+SMOOTHED_SONGPULSE*4.5)*math.min((20-self.healthBarAnimation)/20, 1)
     if self.hideHealthBar > 0 then h = 4*(math.min(self.hideHealthBar/20, 1)) end
     if self.healthBarFilled == self.oldHealthBarFilled then
         rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarFilled*GAME_SCALE, h*GAME_SCALE)

@@ -76,7 +76,7 @@ local setColor = love.graphics.setColor
 function LightningBolt:draw()
     setColor(0.1, 0.4, 0.8, 0.5)
     blendMode("add")
-    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.04
+    local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.08
     draw(glow, self.x*GAME_SCALE, self.y*GAME_SCALE, 0, self.sx*totalScale*GAME_SCALE, self.sy*totalScale*GAME_SCALE, 128, 128)
     blendMode("alpha")
     setColor(1, 1, 1)

@@ -53,12 +53,11 @@ function LOAD_SONG(path)
     local peak = 0.0
 
     for i = 0, sampleCount - 1 do
+        local amplitude = 0
         for c = 1, channels do
-            local sample = math.abs(data:getSample(i, c))
-            if sample > peak then
-                peak = sample
-            end
+            amplitude = amplitude + math.abs(data:getSample(i, c))
         end
+        peak = math.max(peak, amplitude)
     end
 
     return { song=song, data=data, peak=peak, rate=data:getSampleRate(), channels=channels }
@@ -77,6 +76,7 @@ require("src.entityBase.npc")
 require("src.entityBase.projectile")
 require("src.entityBase.item")
 require("src.entityBase.boss")
+require("src.entityBase.trigger")
 local editor = require("src.gameSystems.editor")
 
 SONG_OVERRIDE = nil
@@ -296,7 +296,7 @@ local function update()
 
     if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
 
-    local added = TimeScale + ((INPUT_CHECK_PRESSED("r") and 1 or 0)-(INPUT_CHECK_PRESSED("f") and 1 or 0))*0.1
+    local added = TimeScale + ((INPUT_CHECK_PRESSED("f5") and 1 or 0)-(INPUT_CHECK_PRESSED("f6") and 1 or 0))*0.1
     if added >= 0.1 then TimeScale = added end
 
     local cur = SONG_OVERRIDE and SONG_OVERRIDE or current
@@ -318,7 +318,8 @@ local function update()
         end
 
         SONGPULSE = amplitude/cur.peak
-        SMOOTHED_SONGPULSE = math.max(SMOOTHED_SONGPULSE * 0.94, SONGPULSE)
+        SMOOTHED_SONGPULSE = SMOOTHED_SONGPULSE * 0.94
+        if SMOOTHED_SONGPULSE < SONGPULSE - 0.2 then SMOOTHED_SONGPULSE = SONGPULSE end
     end
 
     if IS_EDITOR_ACTIVE() then

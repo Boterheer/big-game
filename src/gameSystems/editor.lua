@@ -10,18 +10,21 @@ local Heart = require("src.entities.items.heart")
 local BreakableBlock = require("src.entities.levelBuilding.breakableBlock")
 local Jumpcoil = require("src.entities.items.jumpcoil")
 local FireCannon = require("src.entities.items.fireCannon")
+local Area = require("src.entities.triggers.area")
+local Test = require("src.entities.triggers.test")
 local brushes = {
     [0] = { Character },
     [1] = { Ground, BreakableBlock },
     [2] = { Enemy, ShootingEnemy, StationaryEnemy, Robot },
     [3] = { Foliage },
     [4] = { Flamewall },
-    [5] = { Heart, Jumpcoil, FireCannon }
+    [5] = { Heart, Jumpcoil, FireCannon },
+    [6] = { Area, Test }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}
 local uid = 0
----@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number], uid: number }
+---@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number], uid: number, content: table[], inContent: table, spawned: table }
 ---@type placedEnt[]
 local placed = {}
 local active = true
@@ -90,7 +93,15 @@ function EDITOR_SWITCH()
         local ent = placed[i]
         local entBrush = ent.brush
         local class = brushes[entBrush[1]][entBrush[2]]
-        class.new(ent.x, ent.y, ent.r, ent.sx, ent.sy, entBrush[3])
+        ent.spawned = class.new(ent.x, ent.y, ent.r, ent.sx, ent.sy, entBrush[3])
+    end
+    for i = 1, #placed do
+        local ent = placed[i]
+        ent.spawned.inContainer = ent.inContent and ent.inContent.spawned or nil
+        ent.spawned.contains = {}
+        for cI = 1, #ent.content do
+            ent.spawned.contains[#ent.spawned.contains+1] = ent.content[cI].spawned
+        end
     end
     Entity:applyContents()
     Entity:stackNpcs()
@@ -102,7 +113,7 @@ function love.quit()
     local file = "return{"
     for i = 1, #placed do
         local ent = placed[i]
-        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid.."},"
+        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={}},"
     end
     file = file.."}"
     save("level", file)
@@ -112,8 +123,10 @@ local px, py = 0, 0
 local r = 0
 local sx, sy = 1, 1
 local placing = false
+local link = {}
 
 local lgDraw = love.graphics.draw
+local setColor = love.graphics.setColor
 local read = love.filesystem.read
 return {
     load = function ()
@@ -121,8 +134,13 @@ return {
         if not level then return end
         placed = load(level)()
         for i = 1, #placed do
-            addToPlacedQuad(placed[i])
-            uid = math.max(placed[i].uid, uid)
+            local ent = placed[i]
+            addToPlacedQuad(ent)
+            uid = math.max(ent.uid, uid)
+            for cI = 1, #placed do
+                local content = placed[cI]
+                if ent.inContent and (content.uid == ent.inContent) then ent.inContent = content content.content[#content.content+1] = ent end
+            end
         end
         uid = uid + 1
     end,
@@ -130,12 +148,13 @@ return {
         local speed = INPUT_CHECK("lshift") and 8 or 2.4
         CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
 
-        local newPx, newPy = WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y
+        local pxBef, pyBef = px, py
+        px, py = WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y
         local accurate = INPUT_CHECK("lalt")
         if not accurate then
-            newPx, newPy = math.floor(newPx/16)*16+8, math.floor(newPy/16)*16+8
+            px, py = math.floor(px/16)*16+8, math.floor(py/16)*16+8
         end
-        local diffPx, diffPy = newPx-px, newPy-py
+        local diffPx, diffPy = px-pxBef, py-pyBef
         if INPUT_CHECK("r") then
             r = r + diffPx/16*math.rad(45)
         end
@@ -148,25 +167,48 @@ return {
         end
 
         local hoveringEnts = {}
-        local quad = placedHash[toKey(math.floor(newPx/QUAD_SIZE), math.floor(newPy/QUAD_SIZE))]
+        local quad = placedHash[toKey(math.floor(px/QUAD_SIZE), math.floor(py/QUAD_SIZE))]
         if quad then
             for ent in pairs(quad) do
                 local left, right, top, bottom = ent.x-8, ent.x+8, ent.y-8, ent.y+8
-                if (newPx > left) and (newPx < right) and (newPy > top) and (newPy < bottom) then
+                if (px > left) and (px < right) and (py > top) and (py < bottom) then
                     hoveringEnts[#hoveringEnts+1] = ent
                 end
             end
         end
 
         if not INPUT_CHECK("mouse1") then placing = false end
-        if (not placing) or ((not accurate) and ((diffPx ~= 0) or (diffPy ~= 0))) then
-            px, py = newPx, newPy
-            local overlap = false
-            if not INPUT_CHECK("lalt") then
-                for i = 1, #hoveringEnts do
-                    local ent = hoveringEnts[i]
-                    if ent.brush[1] == brush[1] then overlap = true break end
+        if accurate then
+            if not placing then
+                if INPUT_CHECK_PRESSED("mouse1") then
+                    link = { x=px, y=py, ent=hoveringEnts[1] }
                 end
+                if INPUT_CHECK_RELEASED("mouse1") then
+                    local dx, dy = link.x-px, link.y-py
+                    local contents = nil
+                    if dx*dx+dy*dy > 8*8 then contents=link.ent end
+                    local new = {
+                        x = px, y = py,
+                        r = r,
+                        sx = sx, sy = sy,
+                        brush = {brush[1], brush[2], brush[3]},
+                        inContent = contents,
+                        content = {},
+                        uid = uid
+                    }
+                    if contents then
+                        contents.content[#contents.content+1] = new
+                    end
+                    uid = uid + 1
+                    addToPlacedQuad(new)
+                    placed[#placed+1] = new
+                end
+            end
+        else
+            local overlap = false
+            for i = 1, #hoveringEnts do
+                local ent = hoveringEnts[i]
+                if ent.brush[1] == brush[1] then overlap = true break end
             end
             if INPUT_CHECK("mouse1") and (not overlap) then
                 local new = {
@@ -174,6 +216,7 @@ return {
                     r = r,
                     sx = sx, sy = sy,
                     brush = {brush[1], brush[2], brush[3]},
+                    content = {},
                     uid = uid
                 }
                 uid = uid + 1
@@ -182,11 +225,16 @@ return {
                 placing = true
             end
         end
+
+
         if INPUT_CHECK("mouse2") then
             for i = 1, #hoveringEnts do
                 local ent = hoveringEnts[i]
                 if ent.brush[1] == brush[1] then
                     removeFromPlacedQuad(ent)
+                    for contentI = 1, #ent.content do
+                        ent.content[contentI].inContent = nil
+                    end
                     for placedI = 1, #placed do
                         if placed[placedI] == ent then table.remove(placed, placedI) break end
                     end
@@ -213,15 +261,19 @@ return {
             local bImg = brushes[b.brush[1]][b.brush[2]].editorImages[b.brush[3]]
             return ((aImg.zIndex == bImg.zIndex) and (a.uid < b.uid)) or (aImg.zIndex < bImg.zIndex)
         end)
-        love.graphics.setColor(1, 1, 1, 0.5)
+        setColor(1, 1, 1, 0.5)
         for i = 1, #toDraw do
             local ent = toDraw[i]
             local entBrush = ent.brush
             local img = brushes[entBrush[1]][entBrush[2]].editorImages[entBrush[3]]
             local imgQ = img.quads[1]
             lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
+            local contents = ent.inContent
+            if contents then
+                love.graphics.line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, contents.x*GAME_SCALE, contents.y*GAME_SCALE)
+            end
         end
-        love.graphics.setColor(1, 1, 1, 1)
+        setColor(1, 1, 1, 1)
     end,
     uiDraw = function ()
         local current = brushes[brush[1]][brush[2]].editorImages[brush[3]]

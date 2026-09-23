@@ -28,9 +28,6 @@ function Boss.new(x, y, r, sx, sy, width, height, image)
 
     self.bloodColor = { 1,0,0, 1 }
 
-    ---@type instance.entity?
-    self.inBlock = nil
-
     ---@type number[]?
     self.firstAttack = nil
 
@@ -109,23 +106,18 @@ function Boss:onUpdate()
 end
 ---@param self instance.boss
 function Boss:onApplyContents()
-    local cols = Entity:getEntitiesAt(self.x, self.y)
-    for col in pairs(cols) do
-        if col == self then goto continue end
-        if col.flags.block then
-            self:enableVisible(false)
-            self:enableUpdate(false)
-            self:enableHitbox(false)
-            self.inBlock = col
-            ---@diagnostic disable-next-line: undefined-field
-            col.contents[#col.contents+1] = self
-            return
-        end
-        ::continue::
+    if self.inContainer then
+        self:enableHitbox(false)
+        self:enableVisible(false)
+        self:enableUpdate(false)
     end
 end
 ---@param self instance.boss
----@param from instance.entity
-function Boss:release(from) end
+function Boss:releaseFromContainer(container)
+    Entity.releaseFromContainer(self, container)
+    self:enableHitbox(true)
+    self:enableVisible(true)
+    self:enableUpdate(true)
+end
 ---@param self instance.boss
 function Boss:onAttack() end

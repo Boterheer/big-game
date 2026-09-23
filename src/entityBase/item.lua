@@ -41,26 +41,10 @@ function Item.new(x, y, r, sx, sy, width, height, image)
 end
 ---@param self instance.item
 function Item:onApplyContents()
-    local cols = Entity:getEntitiesAt(self.x, self.y)
-    for col in pairs(cols) do
-        if col == self then goto continue end
-        if col.flags.block then
-            self:enableHitbox(false)
-            self:enableVisible(false)
-            self:enableUpdate(false)
-            ---@diagnostic disable-next-line: undefined-field
-            col.contents[#col.contents+1] = self
-            return
-        end
-        if col.flags.npc then
-            self:enableHitbox(false)
-            self:enableVisible(false)
-            self:enableUpdate(false)
-            ---@diagnostic disable-next-line: undefined-field
-            col.contents[#col.contents+1] = self
-            return
-        end
-        ::continue::
+    if self.inContainer then
+        self:enableHitbox(false)
+        self:enableVisible(false)
+        self:enableUpdate(false)
     end
 end
 ---@param self instance.item
@@ -94,8 +78,8 @@ function Item:playerHold(ply) end
 ---@param ply instance.player
 function Item:playerDraw(ply) self:draw(nil, nil, nil, self.sx/2, self.sy/2) end
 ---@param self instance.item
----@param from instance.entity
-function Item:release(from)
+function Item:releaseFromContainer(container)
+    Entity.releaseFromContainer(self, container)
     self:enableHitbox(true)
     self:enableVisible(true)
     self:enableUpdate(true)

@@ -26,9 +26,6 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
     self.animations = nil
     self.walkFrame = 1
 
-    self.inBlock = nil
-    self.contents = {}
-
     ---@type "idle"|"leftRight"
     self.moveType = "idle"
     self.moveSpeed = 0.6
@@ -60,31 +57,22 @@ function Npc.new(x, y, r, sx, sy, width, height, image)
 end
 ---@param self instance.npc
 function Npc:onApplyContents()
-    local cols = Entity:getEntitiesAt(self.x, self.y)
-    for col in pairs(cols) do
-        if col == self then goto continue end
-        if col.flags.block then
-            self:enableVisible(false)
-            self:enableUpdate(false)
-            self.inBlock = col
-            ---@diagnostic disable-next-line: undefined-field
-            col.contents[#col.contents+1] = self
-            return
-        end
-        ::continue::
+    if self.inContainer then
+        self:enableVisible(false)
+        self:enableUpdate(false)
     end
 end
 ---@param self instance.npc
 function Npc:onStackNpcs()
     if not self.canStack then return end
-    if self.inBlock then return end
+    if self.inContainer then return end
 
     local bottom = self:getBounds().bottom
     self.y = self.y + 8
     local cols = self:getCollisions()
     for ent in pairs(cols) do
         ---@diagnostic disable-next-line: undefined-field
-        if ent.flags.npc and ent.canBeStackedOn and (not ent.inBlock) then
+        if ent.flags.npc and ent.canBeStackedOn and (not ent.inContainer) then
             if bottom < ent:getBounds().top then
                 ---@diagnostic disable-next-line: assign-type-mismatch
                 self.stackDown = ent
@@ -211,19 +199,18 @@ function Npc:onUpdate()
     if self.y > 0 then self:despawn() end
 end
 ---@param self instance.npc
----@param from instance.entity
-function Npc:release(from)
+function Npc:releaseFromContainer(container)
+    Entity.releaseFromContainer(self, container)
     self:enableHitbox(true)
     self:enableVisible(true)
     self:enableUpdate(true)
-    self.inBlock = nil
     self.spawned = true
     self.vy = -1.4
 end
 ---@param self instance.npc
 function Npc:onLoadingZoneEntered()
     if self.spawned then return end
-    if self.inBlock then return end
+    if self.inContainer then return end
     if self.stackDown then return end
 
     self.spawned = true
@@ -286,15 +273,7 @@ function Npc:onDestroy(source)
     for _ = 1, 15 do
         Blood.new(self.x, self.y, math.randomfloat(-1.5, 1.5), math.randomfloat(-3, 0.5), self:getBloodColor())
     end
-    local contents = self.contents
-    for i = 1, #contents do
-        local content = contents[i]
-        content.x, content.y = self.x, self.y
-        content:enableVisible(true)
-        content:enableHitbox(true)
-        content:enableUpdate(true)
-        content:release(self)
-    end
+    self:releaseContents()
 end
 ---@param self instance.npc
 function Npc:onHurt(source, amount)
