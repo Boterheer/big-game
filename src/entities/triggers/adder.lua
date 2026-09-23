@@ -26,7 +26,7 @@ end
 function Adder:onApplyContents()
     local cols = self:getCollisions()
     for n in pairs(cols) do
-        print(n)
+        ---@diagnostic disable-next-line: undefined-field
         if n.value then
             if n.x < self.x then self.n1 = n end
             if n.x > self.x then self.n2 = n end
