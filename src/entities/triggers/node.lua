@@ -22,6 +22,7 @@ function Node.new(x, y, r, sx, sy, subType)
 end
 ---@param self instance.property
 function Node:onTriggered(by)
+    Trigger.onTriggered(self, by)
     ---@diagnostic disable-next-line: assign-type-mismatch
     self.value = "logic"
     self:triggerTriggers()

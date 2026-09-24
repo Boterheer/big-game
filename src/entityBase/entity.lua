@@ -152,7 +152,7 @@ end
 function Entity:onTriggered(by) end
 ---@param self instance.entity
 function Entity:triggerTriggers()
-    if self.triggerChain > 500 then self:explode(64, 50) return end
+    if self.triggerChain > 500 then self:explode(64, 50) SCREEN_LOG("stack overflow!", { 1,0,0 }) SCREEN_LOG("check your circuits", { 1,0,0 }) return end
     local trigger = self.trigger
     for i = #trigger, 1, -1 do
         local t = trigger[i]

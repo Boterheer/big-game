@@ -22,6 +22,7 @@ function Pulse.new(x, y, r, sx, sy, subType)
 end
 ---@param self instance.property
 function Pulse:onTriggered(by)
+    Trigger.onTriggered(self, by)
     for i = 1, #self.triggeredBy do
         local t = self.triggeredBy[i]
         ---@diagnostic disable-next-line: param-type-mismatch

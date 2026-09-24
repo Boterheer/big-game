@@ -34,6 +34,7 @@ function Adder.new(x, y, r, sx, sy, subType)
 end
 ---@param self instance.adder
 function Adder:onTriggered(by)
+    Trigger.onTriggered(self, by)
     local operation = {
         function (a, b)
             return a + b

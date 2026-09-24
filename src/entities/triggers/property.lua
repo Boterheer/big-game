@@ -46,6 +46,7 @@ function Property:onTriggered(by)
         if self.value == true then self.value = 1 elseif self.value == false then self.value = 0 end
         self:triggerTriggers()
     elseif self.mode == 2 then
+        Trigger.onTriggered(self, by)
         if not (txt and num) then return end
         local obj = (type(triggerObj.value) == "table") and triggerObj.value or triggerObj
         obj[txt] = num

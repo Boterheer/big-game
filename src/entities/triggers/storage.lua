@@ -45,6 +45,7 @@ function Number:draw(x, y, r, sx, sy, ox, oy)
 end
 ---@param self instance.number
 function Number:onTriggered(by)
+    Trigger.onTriggered(self, by)
     if self.flags.textTrigger then
         self.textValue = by.textValue
         self:triggerTriggers()
