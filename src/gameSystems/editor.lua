@@ -18,6 +18,7 @@ local Property = require("src.entities.triggers.property")
 local Equals = require("src.entities.triggers.equals")
 local Pulse = require("src.entities.triggers.pulse")
 local Node = require("src.entities.triggers.node")
+local OnScreenDetector = require("src.entities.triggers.onScreenDetector")
 local brushes = {
     [0] = { Character },
     [1] = { Ground, BreakableBlock },
@@ -25,7 +26,7 @@ local brushes = {
     [3] = { Foliage },
     [4] = { Flamewall },
     [5] = { Heart, Jumpcoil, FireCannon },
-    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals, Node }
+    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals, Node, OnScreenDetector }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}
@@ -374,7 +375,8 @@ return {
                 end
             else selected = hoveringEnts[1] end
             if selected then
-                selected.value = selected.value + INPUT_AXIS("wheeldown", "wheelup")
+                local precision = (INPUT_CHECK("lalt") and INPUT_CHECK("lctrl")) and 0.1 or INPUT_CHECK("lalt") and 0.001 or INPUT_CHECK("lctrl") and 4 or 1
+                selected.value = selected.value + INPUT_AXIS("wheeldown", "wheelup") * precision
                 if INPUT_CHECK_PRESSED("mouse1") then
                     editingText = true
                 end
@@ -414,7 +416,13 @@ return {
             local trigger = ent.trigger
             for tI = 1, #trigger do
                 local t = trigger[tI]
-                line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
+                if math.abs(ent.x-t.x) > math.abs(ent.y-t.y) then
+                    line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, t.x*GAME_SCALE, ent.y*GAME_SCALE)
+                    line(t.x*GAME_SCALE, ent.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
+                else
+                    line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.x*GAME_SCALE, t.y*GAME_SCALE)
+                    line(ent.x*GAME_SCALE, t.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
+                end
             end
         end
         setColor(1, 1, 1, 1)

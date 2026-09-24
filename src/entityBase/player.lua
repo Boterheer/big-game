@@ -164,6 +164,9 @@ function Player:onTriggered(by)
     self.vy = -self.stats.jumpForce
     self.airTime = math.huge
     self.jumpBuffer = 0
+    self.lastWalljump = false
+    self.wallClimbing = false
+    self.groundLevel = self.y
     self.enableTrail = true
 end
 ---@param self instance.player

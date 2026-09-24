@@ -18,14 +18,29 @@ function Node.new(x, y, r, sx, sy, subType)
     ---@class instance.node: class.node
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Node)
     self:enableVisible(true)
+    self.delay = 0
     return self
 end
----@param self instance.property
+---@param self instance.node
+function Node:onUpdate()
+    self.delay = self.delay - 1
+    if self.delay == 0 then
+        self.lastTrigger = TIME
+        self:triggerTriggers()
+        self:enableUpdate(false)
+    end
+end
+---@param self instance.node
 function Node:onTriggered(by)
     Trigger.onTriggered(self, by)
-    ---@diagnostic disable-next-line: assign-type-mismatch
     self.value = "logic"
-    self:triggerTriggers()
+    if not self.updateEnabled then
+        for i = 1, #self.triggeredBy do
+            local t = self.triggeredBy[i]
+            if t.flags.numberTrigger then self.delay = math.floor(t.value*120) break end
+        end
+        if self.delay > 0 then self:enableUpdate(true) else self:triggerTriggers() end
+    end
 end
 
 return Node

@@ -49,6 +49,7 @@ function Property:onTriggered(by)
         Trigger.onTriggered(self, by)
         if not (txt and num) then return end
         local obj = (type(triggerObj.value) == "table") and triggerObj.value or triggerObj
+        if type(obj[txt]) == "boolean" then num = num > 0 end
         obj[txt] = num
         self:triggerTriggers()
     elseif self.mode == 3 then
