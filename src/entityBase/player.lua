@@ -192,6 +192,8 @@ function Player:onUpdate()
     self.dropItemPressed = INPUT_CHECK_PRESSED(self.controls.dropItem)
     self.dropItemHeld = INPUT_CHECK(self.controls.dropItem)
 
+    self:triggerTriggers()
+
     local stats = self.stats
 
     self.jumpBuffer = self.jumpBuffer - 1

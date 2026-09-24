@@ -2,11 +2,22 @@
 local Adder = setmetatable({}, Trigger)
 Adder.__index = Adder
 
-local image = Entity.constructImg("assets/triggers/adder.png", {
-    { x=0, y=0, width=16, height=16 }
-}, 24, 24, 250)
+local images = {
+    Entity.constructImg("assets/triggers/add.png", {
+        { x=0, y=0, width=16, height=16 }
+    }, 24, 24, 250),
+    Entity.constructImg("assets/triggers/subtract.png", {
+        { x=0, y=0, width=16, height=16 }
+    }, 24, 24, 250),
+    Entity.constructImg("assets/triggers/multiply.png", {
+        { x=0, y=0, width=16, height=16 }
+    }, 24, 24, 250),
+    Entity.constructImg("assets/triggers/divide.png", {
+        { x=0, y=0, width=16, height=16 }
+    }, 24, 24, 250)
+}
 
-Adder.editorImages = { image }
+Adder.editorImages = images
 
 ---@param x number
 ---@param y number
@@ -16,18 +27,33 @@ Adder.editorImages = { image }
 ---@param subType number
 function Adder.new(x, y, r, sx, sy, subType)
     ---@class instance.adder: class.adder
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, image), Adder)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, images[subType]), Adder)
     self:enableVisible(true)
+    self.operation = subType
     return self
 end
 ---@param self instance.adder
 function Adder:onTriggered(by)
+    local operation = {
+        function (a, b)
+            return a + b
+        end,
+        function (a, b)
+            return a - b
+        end,
+        function (a, b)
+            return a * b
+        end,
+        function (a, b)
+            return a / b
+        end
+    }
+
     local triggeredBy = self.triggeredBy
     self.value = nil
     for i = 1, #triggeredBy do
         local t = triggeredBy[i]
-        ---@diagnostic disable-next-line: undefined-field
-        if t.value then if not self.value then self.value = t.value else self.value = self.value + t.value end end
+        if type(t.value) == "number" then if not self.value then self.value = t.value else self.value = operation[self.operation](self.value, t.value) end end
     end
     if not self.value then self.value = 0 end
     self:triggerTriggers()

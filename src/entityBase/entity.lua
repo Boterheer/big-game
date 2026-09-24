@@ -119,6 +119,9 @@ function Entity.new(transform, collisionBox, image)
     ---@type instance.entity[]
     self.triggeredBy = {}
 
+    self.value = 0
+    self.textValue = ""
+
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
     self.myRows = {rowMin, rowMax}

@@ -18,6 +18,7 @@ function Area.new(x, y, r, sx, sy, subType)
     ---@class instance.area: class.area
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Area)
     self.width, self.height = self.width * sx, self.height * sy
+    self.ent = nil
     self:enableVisible(true)
     self:updateHitbox()
     return self
@@ -25,6 +26,15 @@ end
 function Area:onLevelStarted() end
 ---@param self instance.area
 function Area:onOverlapped(by)
+    if #self.triggeredBy > 0 then
+        local filter = false
+        for i = 1, #self.triggeredBy do
+            local t = self.triggeredBy[i]
+            if t.flags.textTrigger and by.flags[t.textValue] then filter = true break end
+        end
+        if not filter then return end
+    end
+    self.ent = by
     self:triggerTriggers()
 end
 

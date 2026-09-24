@@ -11,9 +11,12 @@ local BreakableBlock = require("src.entities.levelBuilding.breakableBlock")
 local Jumpcoil = require("src.entities.items.jumpcoil")
 local FireCannon = require("src.entities.items.fireCannon")
 local Area = require("src.entities.triggers.area")
-local Number = require("src.entities.triggers.number")
+local Number = require("src.entities.triggers.storage")
 local Ticker = require("src.entities.triggers.ticker")
 local Adder = require("src.entities.triggers.adder")
+local Property = require("src.entities.triggers.property")
+local Equals = require("src.entities.triggers.equals")
+local Pulse = require("src.entities.triggers.pulse")
 local brushes = {
     [0] = { Character },
     [1] = { Ground, BreakableBlock },
@@ -21,12 +24,12 @@ local brushes = {
     [3] = { Foliage },
     [4] = { Flamewall },
     [5] = { Heart, Jumpcoil, FireCannon },
-    [6] = { Area, Number, Ticker, Adder }
+    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}
 local uid = 0
----@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table }
+---@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table, value: number, textValue: string }
 ---@type placedEnt[]
 local placed = {}
 local active = true
@@ -80,7 +83,10 @@ end
 function IS_EDITOR_ACTIVE()
     return active
 end
+local editingText = false
 function EDITOR_SWITCH()
+    if editingText then return end
+
     active = not active
     if active then
         FreezeFrames = 0
@@ -103,15 +109,32 @@ function EDITOR_SWITCH()
     for i = 1, #placed do
         local ent = placed[i]
         local spawned = ent.spawned
+        spawned.value = ent.value
+        spawned.textValue = ent.textValue
         spawned.inContainer = ent.inContent and ent.inContent.spawned or nil
         spawned.contains = {}
         for cI = 1, #ent.content do
             spawned.contains[#spawned.contains+1] = ent.content[cI].spawned
         end
+        table.sort(ent.trigger, function (a, b)
+            local aDx, aDy = ent.x-a.x, ent.y-a.y
+            local bDx, bDy = ent.x-b.x, ent.y-b.y
+            local aD = aDx*aDx + aDy*aDy
+            local bD = bDx*bDx + bDy*bDy
+            return aD<bD
+        end)
         for tI = 1, #ent.trigger do
             local t = ent.trigger[tI].spawned
             spawned.trigger[#spawned.trigger+1] = t
-            t.triggeredBy[#t.triggeredBy+1] = spawned
+            local triggeredBy = t.triggeredBy
+            triggeredBy[#triggeredBy+1] = spawned
+            table.sort(triggeredBy, function (a, b)
+                local aDx, aDy = t.x-a.x, t.y-a.y
+                local bDx, bDy = t.x-b.x, t.y-b.y
+                local aD = aDx*aDx + aDy*aDy
+                local bD = bDx*bDx + bDy*bDy
+                return aD<bD
+            end)
         end
     end
     Entity:applyContents()
@@ -127,7 +150,7 @@ function love.quit()
         local trigger = ""
         local triggers = ent.trigger
         for tI = 1, #triggers do trigger = trigger..triggers[tI].uid.."," end
-        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."}},"
+        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."},value="..ent.value..",textValue=\""..ent.textValue.."\"},"
     end
     file = file.."}"
     save("level", file)
@@ -139,9 +162,19 @@ local sx, sy = 1, 1
 local placing = false
 local link = {}
 local selected = nil
+local backSpaceCd = 0
+
+function love.textinput(txt)
+    if not editingText then return end
+    if not selected then return end
+    selected.textValue = selected.textValue..txt
+end
 
 local lgDraw = love.graphics.draw
 local setColor = love.graphics.setColor
+local line = love.graphics.line
+local lgPrint = love.graphics.print
+local setFont = love.graphics.setFont
 local read = love.filesystem.read
 return {
     load = function ()
@@ -164,12 +197,15 @@ return {
         uid = uid + 1
     end,
     update = function ()
-        if INPUT_CHECK_PRESSED("z") then mode = "place" end
-        if INPUT_CHECK_PRESSED("x") then mode = "move" end
-        if INPUT_CHECK_PRESSED("c") then mode = "link" end
+        if not editingText then
+            if INPUT_CHECK_PRESSED("z") then mode = "place" end
+            if INPUT_CHECK_PRESSED("x") then mode = "move" end
+            if INPUT_CHECK_PRESSED("c") then mode = "link" end
+            if INPUT_CHECK_PRESSED("v") then mode = "edit" end
 
-        local speed = INPUT_CHECK("lshift") and 8 or 2.4
-        CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
+            local speed = INPUT_CHECK("lshift") and 8 or 2.4
+            CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
+        end
 
         local pxBef, pyBef = px, py
         px, py = WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y
@@ -221,7 +257,9 @@ return {
                         inContent = contents,
                         content = {},
                         uid = uid,
-                        trigger = {}
+                        trigger = {},
+                        value = 0,
+                        textValue = "text"
                     }
                     if contents then
                         contents.content[#contents.content+1] = new
@@ -245,7 +283,9 @@ return {
                     brush = {brush[1], brush[2], brush[3]},
                     content = {},
                     uid = uid,
-                    trigger = {}
+                    trigger = {},
+                    value = 0,
+                    textValue = "text"
                 }
                 uid = uid + 1
                 addToPlacedQuad(new)
@@ -308,6 +348,29 @@ return {
                 if hoveringEnts[1] then hoveringEnts[1].trigger = {} end
             end
         end
+
+        if mode == "edit" then
+            if editingText then
+                if selected then
+                    if INPUT_CHECK_PRESSED("return") then editingText = false end
+                    backSpaceCd = backSpaceCd - 1
+                    if INPUT_CHECK_PRESSED("backspace") and (#selected.textValue > 0) then
+                        backSpaceCd = 60
+                        selected.textValue = string.sub(selected.textValue, 1, #selected.textValue-1)
+                    end
+                    if INPUT_CHECK("backspace") and (backSpaceCd < 0) and (#selected.textValue > 0) then
+                        backSpaceCd = 4
+                        selected.textValue = string.sub(selected.textValue, 1, #selected.textValue-1)
+                    end
+                end
+            else selected = hoveringEnts[1] end
+            if selected then
+                selected.value = selected.value + INPUT_AXIS("wheeldown", "wheelup")
+                if INPUT_CHECK_PRESSED("mouse1") then
+                    editingText = true
+                end
+            end
+        end
     end,
     draw = function ()
         local quads = getQuadsInRect(CAMERA_POSITION.x, CAMERA_POSITION.y, GAME_SIZE.WIDTH+QUAD_SIZE*2, GAME_SIZE.HEIGHT+QUAD_SIZE*2)
@@ -337,17 +400,25 @@ return {
             lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
             local contents = ent.inContent
             if contents then
-                love.graphics.line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, contents.x*GAME_SCALE, contents.y*GAME_SCALE)
+                line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, contents.x*GAME_SCALE, contents.y*GAME_SCALE)
             end
             local trigger = ent.trigger
             for tI = 1, #trigger do
                 local t = trigger[tI]
-                love.graphics.line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
+                line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
             end
         end
         setColor(1, 1, 1, 1)
     end,
     uiDraw = function ()
+        if mode == "edit" then
+            if selected then
+                setFont(FONT)
+                lgPrint(editingText and selected.textValue or selected.value, (px-CAMERA_POSITION.x)*GAME_SCALE, (py-CAMERA_POSITION.y)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
+                setFont(DEFAULTFONT)
+            end
+            return
+        end
         local current = (mode == "place") and (brushes[brush[1]][brush[2]].editorImages[brush[3]]) or (mode == "move") and (selected and brushes[selected.brush[1]][selected.brush[2]].editorImages[selected.brush[3]])
         if not current then return end
         local q = current.quads[1]
@@ -359,10 +430,12 @@ return {
         brush[3] = 1
     end,
     cycleBrush = function (y)
+        if y == 0 then return end
         if INPUT_CHECK("lshift") then
             brush[3] = (brush[3] - 1 + y) % #brushes[brush[1]][brush[2]].editorImages + 1
             return
         end
         brush[2] = (brush[2] - 1 + y) % #brushes[brush[1]] + 1
+        brush[3] = 1
     end
 }
