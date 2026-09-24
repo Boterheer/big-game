@@ -35,4 +35,5 @@ function Block:onDestroy(source)
     if not source then return end
 
     self:releaseContents()
+    self:triggerTriggers()
 end

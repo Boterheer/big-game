@@ -30,11 +30,11 @@ function Number:draw(x, y, r, sx, sy, ox, oy)
     setFont(DEFAULTFONT)
 end
 ---@param self instance.number
-function Number:releaseFromContainer(container)
+function Number:onTriggered(by)
     ---@diagnostic disable-next-line: undefined-field
-    if container.value then self.value = container.value else
+    if by.value then self.value = by.value else
     self.value = self.value + 1 end
-    self:releaseContents()
+    self:triggerTriggers()
 end
 
 return Number

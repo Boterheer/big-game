@@ -19,13 +19,13 @@ function Area.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Area)
     self.width, self.height = self.width * sx, self.height * sy
     self:enableVisible(true)
-    self:enableHitbox(true)
+    self:updateHitbox()
     return self
 end
 function Area:onLevelStarted() end
 ---@param self instance.area
 function Area:onOverlapped(by)
-    self:releaseContents()
+    self:triggerTriggers()
 end
 
 return Area

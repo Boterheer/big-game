@@ -18,26 +18,19 @@ function Adder.new(x, y, r, sx, sy, subType)
     ---@class instance.adder: class.adder
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, image), Adder)
     self:enableVisible(true)
-    self.n1 = nil
-    self.n2 = nil
     return self
 end
 ---@param self instance.adder
-function Adder:onApplyContents()
-    local cols = self:getCollisions()
-    for n in pairs(cols) do
+function Adder:onTriggered(by)
+    local triggeredBy = self.triggeredBy
+    self.value = nil
+    for i = 1, #triggeredBy do
+        local t = triggeredBy[i]
         ---@diagnostic disable-next-line: undefined-field
-        if n.value then
-            if n.x < self.x then self.n1 = n end
-            if n.x > self.x then self.n2 = n end
-        end
+        if t.value then if not self.value then self.value = t.value else self.value = self.value + t.value end end
     end
-end
----@param self instance.adder
-function Adder:releaseFromContainer(container)
-    if not (self.n1 and self.n2) then return end
-    self.value = self.n1.value + self.n2.value
-    self:releaseContents()
+    if not self.value then self.value = 0 end
+    self:triggerTriggers()
 end
 
 return Adder

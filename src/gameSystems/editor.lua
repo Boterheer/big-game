@@ -26,10 +26,11 @@ local brushes = {
 ---@type [number, number, number]
 local brush = {0, 1, 1}
 local uid = 0
----@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number], uid: number, content: table[], inContent: table, spawned: table }
+---@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table }
 ---@type placedEnt[]
 local placed = {}
 local active = true
+local mode = "place"
 
 local QUAD_SIZE = 128
 ---@type {[string]: {[placedEnt]: true}}
@@ -44,6 +45,7 @@ end
 
 ---@param ent placedEnt
 local function addToPlacedQuad(ent)
+    if not ent then return end
     local key = toKey(math.floor(ent.x/QUAD_SIZE), math.floor(ent.y/QUAD_SIZE))
     local q = placedHash[key] or {}
     q[ent] = true
@@ -51,6 +53,7 @@ local function addToPlacedQuad(ent)
 end
 ---@param ent placedEnt
 local function removeFromPlacedQuad(ent)
+    if not ent then return end
     local key = toKey(math.floor(ent.x/QUAD_SIZE), math.floor(ent.y/QUAD_SIZE))
     local q = placedHash[key] or {}
     q[ent] = nil
@@ -99,10 +102,16 @@ function EDITOR_SWITCH()
     end
     for i = 1, #placed do
         local ent = placed[i]
-        ent.spawned.inContainer = ent.inContent and ent.inContent.spawned or nil
-        ent.spawned.contains = {}
+        local spawned = ent.spawned
+        spawned.inContainer = ent.inContent and ent.inContent.spawned or nil
+        spawned.contains = {}
         for cI = 1, #ent.content do
-            ent.spawned.contains[#ent.spawned.contains+1] = ent.content[cI].spawned
+            spawned.contains[#spawned.contains+1] = ent.content[cI].spawned
+        end
+        for tI = 1, #ent.trigger do
+            local t = ent.trigger[tI].spawned
+            spawned.trigger[#spawned.trigger+1] = t
+            t.triggeredBy[#t.triggeredBy+1] = spawned
         end
     end
     Entity:applyContents()
@@ -115,7 +124,10 @@ function love.quit()
     local file = "return{"
     for i = 1, #placed do
         local ent = placed[i]
-        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={}},"
+        local trigger = ""
+        local triggers = ent.trigger
+        for tI = 1, #triggers do trigger = trigger..triggers[tI].uid.."," end
+        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."}},"
     end
     file = file.."}"
     save("level", file)
@@ -126,6 +138,7 @@ local r = 0
 local sx, sy = 1, 1
 local placing = false
 local link = {}
+local selected = nil
 
 local lgDraw = love.graphics.draw
 local setColor = love.graphics.setColor
@@ -142,11 +155,19 @@ return {
             for cI = 1, #placed do
                 local content = placed[cI]
                 if ent.inContent and (content.uid == ent.inContent) then ent.inContent = content content.content[#content.content+1] = ent end
+                local triggers = ent.trigger
+                for tI = 1, #triggers do
+                    if content.uid == triggers[tI] then triggers[tI] = content end
+                end
             end
         end
         uid = uid + 1
     end,
     update = function ()
+        if INPUT_CHECK_PRESSED("z") then mode = "place" end
+        if INPUT_CHECK_PRESSED("x") then mode = "move" end
+        if INPUT_CHECK_PRESSED("c") then mode = "link" end
+
         local speed = INPUT_CHECK("lshift") and 8 or 2.4
         CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
 
@@ -157,16 +178,6 @@ return {
             px, py = math.floor(px/16)*16+8, math.floor(py/16)*16+8
         end
         local diffPx, diffPy = px-pxBef, py-pyBef
-        if INPUT_CHECK("r") then
-            r = r + diffPx/16*math.rad(45)
-        end
-        if INPUT_CHECK("f") then
-            sx, sy = sx + diffPx/16, sy + diffPy/16
-        end
-        if INPUT_CHECK_PRESSED("t") then
-            r = 0
-            sx, sy = 1, 1
-        end
 
         local hoveringEnts = {}
         local quad = placedHash[toKey(math.floor(px/QUAD_SIZE), math.floor(py/QUAD_SIZE))]
@@ -177,6 +188,19 @@ return {
                     hoveringEnts[#hoveringEnts+1] = ent
                 end
             end
+        end
+
+        if mode == "place" then
+
+        if INPUT_CHECK("r") then
+            r = r + diffPx/16*math.rad(45)
+        end
+        if INPUT_CHECK("f") then
+            sx, sy = sx + diffPx/16, sy + diffPy/16
+        end
+        if INPUT_CHECK_PRESSED("t") then
+            r = 0
+            sx, sy = 1, 1
         end
 
         if not INPUT_CHECK("mouse1") then placing = false end
@@ -196,7 +220,8 @@ return {
                         brush = {brush[1], brush[2], brush[3]},
                         inContent = contents,
                         content = {},
-                        uid = uid
+                        uid = uid,
+                        trigger = {}
                     }
                     if contents then
                         contents.content[#contents.content+1] = new
@@ -219,7 +244,8 @@ return {
                     sx = sx, sy = sy,
                     brush = {brush[1], brush[2], brush[3]},
                     content = {},
-                    uid = uid
+                    uid = uid,
+                    trigger = {}
                 }
                 uid = uid + 1
                 addToPlacedQuad(new)
@@ -237,10 +263,49 @@ return {
                     for contentI = 1, #ent.content do
                         ent.content[contentI].inContent = nil
                     end
-                    for placedI = 1, #placed do
-                        if placed[placedI] == ent then table.remove(placed, placedI) break end
+                    for placedI = #placed, 1, -1 do
+                        local placedEnt = placed[placedI]
+                        for tI = 1, #placedEnt.trigger do
+                            if placedEnt.trigger[tI] == ent then table.remove(placedEnt.trigger, tI) end
+                        end
+                        if placedEnt == ent then table.remove(placed, placedI) end
                     end
                 end
+            end
+        end
+
+        end
+
+        if mode == "move" then
+            if selected then
+                if INPUT_CHECK_RELEASED("mouse1") then
+                    selected.x, selected.y = px, py
+                    addToPlacedQuad(selected)
+                    selected = nil
+                end
+            else
+                if INPUT_CHECK_PRESSED("mouse1") then
+                    selected = hoveringEnts[1]
+                    removeFromPlacedQuad(selected)
+                end
+            end
+        end
+
+        if mode == "link" then
+            if selected then
+                if INPUT_CHECK_RELEASED("mouse1") then
+                    if hoveringEnts[1] then
+                        selected.trigger[#selected.trigger+1] = hoveringEnts[1]
+                        selected = nil
+                    end
+                end
+            else
+                if INPUT_CHECK_PRESSED("mouse1") then
+                    selected = hoveringEnts[1]
+                end
+            end
+            if INPUT_CHECK("mouse2") then
+                if hoveringEnts[1] then hoveringEnts[1].trigger = {} end
             end
         end
     end,
@@ -274,11 +339,17 @@ return {
             if contents then
                 love.graphics.line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, contents.x*GAME_SCALE, contents.y*GAME_SCALE)
             end
+            local trigger = ent.trigger
+            for tI = 1, #trigger do
+                local t = trigger[tI]
+                love.graphics.line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
+            end
         end
         setColor(1, 1, 1, 1)
     end,
     uiDraw = function ()
-        local current = brushes[brush[1]][brush[2]].editorImages[brush[3]]
+        local current = (mode == "place") and (brushes[brush[1]][brush[2]].editorImages[brush[3]]) or (mode == "move") and (selected and brushes[selected.brush[1]][selected.brush[2]].editorImages[selected.brush[3]])
+        if not current then return end
         local q = current.quads[1]
         lgDraw(current.image, q.quad, (px-CAMERA_POSITION.x)*GAME_SCALE, (py-CAMERA_POSITION.y)*GAME_SCALE, r, sx*GAME_SCALE, sy*GAME_SCALE, q.width/2, q.height/2)
     end,

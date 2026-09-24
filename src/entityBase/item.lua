@@ -152,6 +152,7 @@ function Item:onUpdate()
                 self:enableUpdate(false)
                 self:enableVisible(false)
                 self:releaseContents()
+                self:triggerTriggers()
                 ---@diagnostic disable-next-line: param-type-mismatch
                 ItemPickup.new(self.x, self.y, self.rotation, self.sx, self.sy, self.imageData, self.quad, col)
             end

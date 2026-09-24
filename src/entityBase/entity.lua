@@ -114,6 +114,10 @@ function Entity.new(transform, collisionBox, image)
     self.inContainer = nil
     ---@type instance.entity[]
     self.contains = {}
+    ---@type instance.entity[]
+    self.trigger = {}
+    ---@type instance.entity[]
+    self.triggeredBy = {}
 
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
@@ -137,6 +141,16 @@ end
 function Entity:releaseContents()
     for cI = #self.contains, 1, -1 do
         self.contains[cI]:releaseFromContainer(self)
+    end
+end
+---@param self instance.entity
+---@param by instance.entity
+function Entity:onTriggered(by) end
+---@param self instance.entity
+function Entity:triggerTriggers()
+    local trigger = self.trigger
+    for i = 1, #trigger do
+        trigger[i]:onTriggered(self)
     end
 end
 
@@ -175,7 +189,6 @@ function Entity:updateAll()
         local ent = upd[i]
         ent:onUpdate()
         ent:updateSprite()
-        local colList = {}
         local cols = ent:getCollisions()
         for col in pairs(cols) do col:onOverlapped(ent) end
         ent.healthBarVisible = ent.healthBarVisible - 1
@@ -222,6 +235,14 @@ function Entity:destroy(source)
         for i = 1, #inContainer.contains do
             local c = inContainer.contains[i]
             if c == self then table.remove(inContainer.contains, i) break end
+        end
+    end
+    local trigger = self.trigger
+    while #trigger > 0 do
+        local t = table.remove(trigger)
+        local tBy = t.triggeredBy
+        for i = 1, #tBy do
+            if tBy[i] == self then table.remove(tBy, i) break end
         end
     end
     TRAIL_END(self)

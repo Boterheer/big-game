@@ -24,6 +24,10 @@ function BreakableBlock.new(x, y, r, sx, sy, subType)
     return self
 end
 ---@param self instance.breakableBlock
+function BreakableBlock:onTriggered(by)
+    self:destroy(by)
+end
+---@param self instance.breakableBlock
 function BreakableBlock:onDestroy(source)
     Block.onDestroy(self, source)
     if not source then return end

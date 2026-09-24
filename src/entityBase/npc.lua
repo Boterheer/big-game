@@ -90,6 +90,10 @@ function Npc:onLevelStarted()
     self:enableHitbox(false)
 end
 ---@param self instance.npc
+function Npc:onTriggered(by)
+    self.vy = -1
+end
+---@param self instance.npc
 function Npc:animateWalk()
     if not self.animations then return end
     self.walkFrame = self.walkFrame + math.abs(self.vx) * self.animations.walk.speed
@@ -285,6 +289,7 @@ function Npc:onHurt(source, amount)
         text = txt,
         startVy = -0.2, shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
     })
+    self:triggerTriggers()
     return amount
 end
 ---@param self instance.npc

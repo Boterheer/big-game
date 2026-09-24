@@ -159,6 +159,14 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     return self
 end
 ---@param self instance.player
+function Player:onTriggered(by)
+    self.falling = false
+    self.vy = -self.stats.jumpForce
+    self.airTime = math.huge
+    self.jumpBuffer = 0
+    self.enableTrail = true
+end
+---@param self instance.player
 function Player:unequipHeld()
     local equipped = self.hotbar[self.equipped]
     if not equipped then return end

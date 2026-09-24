@@ -23,7 +23,7 @@ function Ticker.new(x, y, r, sx, sy, subType)
 end
 ---@param self instance.ticker
 function Ticker:onUpdate()
-    self:releaseContents()
+    self:triggerTriggers()
 end
 
 return Ticker
