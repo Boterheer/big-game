@@ -192,6 +192,7 @@ function Player:onUpdate()
     self.dropItemPressed = INPUT_CHECK_PRESSED(self.controls.dropItem)
     self.dropItemHeld = INPUT_CHECK(self.controls.dropItem)
 
+    self.value = self
     self:triggerTriggers()
 
     local stats = self.stats
@@ -284,6 +285,12 @@ function Player:onUpdate()
         end
         self:destroy()
     end
+end
+---@param self instance.player
+function Player:onExploded(by, damage)
+    Entity.onExploded(self, by, damage)
+    self.enableTrail = true
+    self.falling = false
 end
 ---@param self instance.player
 function Player:draw()

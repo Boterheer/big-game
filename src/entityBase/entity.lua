@@ -118,6 +118,7 @@ function Entity.new(transform, collisionBox, image)
     self.trigger = {}
     ---@type instance.entity[]
     self.triggeredBy = {}
+    self.triggerChain = 0
 
     self.value = 0
     self.textValue = ""
@@ -151,9 +152,64 @@ end
 function Entity:onTriggered(by) end
 ---@param self instance.entity
 function Entity:triggerTriggers()
+    if self.triggerChain > 500 then self:explode(64, 50) return end
     local trigger = self.trigger
-    for i = 1, #trigger do
-        trigger[i]:onTriggered(self)
+    for i = #trigger, 1, -1 do
+        local t = trigger[i]
+        t.triggerChain = self.triggerChain + 1
+        t:onTriggered(self)
+    end
+end
+local explode = love.graphics.newImage("assets/particles/explosion.png")
+local circle = love.graphics.newImage("assets/particles/circle.png")
+---@param self instance.entity
+---@param by instance.entity
+---@param damage number
+function Entity:onExploded(by, damage)
+    self:hurt(by, damage)
+end
+---@param self instance.entity
+---@param size number
+---@param damage number
+function Entity:explode(size, damage)
+    CameraShake = 30
+    CameraShakeIntensity = 2
+    CameraShakeRate = 2
+    for _ = 1, math.ceil(math.pi*size*size)*0.01 do
+        local dx, dy = math.randomfloat(-1, 1), math.randomfloat(-1, 1)
+        local len = math.sqrt(dx*dx+dy*dy)
+        local ndx, ndy = dx/len*size*math.randomfloat(0, 1), dy/len*size*math.randomfloat(0, 1)
+        if (dx == 0) and (dy == 0) then ndx, ndy = 0, 0 end
+
+        local scale = math.randomfloat(0.02, 0.06)
+        local shrink = math.randomfloat(0.9, 0.94)
+        PARTICLE_SPAWN(self.x+ndx, self.y+ndy, 0, scale, scale, circle, { 1,1,1 }, false, 128, 128, {
+            shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.003,
+            startVx = -ndx*0.02, startVy = -ndy*0.02
+        })
+    end
+    for _ = 1, 10 do
+        local vx, vy = math.randomfloat(-1, 1), math.randomfloat(-1, 1)
+        local len = math.sqrt(vx*vx+vy*vy)
+        vx, vy = vx/len, vy/len
+        local spd = math.randomfloat(size/60-0.5, size/60+0.5)
+        local shrink = math.randomfloat(0.94, 0.96)
+        PARTICLE_SPAWN(self.x, self.y, 0, 1.5, 1.5, explode, { 1,1,1 }, false, 16, 16, {
+            shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.1,
+            startVx = vx*spd, startVy = vy*spd
+        })
+    end
+    self:destroy()
+    local ents = Entity:getEntitiesInRect(self.x, self.y, size, size)
+    for ent in pairs(ents) do
+        local dx, dy = ent.x-self.x, ent.y-self.y
+        local dist = math.sqrt(dx*dx+dy*dy)
+        if dist <= size then
+            local invDist = 1-(dist/size)
+            local ndx, ndy = dx/dist, dy/dist
+            ent.vx, ent.vy = ndx*invDist*6, ndy*invDist*6
+            ent:onExploded(self, damage)
+        end
     end
 end
 

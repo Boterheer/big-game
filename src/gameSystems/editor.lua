@@ -17,6 +17,7 @@ local Adder = require("src.entities.triggers.adder")
 local Property = require("src.entities.triggers.property")
 local Equals = require("src.entities.triggers.equals")
 local Pulse = require("src.entities.triggers.pulse")
+local Node = require("src.entities.triggers.node")
 local brushes = {
     [0] = { Character },
     [1] = { Ground, BreakableBlock },
@@ -24,7 +25,7 @@ local brushes = {
     [3] = { Foliage },
     [4] = { Flamewall },
     [5] = { Heart, Jumpcoil, FireCannon },
-    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals }
+    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals, Node }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}
@@ -143,7 +144,7 @@ function EDITOR_SWITCH()
     placedHash = {}
 end
 local save = love.filesystem.write
-function love.quit()
+local function saveLevel()
     local file = "return{"
     for i = 1, #placed do
         local ent = placed[i]
@@ -154,6 +155,14 @@ function love.quit()
     end
     file = file.."}"
     save("level", file)
+end
+function love.quit()
+    saveLevel()
+end
+function love.errorhandler(msg)
+    saveLevel()
+    print(msg)
+    love.timer.sleep(10)
 end
 
 local px, py = 0, 0

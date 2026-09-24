@@ -63,7 +63,7 @@ function LOAD_SONG(path)
     return { song=song, data=data, peak=peak, rate=data:getSampleRate(), channels=channels }
 end
 
-FONT = love.graphics.newImageFont("assets/font.png", "I1234567890+-.abcdefghijklmnopqrstuvwxyz!?,:()[]{} ")
+FONT = love.graphics.newImageFont("assets/font.png", "I1234567890+-.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?,:()[]{} ")
 
 local updateInput = require("src.gameSystems.input")
 local particles = require("src.gameSystems.particle")

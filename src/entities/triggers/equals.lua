@@ -48,7 +48,7 @@ function Equals:onTriggered(by)
     for i = 1, #triggeredBy do
         local t = triggeredBy[i]
         if t ~= by then
-            if comp[self.comp](t.value, by.value) then self:triggerTriggers() end
+            if comp[self.comp](by.value, t.value) then self:triggerTriggers() end
         end
     end
 end

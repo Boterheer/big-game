@@ -32,26 +32,28 @@ end
 ---@param self instance.property
 function Property:onTriggered(by)
     local num, txt
+    local triggerObj = by
     for i = 1, #self.triggeredBy do
         local t = self.triggeredBy[i]
         if t.flags.numberTrigger then num = t.value
         elseif t.flags.textTrigger then txt = t.textValue
-        elseif by.value == "logic" then by = t end
+        elseif (t ~= by) and (by.value == "logic") then triggerObj = t end
     end
 
     if self.mode == 1 then
         if not txt then return end
-        self.value = (type(by.value) == "table") and by.value[txt] or by[txt]
+        self.value = (type(triggerObj.value) == "table") and triggerObj.value[txt] or triggerObj[txt]
+        if self.value == true then self.value = 1 elseif self.value == false then self.value = 0 end
         self:triggerTriggers()
     elseif self.mode == 2 then
         if not (txt and num) then return end
-        local obj = (type(by.value) == "table") and by.value or by
+        local obj = (type(triggerObj.value) == "table") and triggerObj.value or triggerObj
         obj[txt] = num
         self:triggerTriggers()
     elseif self.mode == 3 then
         if not txt then return end
         ---@diagnostic disable-next-line: undefined-field
-        self.value = (type(by.value) == "table") and (by.value.flags[txt] and 1 or 0) or (by.flags[txt] and 1 or 0)
+        self.value = (type(triggerObj.value) == "table") and (triggerObj.value.flags[txt] and 1 or 0) or (triggerObj.flags[txt] and 1 or 0)
         self:triggerTriggers()
     end
 end

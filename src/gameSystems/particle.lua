@@ -55,7 +55,7 @@ local function despawn(par, i)
         for bgI = 1, #bgParticles do if bgParticles[bgI] == par then table.remove(bgParticles, bgI) break end end
     end
     table.remove(particles, i)
-    if par.processMaterial.onDespawn then par.processMaterial.onDespawn() end
+    if par.processMaterial.onDespawn then par.processMaterial.onDespawn(par) end
 end
 
 local default = love.graphics.getFont()

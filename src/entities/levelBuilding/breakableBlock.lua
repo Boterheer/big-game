@@ -28,6 +28,10 @@ function BreakableBlock:onTriggered(by)
     self:destroy(by)
 end
 ---@param self instance.breakableBlock
+function BreakableBlock:onExploded(by, damage)
+    self:destroy(by)
+end
+---@param self instance.breakableBlock
 function BreakableBlock:onDestroy(source)
     Block.onDestroy(self, source)
     if not source then return end
