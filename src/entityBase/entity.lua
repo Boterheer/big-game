@@ -123,6 +123,9 @@ function Entity.new(transform, collisionBox, image)
     self.value = 0
     self.textValue = ""
 
+    self.spawnParFlagBurning = 0
+    self.spawnParFlagElectrocuted = 0
+
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
     self.myRows = {rowMin, rowMax}
@@ -239,6 +242,9 @@ function Entity:enableUpdate(enable)
 end
 ---@param self instance.entity
 function Entity:onUpdate() end
+local fire = love.graphics.newImage("assets/particles/fire.png")
+local electricity = love.graphics.newImage("assets/particles/electricity.png")
+local glow = love.graphics.newImage("assets/particles/glow.png")
 ---@param self class.entity
 function Entity:updateAll()
     ---@type instance.entity[]
@@ -322,6 +328,13 @@ function Entity:onHurt(source, amount) return amount end
 function Entity:hurt(source, amount)
     amount = self:onHurt(source, amount or source.damage)
     if amount <= 0 then return end
+    if source.flags.projectile then
+        ---@diagnostic disable-next-line: undefined-field
+        for i = 1, #source.applyFlags do
+            ---@diagnostic disable-next-line: undefined-field
+            self.flags[source.applyFlags[i]] = true
+        end
+    end
     self.oldHealthBarFilled = self.health/self.maxHealth
     self.health = self.health - amount
     self:showHealthbar()
@@ -744,6 +757,32 @@ local setColor = love.graphics.setColor
 function Entity:draw(x, y, r, sx, sy, ox, oy)
     local q = self.quads[self.quad]
     draw(self.image, q.quad, ((x or self.x)+self.sprOffX)*GAME_SCALE, ((y or self.y)+self.sprOffY)*GAME_SCALE, r or self.rotation, (sx or self.sx)*GAME_SCALE, (sy or self.sy)*GAME_SCALE, q.width/2 + (ox or 0), q.height/2 + (oy or 0))
+    if self.flags.burning then
+        if TIME > self.spawnParFlagBurning then
+            local fireX, fireY = self.x+math.random(-8, 8), self.y+math.random(-8, 8)
+            PARTICLE_SPAWN(fireX, fireY, 0, 1, 1, fire, { 1,1,1 }, false, 1.5, 1.5, {
+                fade = 0.02
+            })
+            PARTICLE_SPAWN(fireX, fireY, 0, 0.1, 0.1, glow, { 0.9, 0.1, 0.02 }, true, 128, 128, {
+                shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
+            })
+            self.spawnParFlagBurning = TIME + math.random(5, 12)
+        end
+    end
+    if self.flags.electrocuted then
+        if TIME > self.spawnParFlagElectrocuted then
+            local dx, dy = math.random(-8, 8), math.random(-8, 8)
+            local rot = math.randomfloat(0, math.pi*2)
+            PARTICLE_SPAWN(self.x+dx, self.y+dy, rot, 0.08, 0.1, glow, { 0.1,0.4,0.8 }, true, 128, 128, {
+                alpha = 0.5,
+                shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.004
+            })
+            PARTICLE_SPAWN(self.x+dx, self.y+dy, rot, 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
+                shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
+            })
+            self.spawnParFlagElectrocuted = TIME + math.random(5, 12)
+        end
+    end
 end
 ---@param self instance.entity
 function Entity:drawHealthBar()

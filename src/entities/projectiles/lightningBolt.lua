@@ -30,26 +30,12 @@ function LightningBolt.new(x, y, dir, thrower)
 
     self.thrower = thrower
 
+    self.flags.electrocuted = true
+    self.applyFlags = { "electrocuted" }
+
     TRAIL_BEGIN(self, 4, 0.2, 0.1, { 1,1,1 })
 
     return self
-end
----@param self instance.fireball
-function LightningBolt:onUpdate()
-    Projectile.onUpdate(self)
-    self.spawnPar = self.spawnPar - 1
-    if self.spawnPar < 0 then
-        local dx, dy = math.random(-8, 8), math.random(-8, 8)
-        local rot = math.randomfloat(0, math.pi*2)
-        PARTICLE_SPAWN(self.x+dx, self.y+dy, rot, 0.08, 0.1, glow, { 0.1,0.4,0.8 }, true, 128, 128, {
-            alpha = 0.5,
-            shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.004
-        })
-        PARTICLE_SPAWN(self.x+dx, self.y+dy, rot, 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
-            shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
-        })
-        self.spawnPar = math.random(5, 12)
-    end
 end
 ---@param self instance.fireball
 function LightningBolt:onDestroy(source)

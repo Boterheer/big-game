@@ -99,6 +99,9 @@ end
 function Projectile:onPhysicalCollision(with, dir)
     if self.moveType == "destroyOnContact" then self:destroy(with) end
     if with.flags.block and (dir.y ~= 1) then
+        for i = 1, #self.applyFlags do
+            with.flags[self.applyFlags[i]] = true
+        end
         ---@diagnostic disable-next-line: undefined-field
         with:onHit(self, dir)
     end

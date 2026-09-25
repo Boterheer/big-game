@@ -360,6 +360,13 @@ end
 function Player:hurt(source, amount, unParryable)
     amount = self:onHurt(source, amount or source.damage, unParryable)
     if amount <= 0 then return end
+    if source.flags.projectile then
+        ---@diagnostic disable-next-line: undefined-field
+        for i = 1, #source.applyFlags do
+            ---@diagnostic disable-next-line: undefined-field
+            self.flags[source.applyFlags[i]] = true
+        end
+    end
     self.oldHealthBarFilled = self.health/self.maxHealth
     self.health = self.health - amount
     self:showHealthbar()

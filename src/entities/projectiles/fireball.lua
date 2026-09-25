@@ -28,24 +28,12 @@ function Fireball.new(x, y, dir, thrower)
 
     self.thrower = thrower
 
+    self.flags.burning = true
+    self.applyFlags = { "burning" }
+
     TRAIL_BEGIN(self, 4, 0.2, 0.1, { 1,1,1 })
 
     return self
-end
----@param self instance.fireball
-function Fireball:onUpdate()
-    Projectile.onUpdate(self)
-    self.spawnPar = self.spawnPar - 1
-    if self.spawnPar < 0 then
-        local fireX, fireY = self.x+math.random(-8, 8), self.y+math.random(-8, 8)
-        PARTICLE_SPAWN(fireX, fireY, 0, 1, 1, fire, { 1,1,1 }, false, 1.5, 1.5, {
-            fade = 0.02
-        })
-        PARTICLE_SPAWN(fireX, fireY, 0, 0.1, 0.1, glow, { 0.9, 0.1, 0.02 }, true, 128, 128, {
-            shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
-        })
-        self.spawnPar = math.random(5, 12)
-    end
 end
 ---@param self instance.fireball
 function Fireball:onDestroy(source)
