@@ -63,7 +63,7 @@ function Robot:onUpdate()
         if self.shoot < 0 then
             self.moveType = "leftRight"
             self.shoot = 240
-            LightningBolt.new(self.x, self.y, math.sign(self.sx), false)
+            LightningBolt.new(self.x, self.y, math.sign(self.sx), self)
             self.vx = -math.sign(self.sx) * 1.4
         end
     end

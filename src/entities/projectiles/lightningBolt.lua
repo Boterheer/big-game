@@ -14,8 +14,8 @@ local img = Entity.constructImg("assets/projectiles/lightningBolt.png", {
 ---@param x number
 ---@param y number
 ---@param dir number
----@param fromPlayer boolean
-function LightningBolt.new(x, y, dir, fromPlayer)
+---@param thrower instance.entity
+function LightningBolt.new(x, y, dir, thrower)
     ---@class instance.lightningBolt: class.lightningBolt
     local self = setmetatable(Projectile.new(x, y, 0, 0, 0, 6, 6, img), LightningBolt)
 
@@ -28,7 +28,7 @@ function LightningBolt.new(x, y, dir, fromPlayer)
 
     self.moveType = "line"
 
-    self.fromPlayer = fromPlayer
+    self.thrower = thrower
 
     TRAIL_BEGIN(self, 4, 0.2, 0.1, { 1,1,1 })
 

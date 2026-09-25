@@ -54,7 +54,7 @@ function Katana:onHit(source, amount, unParryable)
             ---@diagnostic disable-next-line: inject-field, undefined-field
             source.gravity = source.parryGravity or source.gravity
             ---@diagnostic disable-next-line: inject-field
-            source.fromPlayer = true
+            source.thrower = ply
             ---@diagnostic disable-next-line: undefined-field
             if source.parryFunc then source.parryFunc() end
             ---@diagnostic disable-next-line: inject-field

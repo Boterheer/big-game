@@ -42,7 +42,7 @@ function ShootingEnemy:onUpdate()
 
     self.shoot = self.shoot - 1
     if self.shoot < 0 then
-        Fireball.new(self.x, self.y, math.sign(self.sx), false)
+        Fireball.new(self.x, self.y, math.sign(self.sx), self)
         self.shoot = 120
     end
 end

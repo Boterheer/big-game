@@ -204,7 +204,7 @@ function Player:onUpdate()
     if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
     self.states[self.state](self)
     if self.shoot and self.runPressed then
-        self.shoot.new(self.x, self.y, math.sign(self.sx), true)
+        self.shoot.new(self.x, self.y, math.sign(self.sx), self)
     end
     if (self.cycleItem ~= 0) and (#self.hotbar > 0) then self.equipped = (self.equipped + self.cycleItem - 1) % #self.hotbar + 1 end
     local equipped = self.hotbar[self.equipped]

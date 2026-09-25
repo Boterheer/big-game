@@ -29,6 +29,8 @@ function Projectile.new(x, y, r, sx, sy, width, height, image)
     ---@type function?
     self.parryFunc = nil
 
+    self.applyFlags = {}
+
     self.homing = nil
 
     self.direction = 1
@@ -38,7 +40,7 @@ function Projectile.new(x, y, r, sx, sy, width, height, image)
 
     self.flags.projectile = true
 
-    self.fromPlayer = false
+    self.thrower = nil
 
     self:enableHitbox(true)
     self:enableVisible(true)
@@ -74,7 +76,7 @@ function Projectile:onUpdate()
 
     local cols = self:getCollisions()
     for ent in pairs(cols) do
-        if self.fromPlayer then
+        if self.thrower.flags.player then
             if ent.flags.npc and ent.flags.diesToProjectile then
                 ent:hurt(self)
                 self:destroy(ent)

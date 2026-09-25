@@ -14,8 +14,8 @@ local img = Entity.constructImg("assets/projectiles/fireball.png", {
 ---@param x number
 ---@param y number
 ---@param dir number
----@param fromPlayer boolean
-function Fireball.new(x, y, dir, fromPlayer)
+---@param thrower instance.entity
+function Fireball.new(x, y, dir, thrower)
     ---@class instance.fireball: class.fireball
     local self = setmetatable(Projectile.new(x, y, 0, 0, 0, 6, 6, img), Fireball)
 
@@ -26,7 +26,7 @@ function Fireball.new(x, y, dir, fromPlayer)
 
     self.vx = dir * self.moveSpeed
 
-    self.fromPlayer = fromPlayer
+    self.thrower = thrower
 
     TRAIL_BEGIN(self, 4, 0.2, 0.1, { 1,1,1 })
 

@@ -11,8 +11,8 @@ local img = Entity.constructImg("assets/projectiles/cannonball.png", {
 ---@param x number
 ---@param y number
 ---@param dir number
----@param fromPlayer boolean
-function Cannonball.new(x, y, dir, fromPlayer)
+---@param thrower instance.entity
+function Cannonball.new(x, y, dir, thrower)
     ---@class instance.cannonball: class.cannonball
     local self = setmetatable(Projectile.new(x, y, 0, 0, 0, 12, 12, img), Cannonball)
 
@@ -27,7 +27,7 @@ function Cannonball.new(x, y, dir, fromPlayer)
     self.vy = -2.2
     self.parryVy = -2.2
 
-    self.fromPlayer = fromPlayer
+    self.thrower = thrower
 
     TRAIL_BEGIN(self, 8, 0.2, 0.2, { 1,1,1 })
 
