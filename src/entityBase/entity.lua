@@ -125,6 +125,8 @@ function Entity.new(transform, collisionBox, image)
 
     self.spawnParFlagBurning = 0
     self.spawnParFlagElectrocuted = 0
+    self.timeFlagBurning = 0
+    self.tickFlagBurning = 0
 
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
@@ -164,6 +166,12 @@ function Entity:triggerTriggers()
     end
 end
 local explode = love.graphics.newImage("assets/particles/explosion.png")
+local explodeQuads = {
+    love.graphics.newQuad(0*34, 0, 32, 32, explode),
+    love.graphics.newQuad(1*34, 0, 32, 32, explode),
+    love.graphics.newQuad(2*34, 0, 32, 32, explode),
+    love.graphics.newQuad(3*34, 0, 32, 32, explode)
+}
 local circle = love.graphics.newImage("assets/particles/circle.png")
 ---@param self instance.entity
 ---@param by instance.entity
@@ -195,11 +203,10 @@ function Entity:explode(size, damage)
         local vx, vy = math.randomfloat(-1, 1), math.randomfloat(-1, 1)
         local len = math.sqrt(vx*vx+vy*vy)
         vx, vy = vx/len, vy/len
-        local spd = math.randomfloat(size/60-0.5, size/60+0.5)
-        local shrink = math.randomfloat(0.94, 0.96)
+        local spd = math.randomfloat(size/40-0.5, size/40+0.5)
         PARTICLE_SPAWN(self.x, self.y, 0, 1.5, 1.5, explode, { 1,1,1 }, false, 16, 16, {
-            shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.1,
-            startVx = vx*spd, startVy = vy*spd
+            startVx = vx*spd, startVy = vy*spd,
+            quads = explodeQuads, animSpeed = #explodeQuads/40, destroyAnimEnd = true
         })
     end
     self:destroy()
@@ -211,6 +218,8 @@ function Entity:explode(size, damage)
             local invDist = 1-(dist/size)
             local ndx, ndy = dx/dist, dy/dist
             ent.vx, ent.vy = ndx*invDist*6, ndy*invDist*6
+            ent.flags.burning = true
+            ent.timeFlagBurning = 120*5
             ent:onExploded(self, damage)
         end
     end
@@ -265,9 +274,20 @@ function Entity:updateAll()
         if ent.healthBarVisible > 0 then
             ent.healthBarFilled = ent.healthBarFilled + (filled-ent.healthBarFilled) * 0.05
         end
+        ent.timeFlagBurning = ent.timeFlagBurning - 1
+        if ent.timeFlagBurning < 0 then ent.flags.burning = nil end
+        if ent.flags.burning then
+            ent.tickFlagBurning = ent.tickFlagBurning - 1
+            if ent.tickFlagBurning < 0 then
+                ent:burningTick()
+                ent.tickFlagBurning = 20
+            end
+        end
     end
     self:checkLoadedEntities()
 end
+---@param self instance.entity
+function Entity:burningTick() end
 ---@param self instance.entity
 function Entity:showHealthbar()
     if self.healthBarVisible <= 0 then self.healthBarAnimation = 20 end
@@ -332,7 +352,9 @@ function Entity:hurt(source, amount)
         ---@diagnostic disable-next-line: undefined-field
         for i = 1, #source.applyFlags do
             ---@diagnostic disable-next-line: undefined-field
-            self.flags[source.applyFlags[i]] = true
+            local f = source.applyFlags[i]
+            self.flags[f] = true
+            if f == "burning" then self.timeFlagBurning = 120*5 end
         end
     end
     self.oldHealthBarFilled = self.health/self.maxHealth
@@ -976,8 +998,8 @@ function Entity:physicsTick()
 
     end
 
-    if collisionX then self:onPhysicalCollision(collisionX[1], { x=collisionX[2], y=0 }, math.abs(startVx)) end
-    if collisionY then self:onPhysicalCollision(collisionY[1], { x=0, y=collisionY[2] }, math.abs(startVy)) end
+    if collisionX then if collisionX[1].flags.burning then self.flags.burning = true self.timeFlagBurning = 120*5 end self:onPhysicalCollision(collisionX[1], { x=collisionX[2], y=0 }, math.abs(startVx)) end
+    if collisionY then if collisionY[1].flags.burning then self.flags.burning = true self.timeFlagBurning = 120*5 end self:onPhysicalCollision(collisionY[1], { x=0, y=collisionY[2] }, math.abs(startVy)) end
 end
 --#endregion
 --#region Loading zone

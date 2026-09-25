@@ -19,6 +19,7 @@ local Equals = require("src.entities.triggers.equals")
 local Pulse = require("src.entities.triggers.pulse")
 local Node = require("src.entities.triggers.node")
 local OnScreenDetector = require("src.entities.triggers.onScreenDetector")
+local Extract = require("src.entities.triggers.extract")
 local brushes = {
     [0] = { Character },
     [1] = { Ground, BreakableBlock },
@@ -26,7 +27,7 @@ local brushes = {
     [3] = { Foliage },
     [4] = { Flamewall },
     [5] = { Heart, Jumpcoil, FireCannon },
-    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals, Node, OnScreenDetector }
+    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals, Node, OnScreenDetector, Extract }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}

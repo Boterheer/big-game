@@ -29,6 +29,5 @@ end
 ---@param self instance.trigger
 function Trigger:draw(x, y, r, sx, sy, ox, oy)
     local sMult = math.max(self.lastTrigger-TIME + 10, 0)/4 + 1
-    print(sMult)
     Entity.draw(self, x, y, r, (sx or self.sx)*sMult, (sy or self.sy)*sMult, ox, oy)
 end

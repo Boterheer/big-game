@@ -21,6 +21,10 @@ local bgParticles = {}
 ---@field background true?
 ---@field pulse number?
 ---@field text string?
+---@field quads userdata[]?
+---@field animSpeed number?
+---@field onAnimEnd function?
+---@field destroyAnimEnd true?
 
 ---@param x number
 ---@param y number
@@ -40,7 +44,7 @@ function PARTICLE_SPAWN(x, y, r, sx, sy, img, rgb, additive, ox, oy, processMate
         scaleVx = processMaterial.scaleStartVx or 0, scaleVy = processMaterial.scaleStartVy or 0,
         img = img, rgb = rgb, additive = additive, ox = ox, oy = oy, alpha = processMaterial.alpha or 1,
         life = processMaterial.lifetime or 0, despawned = false,
-        processMaterial = processMaterial
+        processMaterial = processMaterial, quad = 1, quads = processMaterial.quads
     }
     if processMaterial.background then bgParticles[#bgParticles+1] = self end
     particles[#particles+1] = self
@@ -73,6 +77,8 @@ local function drawPar(par)
         setFont(par.img)
         lgPrint(par.processMaterial.text, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
         setFont(default)
+    elseif par.quads then
+        draw(par.img, par.quads[math.floor(par.quad)], (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
     else
         draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
     end
@@ -85,6 +91,20 @@ return {
         for i = #particles, 1, -1 do
             local par = particles[i]
             local processMaterial = par.processMaterial
+
+            if par.quads and processMaterial.animSpeed then
+                par.quad = par.quad + processMaterial.animSpeed
+                print(par.quad)
+                if par.quad >= (#par.quads+1) then
+                    if processMaterial.destroyAnimEnd then
+                        despawn(par, i) goto continue
+                    end
+                    if not processMaterial.stopOnEnd then
+                        par.quad = 1
+                    end
+                    if processMaterial.onAnimEnd then processMaterial.onAnimEnd(par) end
+                end
+            end
 
             par.life = par.life - 1
             if par.life == 0 then despawn(par, i) goto continue end

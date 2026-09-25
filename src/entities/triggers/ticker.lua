@@ -2,11 +2,16 @@
 local Ticker = setmetatable({}, Trigger)
 Ticker.__index = Ticker
 
-local image = Entity.constructImg("assets/triggers/ticker.png", {
-    { x=0, y=0, width=16, height=16 }
-}, 24, 24, 250)
+local images = {
+    Entity.constructImg("assets/triggers/ticker.png", {
+        { x=0, y=0, width=16, height=16 }
+    }, 24, 24, 250),
+    Entity.constructImg("assets/triggers/start.png", {
+        { x=0, y=0, width=16, height=16 }
+    }, 24, 24, 250)
+}
 
-Ticker.editorImages = { image }
+Ticker.editorImages = images
 
 ---@param x number
 ---@param y number
@@ -16,13 +21,18 @@ Ticker.editorImages = { image }
 ---@param subType number
 function Ticker.new(x, y, r, sx, sy, subType)
     ---@class instance.ticker: class.ticker
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Ticker)
-    self:enableUpdate(true)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType]), Ticker)
+    if subType == 1 then self:enableUpdate(true) end
     self:enableVisible(true)
     return self
 end
+function Ticker:onLevelStarted()
+    self.value = "logic"
+    self:triggerTriggers()
+end
 ---@param self instance.ticker
 function Ticker:onUpdate()
+    self.value = "logic"
     self:triggerTriggers()
 end
 

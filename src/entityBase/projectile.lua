@@ -100,7 +100,9 @@ function Projectile:onPhysicalCollision(with, dir)
     if self.moveType == "destroyOnContact" then self:destroy(with) end
     if with.flags.block and (dir.y ~= 1) then
         for i = 1, #self.applyFlags do
-            with.flags[self.applyFlags[i]] = true
+            local f = self.applyFlags[i]
+            with.flags[f] = true
+            if f == "burning" then with.timeFlagBurning = 120*5 end
         end
         ---@diagnostic disable-next-line: undefined-field
         with:onHit(self, dir)

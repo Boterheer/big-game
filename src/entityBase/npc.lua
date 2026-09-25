@@ -254,6 +254,17 @@ function Npc:despawn()
     end
 end
 ---@param self instance.npc
+function Npc:onPhysicalCollision(with, dir, impact)
+    if self.flags.burning then with.flags.burning = true with.timeFlagBurning = 120*5 end
+end
+---@param self instance.npc
+function Npc:onOverlapped(by)
+    if by.flags.npc or by.flags.player or by.flags.boss then
+        if self.flags.burning then by.flags.burning = true by.timeFlagBurning = 120*5 end
+        if self.flags.electrocuted then by.flags.electrocuted = true end
+    end
+end
+---@param self instance.npc
 function Npc:onDestroy(source)
     if not source then return end
     if not self.spawned then return end

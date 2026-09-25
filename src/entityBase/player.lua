@@ -179,6 +179,20 @@ function Player:unequipHeld()
     if #equipped == 0 then table.remove(self.hotbar, self.equipped) self.equipped = -1 end
 end
 ---@param self instance.player
+function Player:burningTick()
+    self.health = self.health - 5
+    PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, FONT, { 1,0,0 }, false, FONT:getWidth("5")/2, FONT:getHeight()/2, {
+        text = "5",
+        startVy = -0.2, shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.02
+    })
+    self:showHealthbar()
+    if self.health <= 0 then
+        self.health = 0
+        self:destroy(self)
+        return
+    end
+end
+---@param self instance.player
 function Player:onUpdate()
     self.xInput = INPUT_AXIS(self.controls.left, self.controls.right)
     self.yInput = INPUT_AXIS(self.controls.up, self.controls.down)
@@ -364,7 +378,9 @@ function Player:hurt(source, amount, unParryable)
         ---@diagnostic disable-next-line: undefined-field
         for i = 1, #source.applyFlags do
             ---@diagnostic disable-next-line: undefined-field
-            self.flags[source.applyFlags[i]] = true
+            local f = source.applyFlags[i]
+            self.flags[f] = true
+            if f == "burning" then self.timeFlagBurning = 120*5 end
         end
     end
     self.oldHealthBarFilled = self.health/self.maxHealth
