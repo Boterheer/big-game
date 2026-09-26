@@ -60,7 +60,7 @@ function LOAD_SONG(path)
         peak = math.max(peak, amplitude)
     end
 
-    return { song=song, data=data, peak=peak, rate=data:getSampleRate(), channels=channels }
+    return { song=song, data=data, peak=peak, rate=data:getSampleRate(), channels=channels, sampleCount=sampleCount }
 end
 
 FONT = love.graphics.newImageFont("assets/font.png", "'*=/I1234567890+-.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?,:()[]{} ")
@@ -318,8 +318,10 @@ local function update()
         local sampleI = math.floor(song:tell("seconds")*cur.rate)
 
         local amplitude = 0
-        for c = 1, cur.channels do
-            amplitude = amplitude + math.abs(data:getSample(sampleI, c))
+        if sampleI >= 0 and sampleI < cur.sampleCount then
+            for c = 1, cur.channels do
+                amplitude = amplitude + math.abs(data:getSample(sampleI, c))
+            end
         end
 
         SONGPULSE = amplitude/cur.peak
