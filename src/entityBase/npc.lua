@@ -209,7 +209,6 @@ function Npc:releaseFromContainer(container)
     self:enableVisible(true)
     self:enableUpdate(true)
     self.spawned = true
-    self.vy = -1.4
 end
 ---@param self instance.npc
 function Npc:onLoadingZoneEntered()

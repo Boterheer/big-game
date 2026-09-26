@@ -84,7 +84,6 @@ function Item:releaseFromContainer(container)
     self:enableVisible(true)
     self:enableUpdate(true)
     self.noCollect = 30
-    self.vy = -1.4
 end
 ---@param self instance.item
 ---@param by instance.player

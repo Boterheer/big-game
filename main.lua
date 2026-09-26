@@ -63,7 +63,7 @@ function LOAD_SONG(path)
     return { song=song, data=data, peak=peak, rate=data:getSampleRate(), channels=channels }
 end
 
-FONT = love.graphics.newImageFont("assets/font.png", "I1234567890+-.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?,:()[]{} ")
+FONT = love.graphics.newImageFont("assets/font.png", "'*=/I1234567890+-.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?,:()[]{} ")
 
 local updateInput = require("src.gameSystems.input")
 local particles = require("src.gameSystems.particle")
@@ -291,11 +291,18 @@ function love.load()
         end
     end
 end
+local restart = 0
 local function update()
     WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y = MOUSE_POSITION.X+CAMERA_POSITION.x, MOUSE_POSITION.Y+CAMERA_POSITION.y
 
-    local added = TimeScale + ((INPUT_CHECK_PRESSED("f5") and 1 or 0)-(INPUT_CHECK_PRESSED("f6") and 1 or 0))*0.1
-    if added >= 0.1 then TimeScale = added end
+    local change = (INPUT_CHECK_PRESSED("f5") and 1 or 0)-(INPUT_CHECK_PRESSED("f6") and 1 or 0)
+    if change ~= 0 then
+        local added = TimeScale + change*0.1
+        if added >= 0.1 then
+            TimeScale = added
+        end
+        SCREEN_LOG("changed timescale! "..TimeScale, { 0,0,1 })
+    end
 
     local cur = SONG_OVERRIDE and SONG_OVERRIDE or current
     if SONG_OVERRIDE then if not SONG_OVERRIDE.song:isPlaying() then SONG_OVERRIDE.song:play() current.song:stop() end elseif (not current.song:isPlaying()) or INPUT_CHECK_PRESSED("f4") then
@@ -341,6 +348,8 @@ local function update()
 
         if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
         updateInput()
+
+        TIME = TIME + 1
     else
         FreezeFrames = FreezeFrames - 1
         if FreezeFrames < 0 then
@@ -369,6 +378,20 @@ local function update()
             end
             CAMERA_POSITION.x = CAMERA_POSITION.x + curShakeX
             CAMERA_POSITION.y = CAMERA_POSITION.y + curShakeY
+
+            local alive = false
+            for _ in pairs(Player.players) do alive = true break end
+            if not alive then
+                restart = restart - 1
+                if restart < 0 then
+                    EDITOR_SWITCH()
+                    EDITOR_SWITCH()
+                end
+            else
+                restart = 240
+            end
+
+            TIME = TIME + 1
         end
     end
 end
@@ -418,7 +441,6 @@ function love.update(dt)
     local tarDtScaled = tarDt/TimeScale
     while accum > tarDtScaled do
         update()
-        TIME = TIME + 1
         accum = accum - tarDtScaled
     end
 end

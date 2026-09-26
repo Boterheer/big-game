@@ -31,6 +31,11 @@ function Number.new(x, y, r, sx, sy, subType)
     end
     return self
 end
+---@param self instance.number
+function Number:onLevelStarted()
+    self.visibleWidth = FONT:getWidth(self.textValue) + 8
+    self:updateSprite()
+end
 local setFont, lgPrint = love.graphics.setFont, love.graphics.print
 ---@param self instance.number
 function Number:draw(x, y, r, sx, sy, ox, oy)
@@ -48,6 +53,8 @@ function Number:onTriggered(by)
     Trigger.onTriggered(self, by)
     if self.flags.textTrigger then
         self.textValue = by.textValue
+        self.visibleWidth = FONT:getWidth(self.textValue) + 8
+        self:updateSprite()
         self:triggerTriggers()
         return
     end

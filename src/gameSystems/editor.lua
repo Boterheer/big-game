@@ -20,6 +20,7 @@ local Pulse = require("src.entities.triggers.pulse")
 local Node = require("src.entities.triggers.node")
 local OnScreenDetector = require("src.entities.triggers.onScreenDetector")
 local Extract = require("src.entities.triggers.extract")
+local Trash = require("src.entities.triggers.trash")
 local brushes = {
     [0] = { Character },
     [1] = { Ground, BreakableBlock },
@@ -27,7 +28,7 @@ local brushes = {
     [3] = { Foliage },
     [4] = { Flamewall },
     [5] = { Heart, Jumpcoil, FireCannon },
-    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals, Node, OnScreenDetector, Extract }
+    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals, Node, OnScreenDetector, Extract, Trash }
 }
 ---@type [number, number, number]
 local brush = {0, 1, 1}
@@ -90,6 +91,8 @@ local editingText = false
 function EDITOR_SWITCH()
     if editingText then return end
 
+    TIME = 0
+
     active = not active
     if active then
         FreezeFrames = 0
@@ -124,7 +127,7 @@ function EDITOR_SWITCH()
             local bDx, bDy = ent.x-b.x, ent.y-b.y
             local aD = aDx*aDx + aDy*aDy
             local bD = bDx*bDx + bDy*bDy
-            return aD<bD
+            return aD>bD
         end)
         for tI = 1, #ent.trigger do
             local t = ent.trigger[tI].spawned
@@ -190,8 +193,7 @@ local read = love.filesystem.read
 return {
     load = function ()
         local level = read("level")
-        if not level then return end
-        placed = load(level)()
+        if not level then placed = require("assets.levels.tutorial") else placed = load(level)() end
         for i = 1, #placed do
             local ent = placed[i]
             addToPlacedQuad(ent)
@@ -206,6 +208,7 @@ return {
             end
         end
         uid = uid + 1
+        EDITOR_SWITCH()
     end,
     update = function ()
         if not editingText then
@@ -311,6 +314,15 @@ return {
                 local ent = hoveringEnts[i]
                 if ent.brush[1] == brush[1] then
                     removeFromPlacedQuad(ent)
+                    if ent.inContent then
+                        for contentI = 1, #ent.inContent.content do
+                            if ent.inContent.content[contentI] == ent then
+                                table.remove(ent.inContent.content, contentI)
+                                break
+                            end
+                        end
+                        ent.inContent = nil
+                    end
                     for contentI = 1, #ent.content do
                         ent.content[contentI].inContent = nil
                     end

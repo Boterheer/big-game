@@ -167,7 +167,7 @@ Flamewall.attacks[1] = {
             attackData.attackCount = attackData.attackCount - 1
             if attackData.attackCount < 0 then return true end
 
-            local ball = Cannonball.new(self.x, self.y, 0, false)
+            local ball = Cannonball.new(self.x, self.y, 0, self)
             ball.noCollide = true
             ball.parryGravity = 0
             ball.parryFunc = function ()

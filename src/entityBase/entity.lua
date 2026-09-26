@@ -163,10 +163,23 @@ function Entity:releaseFromContainer(container)
         if container.contains[i] == self then table.remove(container.contains, i) break end
     end
 end
+local c707 = math.sqrt(2)/2
 ---@param self instance.entity
 function Entity:releaseContents()
+    local len = #self.contains
+    if len == 1 then
+        local c = self.contains[1]
+        c:releaseFromContainer(self)
+        c.vy = -1.4
+        return
+    end
     for cI = #self.contains, 1, -1 do
-        self.contains[cI]:releaseFromContainer(self)
+        local dx = ((cI-1)/(len-1)-0.5) * 2 * c707
+        local dy = -c707
+        local vLen = math.sqrt(dx*dx+dy*dy)
+        local c = self.contains[cI]
+        c:releaseFromContainer(self)
+        c.vx, c.vy = dx/vLen*1.4, dy/vLen*1.4
     end
 end
 ---@param self instance.entity
@@ -402,6 +415,7 @@ Entity.cleanup = {}
 ---@param self class.entity
 function Entity:clearAll()
     elements = {}
+    healthBars = {}
     self.entities = {}
     self.collidingEntities = {}
     self.updateEntities = {}
@@ -882,7 +896,7 @@ end
 function Entity:onPhysicalCollision(with, dir, impact) end
 ---@param self instance.entity
 function Entity:physicsTick()
-    local collisionX, collisionY
+    local collisionX, collisionY = {}, {}
 
     local startVx = self.vx
     if startVx ~= 0 then
@@ -928,12 +942,12 @@ function Entity:physicsTick()
                 if math.abs(overlap) <= (math.abs(startVel)+4) then stop = true break end
                 ::continue::
             end
-            if (stop) then self.y = self.y - diffY self.x = colX collisionX = { col, math.sign(startVel) } else
+            if (stop) then self.y = self.y - diffY self.x = colX collisionX[#collisionX+1] = { col, math.sign(startVel) } else
                 self.vx = startVel
                 self.onWall = 0
                 break
             end
-        else collisionX = { col, math.sign(startVel) } end
+        else collisionX[#collisionX+1] = { col, math.sign(startVel) } end
 
         ::continue::
     end
@@ -991,7 +1005,11 @@ function Entity:physicsTick()
                     self.onCeil = false
                     if self.vx >= 0 then
                         self.onWall = -1
-                        if not collisionX then collisionX = { col, -1 } end
+                        local addCol = true
+                        for i = 1, #collisionX do
+                            if collisionX[i][1] == self then addCol = false break end
+                        end
+                        if addCol then collisionX[#collisionX+1] = { col, -1 } end
                     end
                     break
                 end
@@ -1017,16 +1035,20 @@ function Entity:physicsTick()
                     self.onCeil = false
                     if self.vx <= 0 then
                         self.onWall = 1
-                        if not collisionX then collisionX = { col, 1 } end
+                        local addCol = true
+                        for i = 1, #collisionX do
+                            if collisionX[i][1] == self then addCol = false break end
+                        end
+                        if addCol then collisionX[#collisionX+1] = { col, 1 } end
                     end
                     break
                 end
             end
-            if self.onCeil then collisionY = { col, math.sign(startVel) } end
+            if self.onCeil then collisionY[#collisionY+1] = { col, math.sign(startVel) } end
         else
             self.onGround = true
             self.airTime = 0
-            collisionY = { col, math.sign(startVel) }
+            collisionY[#collisionY+1] = { col, math.sign(startVel) }
         end
 
         ::continue::
@@ -1034,8 +1056,16 @@ function Entity:physicsTick()
 
     end
 
-    if collisionX then if collisionX[1].flags.burning then self:enableElemental("burning") end self:onPhysicalCollision(collisionX[1], { x=collisionX[2], y=0 }, math.abs(startVx)) end
-    if collisionY then if collisionY[1].flags.burning then self:enableElemental("burning") end self:onPhysicalCollision(collisionY[1], { x=0, y=collisionY[2] }, math.abs(startVy)) end
+    for i = 1, #collisionX do
+        local col = collisionX[i]
+        if col[1].flags.burning then self:enableElemental("burning") end
+        self:onPhysicalCollision(col[1], { x=col[2], y=0 }, math.abs(startVx))
+    end
+    for i = 1, #collisionY do
+        local col = collisionY[i]
+        if col[1].flags.burning then self:enableElemental("burning") end
+        self:onPhysicalCollision(col[1], { x=0, y=col[2] }, math.abs(startVy))
+    end
 end
 --#endregion
 --#region Loading zone
