@@ -31,7 +31,7 @@ function LightningBolt.new(x, y, dir, thrower)
     self.thrower = thrower
 
     self.flags.electrocuted = true
-    self.applyFlags = { "electrocuted" }
+    self.applyElementals = { "electrocuted" }
 
     TRAIL_BEGIN(self, 4, 0.2, 0.1, { 1,1,1 })
 

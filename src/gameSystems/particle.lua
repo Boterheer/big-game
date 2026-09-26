@@ -94,7 +94,6 @@ return {
 
             if par.quads and processMaterial.animSpeed then
                 par.quad = par.quad + processMaterial.animSpeed
-                print(par.quad)
                 if par.quad >= (#par.quads+1) then
                     if processMaterial.destroyAnimEnd then
                         despawn(par, i) goto continue

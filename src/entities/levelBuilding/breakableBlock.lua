@@ -32,6 +32,11 @@ function BreakableBlock:onExploded(by, damage)
     self:destroy(by)
 end
 ---@param self instance.breakableBlock
+function BreakableBlock:elementTick(element)
+    if element ~= "burning" then return end
+    self:hurt(self, 5)
+end
+---@param self instance.breakableBlock
 function BreakableBlock:onDestroy(source)
     Block.onDestroy(self, source)
     if not source then return end

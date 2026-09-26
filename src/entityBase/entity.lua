@@ -125,8 +125,6 @@ function Entity.new(transform, collisionBox, image)
 
     self.spawnParFlagBurning = 0
     self.spawnParFlagElectrocuted = 0
-    self.timeFlagBurning = 0
-    self.tickFlagBurning = 0
 
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
@@ -136,6 +134,25 @@ function Entity.new(transform, collisionBox, image)
     uid = uid + 1
     self.entities[self] = true
     return self
+end
+local elements = {}
+local elementTime = {
+    burning = { left=120*5, rate=40 },
+    electrocuted = { left=0, rate=0 }
+}
+---@param self instance.entity
+---@param element string
+function Entity:enableElemental(element)
+    local t = elementTime[element]
+    self.flags[element] = true
+    local el = elements[self] or {}
+    el[element] = {
+        time = t.left,
+        rate = t.rate,
+        rateTime = el[element] and el[element].rateTime or t.rate,
+        parTime = 0, started = TIME
+    }
+    elements[self] = el
 end
 ---@param self instance.entity
 ---@param container instance.entity
@@ -165,12 +182,14 @@ function Entity:triggerTriggers()
         t:onTriggered(self)
     end
 end
+local healthBars = {}
 local explode = love.graphics.newImage("assets/particles/explosion.png")
 local explodeQuads = {
     love.graphics.newQuad(0*34, 0, 32, 32, explode),
     love.graphics.newQuad(1*34, 0, 32, 32, explode),
     love.graphics.newQuad(2*34, 0, 32, 32, explode),
-    love.graphics.newQuad(3*34, 0, 32, 32, explode)
+    love.graphics.newQuad(3*34, 0, 32, 32, explode),
+    love.graphics.newQuad(4*34, 0, 32, 32, explode)
 }
 local circle = love.graphics.newImage("assets/particles/circle.png")
 ---@param self instance.entity
@@ -199,12 +218,12 @@ function Entity:explode(size, damage)
             startVx = -ndx*0.02, startVy = -ndy*0.02
         })
     end
-    for _ = 1, 10 do
+    for _ = 1, 8 do
         local vx, vy = math.randomfloat(-1, 1), math.randomfloat(-1, 1)
         local len = math.sqrt(vx*vx+vy*vy)
         vx, vy = vx/len, vy/len
         local spd = math.randomfloat(size/40-0.5, size/40+0.5)
-        PARTICLE_SPAWN(self.x, self.y, 0, 1.5, 1.5, explode, { 1,1,1 }, false, 16, 16, {
+        PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, explode, { 1,1,1 }, false, 16, 16, {
             startVx = vx*spd, startVy = vy*spd,
             quads = explodeQuads, animSpeed = #explodeQuads/40, destroyAnimEnd = true
         })
@@ -218,8 +237,7 @@ function Entity:explode(size, damage)
             local invDist = 1-(dist/size)
             local ndx, ndy = dx/dist, dy/dist
             ent.vx, ent.vy = ndx*invDist*6, ndy*invDist*6
-            ent.flags.burning = true
-            ent.timeFlagBurning = 120*5
+            ent:enableElemental("burning")
             ent:onExploded(self, damage)
         end
     end
@@ -265,6 +283,28 @@ function Entity:updateAll()
         ent:updateSprite()
         local cols = ent:getCollisions()
         for col in pairs(cols) do col:onOverlapped(ent) end
+    end
+end
+---@param self class.entity
+function Entity:postUpdateAll()
+    for ent, elementList in pairs(elements) do
+        local count = false
+        for elementId, element in pairs(elementList) do
+            count = true
+            element.rateTime = element.rateTime - 1
+            if element.rateTime < 0 then
+                ent:elementTick(elementId)
+                element.rateTime = element.rate
+            end
+            element.time = element.time - 1
+            if element.time == 0 then
+                elementList[elementId] = nil
+                ent.flags[elementId] = nil
+            end
+        end
+        if not count then elements[ent] = nil end
+    end
+    for ent in pairs(healthBars) do
         ent.healthBarVisible = ent.healthBarVisible - 1
         ent.hideHealthBar = ent.hideHealthBar - 1
         if ent.healthBarVisible == 0 then ent.hideHealthBar = 20 end
@@ -274,22 +314,15 @@ function Entity:updateAll()
         if ent.healthBarVisible > 0 then
             ent.healthBarFilled = ent.healthBarFilled + (filled-ent.healthBarFilled) * 0.05
         end
-        ent.timeFlagBurning = ent.timeFlagBurning - 1
-        if ent.timeFlagBurning < 0 then ent.flags.burning = nil end
-        if ent.flags.burning then
-            ent.tickFlagBurning = ent.tickFlagBurning - 1
-            if ent.tickFlagBurning < 0 then
-                ent:burningTick()
-                ent.tickFlagBurning = 20
-            end
-        end
     end
     self:checkLoadedEntities()
 end
 ---@param self instance.entity
-function Entity:burningTick() end
+---@param element string
+function Entity:elementTick(element) end
 ---@param self instance.entity
 function Entity:showHealthbar()
+    healthBars[self] = true
     if self.healthBarVisible <= 0 then self.healthBarAnimation = 20 end
     self.healthBarVisible = 120
     self.hideHealthBar = 0
@@ -308,6 +341,7 @@ function Entity:onDestroy(source) end
 function Entity:destroy(source)
     if self:isDestroyed() then return end
     if self:onDestroy(source) then return end
+    elements[self] = nil
     self.entities[self] = nil
     self:enableHitbox(false)
     self:enableUpdate(false)
@@ -350,11 +384,9 @@ function Entity:hurt(source, amount)
     if amount <= 0 then return end
     if source.flags.projectile then
         ---@diagnostic disable-next-line: undefined-field
-        for i = 1, #source.applyFlags do
+        for i = 1, #source.applyElementals do
             ---@diagnostic disable-next-line: undefined-field
-            local f = source.applyFlags[i]
-            self.flags[f] = true
-            if f == "burning" then self.timeFlagBurning = 120*5 end
+            self:enableElemental(source.applyElementals[i])
         end
     end
     self.oldHealthBarFilled = self.health/self.maxHealth
@@ -369,6 +401,7 @@ end
 Entity.cleanup = {}
 ---@param self class.entity
 function Entity:clearAll()
+    elements = {}
     self.entities = {}
     self.collidingEntities = {}
     self.updateEntities = {}
@@ -760,10 +793,12 @@ function Entity:drawAll()
         end
         if ent.additive then blendMode("add") end
         ent:draw()
-        ent:drawHealthBar()
         blendMode("alpha")
     end
     if not drawnTrails then trails.draw() end
+    for ent in pairs(healthBars) do
+        ent:drawHealthBar()
+    end
 end
 local draw = love.graphics.draw
 local rect = love.graphics.rectangle
@@ -779,9 +814,10 @@ local setColor = love.graphics.setColor
 function Entity:draw(x, y, r, sx, sy, ox, oy)
     local q = self.quads[self.quad]
     draw(self.image, q.quad, ((x or self.x)+self.sprOffX)*GAME_SCALE, ((y or self.y)+self.sprOffY)*GAME_SCALE, r or self.rotation, (sx or self.sx)*GAME_SCALE, (sy or self.sy)*GAME_SCALE, q.width/2 + (ox or 0), q.height/2 + (oy or 0))
+    local bounds = self:getBounds()
     if self.flags.burning then
         if TIME > self.spawnParFlagBurning then
-            local fireX, fireY = self.x+math.random(-8, 8), self.y+math.random(-8, 8)
+            local fireX, fireY = math.random(bounds.left, bounds.right), math.random(bounds.top, bounds.bottom)
             PARTICLE_SPAWN(fireX, fireY, 0, 1, 1, fire, { 1,1,1 }, false, 1.5, 1.5, {
                 fade = 0.02
             })
@@ -793,13 +829,13 @@ function Entity:draw(x, y, r, sx, sy, ox, oy)
     end
     if self.flags.electrocuted then
         if TIME > self.spawnParFlagElectrocuted then
-            local dx, dy = math.random(-8, 8), math.random(-8, 8)
+            local eX, eY = math.random(bounds.left, bounds.right), math.random(bounds.top, bounds.bottom)
             local rot = math.randomfloat(0, math.pi*2)
-            PARTICLE_SPAWN(self.x+dx, self.y+dy, rot, 0.08, 0.1, glow, { 0.1,0.4,0.8 }, true, 128, 128, {
+            PARTICLE_SPAWN(eX, eY, rot, 0.08, 0.1, glow, { 0.1,0.4,0.8 }, true, 128, 128, {
                 alpha = 0.5,
                 shrinkMultX = 0.97, shrinkMultY = 0.97, shrinkDespawnScale = 0.004
             })
-            PARTICLE_SPAWN(self.x+dx, self.y+dy, rot, 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
+            PARTICLE_SPAWN(eX, eY, rot, 1, 1, electricity, { 1,1,1 }, false, 2, 4, {
                 shrinkMultX = 0.96, shrinkMultY = 0.96, shrinkDespawnScale = 0.02
             })
             self.spawnParFlagElectrocuted = TIME + math.random(5, 12)
@@ -998,8 +1034,8 @@ function Entity:physicsTick()
 
     end
 
-    if collisionX then if collisionX[1].flags.burning then self.flags.burning = true self.timeFlagBurning = 120*5 end self:onPhysicalCollision(collisionX[1], { x=collisionX[2], y=0 }, math.abs(startVx)) end
-    if collisionY then if collisionY[1].flags.burning then self.flags.burning = true self.timeFlagBurning = 120*5 end self:onPhysicalCollision(collisionY[1], { x=0, y=collisionY[2] }, math.abs(startVy)) end
+    if collisionX then if collisionX[1].flags.burning then self:enableElemental("burning") end self:onPhysicalCollision(collisionX[1], { x=collisionX[2], y=0 }, math.abs(startVx)) end
+    if collisionY then if collisionY[1].flags.burning then self:enableElemental("burning") end self:onPhysicalCollision(collisionY[1], { x=0, y=collisionY[2] }, math.abs(startVy)) end
 end
 --#endregion
 --#region Loading zone

@@ -27,6 +27,7 @@ function Ticker.new(x, y, r, sx, sy, subType)
     return self
 end
 function Ticker:onLevelStarted()
+    Trigger.onLevelStarted(self)
     self.value = "logic"
     self:triggerTriggers()
 end

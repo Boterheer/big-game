@@ -29,7 +29,7 @@ function Fireball.new(x, y, dir, thrower)
     self.thrower = thrower
 
     self.flags.burning = true
-    self.applyFlags = { "burning" }
+    self.applyElementals = { "burning" }
 
     TRAIL_BEGIN(self, 4, 0.2, 0.1, { 1,1,1 })
 

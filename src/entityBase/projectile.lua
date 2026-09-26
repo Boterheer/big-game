@@ -29,7 +29,7 @@ function Projectile.new(x, y, r, sx, sy, width, height, image)
     ---@type function?
     self.parryFunc = nil
 
-    self.applyFlags = {}
+    self.applyElementals = {}
 
     self.homing = nil
 
@@ -99,10 +99,8 @@ end
 function Projectile:onPhysicalCollision(with, dir)
     if self.moveType == "destroyOnContact" then self:destroy(with) end
     if with.flags.block and (dir.y ~= 1) then
-        for i = 1, #self.applyFlags do
-            local f = self.applyFlags[i]
-            with.flags[f] = true
-            if f == "burning" then with.timeFlagBurning = 120*5 end
+        for i = 1, #self.applyElementals do
+            with:enableElemental(self.applyElementals[i])
         end
         ---@diagnostic disable-next-line: undefined-field
         with:onHit(self, dir)

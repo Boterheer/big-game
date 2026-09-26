@@ -179,7 +179,9 @@ function Player:unequipHeld()
     if #equipped == 0 then table.remove(self.hotbar, self.equipped) self.equipped = -1 end
 end
 ---@param self instance.player
-function Player:burningTick()
+function Player:elementTick(element)
+    if element ~= "burning" then return end
+
     self.health = self.health - 5
     PARTICLE_SPAWN(self.x, self.y, 0, 1, 1, FONT, { 1,0,0 }, false, FONT:getWidth("5")/2, FONT:getHeight()/2, {
         text = "5",
@@ -265,6 +267,7 @@ function Player:onUpdate()
     local bounds = self:getBounds()
     local cols = self:getCollisions()
     for ent in pairs(cols) do
+        if (not ent.flags.projectile) and ent.flags.burning then self:enableElemental("burning") end
         if ent.flags.stompable then
             local oBounds = ent:getBounds()
             local overlap = oBounds.top-bounds.bottom
@@ -376,11 +379,9 @@ function Player:hurt(source, amount, unParryable)
     if amount <= 0 then return end
     if source.flags.projectile then
         ---@diagnostic disable-next-line: undefined-field
-        for i = 1, #source.applyFlags do
+        for i = 1, #source.applyElementals do
             ---@diagnostic disable-next-line: undefined-field
-            local f = source.applyFlags[i]
-            self.flags[f] = true
-            if f == "burning" then self.timeFlagBurning = 120*5 end
+            self:enableElemental(source.applyElementals[i])
         end
     end
     self.oldHealthBarFilled = self.health/self.maxHealth

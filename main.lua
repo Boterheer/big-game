@@ -294,8 +294,6 @@ end
 local function update()
     WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y = MOUSE_POSITION.X+CAMERA_POSITION.x, MOUSE_POSITION.Y+CAMERA_POSITION.y
 
-    if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
-
     local added = TimeScale + ((INPUT_CHECK_PRESSED("f5") and 1 or 0)-(INPUT_CHECK_PRESSED("f6") and 1 or 0))*0.1
     if added >= 0.1 then TimeScale = added end
 
@@ -341,6 +339,7 @@ local function update()
         if wheel then editor.cycleBrush(wheel) end
         editor.update()
 
+        if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
         updateInput()
     else
         FreezeFrames = FreezeFrames - 1
@@ -348,8 +347,12 @@ local function update()
             Entity:updateAll()
             if CAMERA_POSITION.y > -256 then CAMERA_POSITION.y = -256 end
             Boss:updateAll()
+            Entity:postUpdateAll()
             particles.update()
             trails.update()
+
+            if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
+
             updateInput()
             CameraShake = CameraShake - 1
             if CameraShake > 0 then

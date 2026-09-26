@@ -33,7 +33,7 @@ function FireCannon:onUsed(by)
     if Item.onUsed(self, by) then return true end
     if self.uses == 1 then self:poof() end
 
-    local fire = Fireball.new(self.x, self.y, math.sign(self.sy), true)
+    local fire = Fireball.new(self.x, self.y, math.sign(self.sy), by)
     local diff = math.angledifference(self.rotation, (self.sy < 0) and math.pi or 0)*math.sign(self.sy)
     fire.vy = fire.vy + diff*3 + by.vy
     fire.vx = ((math.pi/2-math.abs(diff))/(math.pi/2))*fire.moveSpeed*2*fire.direction + by.vx
