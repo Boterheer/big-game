@@ -34,6 +34,7 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field airTurnAccelerationAdd number
 ---@field jumpPeakAccelerationAdd number
 ---@field friction number
+---@field airFriction number
 ---@field walkSpeed number
 ---@field runSpeed number
 ---@field deceleration number
@@ -439,15 +440,17 @@ function Player.states:free()
         end
     else
         if self.xInput ~= 0 then self.sx = self.xInput * math.abs(self.sx) end
-        if (self.xInput == 0) and self:isOnGround() then
+        if self.xInput == 0 then
+            local friction = self:isOnGround() and stats.friction or stats.airFriction
             local sign = math.sign(self.vx)
-            self.vx = self.vx - sign * stats.friction
+            self.vx = self.vx - sign * friction
             if math.sign(self.vx) ~= sign then self.vx = 0 end
         else
             local speed = self.runHeld and stats.runSpeed or stats.walkSpeed
             if (self.vx * self.xInput) < speed then
                 self.vx = self.vx + self.xInput * (self:isOnGround() and stats.baseAcceleration or stats.airAcceleration)
                 if math.sign(self.vx) == -self.xInput then self.vx = self.vx + self.xInput * (self:isOnGround() and stats.turnAccelerationAdd or stats.airTurnAccelerationAdd) end
+                if (self.vx * self.xInput) > speed then self.vx = speed * self.xInput end
             end
             if self:isOnGround() then
                 if self.vx > speed then self.vx = self.vx - stats.deceleration if self.vx < speed then self.vx = speed end end
@@ -462,8 +465,6 @@ function Player.states:free()
     if self.vy > 0 then self.vy = self.vy + stats.fallGravityAdd end
     if (not self.jumpHeld) or (self.vy > 0) then self.falling = true end
     if self.falling and (self.vy < 0) then self.vy = self.vy + stats.stopJumpGravityAdd end
-
-    if self.vy > stats.maxFallSpeed then self.vy = stats.maxFallSpeed end
 
     if self:isOnGround() then
         self.lastWalljump = false
@@ -488,6 +489,8 @@ function Player.states:free()
         self.vx = self.vx + self.xInput * stats.jumpPeakAccelerationAdd
         self.vy = self.vy - stats.jumpPeakGravityDecrease
     end
+
+    if self.vy > stats.maxFallSpeed then self.vy = stats.maxFallSpeed end
 
     if self.sliding and (self.vx ~= 0) then
         self.quad = anims.slide
@@ -586,7 +589,8 @@ function Player.states:wallrun()
         self.walkFrame = (self.walkFrame - 1) % #anims.wallrun.frames + 1
         self.vy = self.vy + stats.wallSlideGravity
         if self.falling then self.vy = self.vy + stats.fallingWallSlideGravityAdd end
-    else
+    end
+    if self.vy > 0 then
         self.vy = self.vy + stats.downwardsWallSlideGravity
         if self.vy > stats.wallSlideSpeed then
             self.vy = self.vy - stats.wallSlideDeceleration

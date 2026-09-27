@@ -1,7 +1,6 @@
-local Rapier = require("src.swords.rapier")
 local Katana = require("src.swords.katana")
 
-local image = Entity.constructImg("assets/character.png", {
+local image = Entity.constructImg("assets/characters/character.png", {
     { x = 18*0, y = 0, width = 16, height = 16 },
     { x = 18*1, y = 0, width = 16, height = 16 },
     { x = 18*2, y = 0, width = 16, height = 16 },
@@ -36,6 +35,7 @@ function Character.new(x, y, r, sx, sy, subType)
         airTurnAccelerationAdd = 0.02,
         jumpPeakAccelerationAdd = 0.007,
         friction = 0.15,
+        airFriction = 0,
         walkSpeed = 0.6,
         runSpeed = 1.2,
         deceleration = 0.06,
