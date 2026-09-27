@@ -74,6 +74,8 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field slideWallBoostUp number
 ---@
 ---@field wallJumpMargin number
+---@field wallJumpCoyoteTime number
+---@field preWallJumpGravity number
 
 local showHp = 80
 
@@ -130,6 +132,10 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.sliding = false
 
     self.enableTrail = false
+
+    self.gonnaWalljump = -1
+    self.canWalljump = false
+    self.gonnaWalljumpX = 0
 
     self.spawnDust = 0
 
@@ -590,59 +596,35 @@ function Player.states:wallrun()
     self.vx = -self.onWall * stats.wallStick
 
     self.sx = -self.onWall * math.abs(self.sx)
-    if ((not onSameWall) or self.wallClimbing) and self.jumpHeld and (self.jumpBuffer > 0) then
-        if (self.xInput == -self.onWall) and (not (self.wallClimbing and onSameWall)) then
-            self.jumpBuffer = 0
-            self.vy = -stats.wallClimbForce - ((self.vy > 0) and (self.vy * stats.wallClimbForceAddFall) or 0)
-            self.falling = false
-            self.lastWalljump = self.x
-            self.wallClimbing = true
-            self.rotation = 0
-
-            if self.sword then self.sword:recharge("wallJump") end
-
-            for _ = 1, 6 do
-                PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
-                    fade = 0.03,
-                    startVy = math.randomfloat(0.5, 1.5), startVx = self.onWall * math.randomfloat(0.0, 1.0)
-                })
-            end
-        else
-            for _ = 1, 6 do
-                PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
-                    fade = 0.03,
-                    startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
-                })
-            end
-
-            if self.sword then self.sword:recharge("wallJump") end
-
-            self.vy = -stats.wallJumpForce
-            self.vx = self.onWall * stats.wallJumpAwayForce
-            self.jumpBuffer = 0
-            self.falling = false
-            self.rotation = -self.onWall * math.rad(-60)
-            self.onWall = 0
-            self.sx = self.sx * -1
-            self.lastWalljump = self.x
-            self.wallClimbing = false
-            self.state = "free"
-            self.enableTrail = true
-            self.groundLevel = self.y
-            self.states.free(self)
-            return
-        end
-    end
-    if (self.yInput == 1) and (self.xInput == self.onWall) then
-        self.state = "free"
-        self.vx = self.onWall * stats.wallLeave
-        self.vy = math.min(self.vy, 0)
-        self.lastWalljump = self.x
-        self.wallClimbing = false
+    if ((self.xInput == self.onWall) and (self.gonnaWalljump < 0)) or ((self.xInput == 0) and self.jumpHeld and (self.jumpBuffer > 0) and ((not onSameWall) or self.wallClimbing)) then
+        self.canWalljump = (not onSameWall) or self.wallClimbing
+        self.gonnaWalljump = stats.wallJumpCoyoteTime
+        self.gonnaWalljumpX = self.x
+        if self.xInput ~= 0 then self.jumpBuffer = -1 end
+        self.state = "gonnaWalljump"
+        self.rotation = 0
+        self.quad = anims.wallslide
         self.onWall = 0
-        self.states.free(self)
+        self.states.gonnaWalljump(self)
+        self.enableTrail = true
+        return
+    end
+    if (not onSameWall) and (not self.wallClimbing) and self.jumpHeld and (self.jumpBuffer > 0) and (self.xInput == -self.onWall) then
+        self.jumpBuffer = 0
+        self.vy = -stats.wallClimbForce - ((self.vy > 0) and (self.vy * stats.wallClimbForceAddFall) or 0)
+        self.falling = false
+        self.lastWalljump = self.x
+        self.wallClimbing = true
+        self.rotation = 0
 
         if self.sword then self.sword:recharge("wallJump") end
+
+        for _ = 1, 6 do
+            PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                fade = 0.03,
+                startVy = math.randomfloat(0.5, 1.5), startVx = self.onWall * math.randomfloat(0.0, 1.0)
+            })
+        end
     end
 
     self:physicsTick()
@@ -683,6 +665,48 @@ function Player.states:wallrun()
             self.spawnDust = 5
         end
     end
+end
+---@param self instance.player
+function Player.states:gonnaWalljump()
+    local stats = self.stats
+
+    self.gonnaWalljump = self.gonnaWalljump - 1
+    self.vx = self.xInput * stats.wallJumpAwayForce
+    self.vy = self.vy + stats.preWallJumpGravity
+
+    if (self.gonnaWalljump < 0) or self.onGround then
+        self.gonnaWalljump = -1
+        self.state = "free"
+        self.states.free(self)
+    end
+
+    if self.canWalljump and self.jumpHeld and (self.jumpBuffer > 0) then
+        for _ = 1, 6 do
+            PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                fade = 0.03,
+                startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
+            })
+        end
+
+        if self.sword then self.sword:recharge("wallJump") end
+
+        self.gonnaWalljump = -1
+        self.vy = -stats.wallJumpForce
+        self.vx = -self.sx * stats.wallJumpAwayForce
+        self.jumpBuffer = 0
+        self.falling = false
+        self.rotation = -self.onWall * math.rad(-60)
+        self.onWall = 0
+        self.sx = self.sx * -1
+        self.lastWalljump = self.gonnaWalljumpX
+        self.wallClimbing = false
+        self.state = "free"
+        self.groundLevel = self.y
+        self.states.free(self)
+        return
+    end
+
+    self:physicsTick()
 end
 ---@param self instance.player
 function Player.states:dash()
