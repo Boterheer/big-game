@@ -146,6 +146,11 @@ function love.keypressed(key)
         setFullscreen(fullscreen)
         return
     end
+    if key == "f2" then
+        love.graphics.captureScreenshot("screenShot.png")
+        SCREEN_LOG("screenshot taken!", { 0,0,1 })
+        return
+    end
 
     down[key] = true
     pressed[key] = true
