@@ -403,7 +403,7 @@ local lgPrint = love.graphics.print
 DEFAULTFONT = love.graphics.getFont()
 local setFont = love.graphics.setFont
 local function render()
-    for i = 1, #background do
+    for i = 2, #background do
         local data = background[i]
         if not data.imgSize then data.imgSize = { x=data.image:getWidth(), y=data.image:getHeight() } end
         local bgX = CAMERA_POSITION.x - (CAMERA_POSITION.x*data.speed)%data.imgSize.x
@@ -458,26 +458,75 @@ function love.resize(w, h)
     )
 end
 love.resize(love.graphics.getDimensions())
+local returnedCanvas = love.graphics.newCanvas(1, 1)
+local occlusionCanvas = love.graphics.newCanvas(GAME_RESOLUTION.WIDTH, GAME_RESOLUTION.HEIGHT)
 local canvas = love.graphics.newCanvas(GAME_RESOLUTION.WIDTH, GAME_RESOLUTION.HEIGHT)
+local uiCanvas = love.graphics.newCanvas(GAME_RESOLUTION.WIDTH, GAME_RESOLUTION.HEIGHT)
 local push, pop = love.graphics.push, love.graphics.pop
 local setCanvas = love.graphics.setCanvas
 local translate = love.graphics.translate
 local clear = love.graphics.clear
+local setShader = love.graphics.setShader
+local sunGlintShader = love.graphics.newShader("assets/shaders/sunGlint.glsl")
+local glint = love.graphics.newImage("assets/particles/glint.png")
+local sunPos = { (89+53/2)*GAME_SCALE, (53+53/2)*GAME_SCALE, 53/2*GAME_SCALE }
+local rect = love.graphics.rectangle
+local blendMode = love.graphics.setBlendMode
 function love.draw()
     clear()
     push()
+    -- Double-drawing!!! :( bad performance cost, but gives me the exact pixels that occlude the sun. I might later revisit for a better method
+    -- But currently this will do since this game is pretty performant anyway.
+        setCanvas(occlusionCanvas)
+            translate(GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
+            clear()
+            push()
+                translate(-CAMERA_POSITION.x*GAME_SCALE, -CAMERA_POSITION.y*GAME_SCALE)
+                render()
+            pop()
+        -- UI doesn't occlude, it's drawn seperately on top.
+        setCanvas()
+    pop()
+
+    setCanvas(returnedCanvas)
+    clear()
+    setShader(sunGlintShader)
+    rect("fill", 0, 0, 1, 1)
+    setShader()
+    setCanvas()
+
+    local dataPercentage, dataX, dataY = returnedCanvas:newImageData():getPixel(0, 0)
+    push()
         setCanvas(canvas)
-        translate(GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
         clear(BACKGROUND_COLOR.red, BACKGROUND_COLOR.green, BACKGROUND_COLOR.blue)
         push()
+            draw(background[1].image, 0, 0, 0, GAME_SCALE, GAME_SCALE)
+            translate(GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
             translate(-CAMERA_POSITION.x*GAME_SCALE, -CAMERA_POSITION.y*GAME_SCALE)
             render()
         pop()
+        dataX, dataY = dataX-0.5, dataY-0.5
+        setColor(0.8, 0.6, 0.05, 0.5)
+        blendMode("add")
+        draw(glint, sunPos[1] + dataX*sunPos[3]*2, sunPos[2]+dataY*sunPos[3]*2, -0.05, (1+math.abs(dataY*8))*(1-dataPercentage)*1.5*GAME_SCALE, (1+math.abs(dataX*8))*(1-dataPercentage)*GAME_SCALE, 128, 128)
+        blendMode("alpha")
+        setColor(1, 1, 1, 1)
+        setCanvas()
+    pop()
+    push()
+        setCanvas(uiCanvas)
+        translate(GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
+        clear()
         uiRender()
         setCanvas()
     pop()
 
     draw(canvas, windowSize.width/2, windowSize.height/2, 0, scale, scale, GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
+    sunGlintShader:send("occlusionCanvas", occlusionCanvas)
+    sunGlintShader:send("sunPos", sunPos)
+    sunGlintShader:send("gameSize", { GAME_RESOLUTION.WIDTH, GAME_RESOLUTION.HEIGHT })
+
+    draw(uiCanvas, windowSize.width/2, windowSize.height/2, 0, scale, scale, GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
 end
 
 function love.mousemoved(x, y)
