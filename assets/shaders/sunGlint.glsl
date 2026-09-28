@@ -11,8 +11,10 @@ vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords) 
     vec2 clearPositionSum = vec2(0.0);
     int clearSamples = 0;
 
-    for (float y = -sunRadius; y <= sunRadius; y += 2.0)
-    for (float x = -sunRadius; x <= sunRadius; x += 2.0)
+    float spacing = 8.0;
+
+    for (float y = -sunRadius; y <= sunRadius; y += spacing)
+    for (float x = -sunRadius; x <= sunRadius; x += spacing)
 
     if (x*x + y*y <= sunRadius*sunRadius)
     {

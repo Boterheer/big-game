@@ -484,6 +484,7 @@ local translate = love.graphics.translate
 local clear = love.graphics.clear
 local setShader = love.graphics.setShader
 local sunGlintShader = love.graphics.newShader("assets/shaders/sunGlint.glsl")
+local drawGlintShader = love.graphics.newShader("assets/shaders/drawSunGlint.glsl")
 local glint = love.graphics.newImage("assets/particles/glint.png")
 local sunPos = { (89+53/2)*GAME_SCALE, (53+53/2)*GAME_SCALE, 53/2*GAME_SCALE }
 local rect = love.graphics.rectangle
@@ -504,6 +505,10 @@ function love.draw()
         setCanvas()
     pop()
 
+    sunGlintShader:send("occlusionCanvas", occlusionCanvas)
+    sunGlintShader:send("sunPos", sunPos)
+    sunGlintShader:send("gameSize", { GAME_RESOLUTION.WIDTH, GAME_RESOLUTION.HEIGHT })
+
     setCanvas(returnedCanvas)
     clear()
     setShader(sunGlintShader)
@@ -511,7 +516,6 @@ function love.draw()
     setShader()
     setCanvas()
 
-    local dataPercentage, dataX, dataY = returnedCanvas:newImageData():getPixel(0, 0)
     push()
         setCanvas(canvas)
         clear(BACKGROUND_COLOR.red, BACKGROUND_COLOR.green, BACKGROUND_COLOR.blue)
@@ -521,12 +525,17 @@ function love.draw()
             translate(-CAMERA_POSITION.x*GAME_SCALE, -CAMERA_POSITION.y*GAME_SCALE)
             render(true)
         pop()
-        dataX, dataY = dataX-0.5, dataY-0.5
+        drawGlintShader:send("drawData", returnedCanvas)
+        drawGlintShader:send("radius", sunPos[3])
+        drawGlintShader:send("transform", { sunPos[1], sunPos[2], -0.05 })
+        drawGlintShader:send("scale", { 1.5*GAME_SCALE, 1*GAME_SCALE })
+        setShader(drawGlintShader)
         setColor(0.8, 0.6, 0.05, 0.5)
         blendMode("add")
-        draw(glint, sunPos[1] + dataX*sunPos[3]*2, sunPos[2]+dataY*sunPos[3]*2, -0.05, (1+math.abs(dataY*8))*(1-dataPercentage)*1.5*GAME_SCALE, (1+math.abs(dataX*8))*(1-dataPercentage)*GAME_SCALE, 128, 128)
+        draw(glint)
         blendMode("alpha")
         setColor(1, 1, 1, 1)
+        setShader()
         setCanvas()
     pop()
     push()
@@ -538,10 +547,6 @@ function love.draw()
     pop()
 
     draw(canvas, windowSize.width/2, windowSize.height/2, 0, scale, scale, GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
-    sunGlintShader:send("occlusionCanvas", occlusionCanvas)
-    sunGlintShader:send("sunPos", sunPos)
-    sunGlintShader:send("gameSize", { GAME_RESOLUTION.WIDTH, GAME_RESOLUTION.HEIGHT })
-
     draw(uiCanvas, windowSize.width/2, windowSize.height/2, 0, scale, scale, GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
 end
 
