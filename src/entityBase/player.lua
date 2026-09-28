@@ -77,6 +77,7 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field wallJumpMargin number
 ---@field wallJumpCoyoteTime number
 ---@field preWallJumpGravity number
+---@field wallSlideAwayForce number
 
 local showHp = 80
 
@@ -420,6 +421,7 @@ function Player.states:free()
     if self.yInput == 1 then
         if not self.sliding then
             self.sliding = true
+            if self.xInput ~= 0 then self.sx = self.xInput * math.abs(self.sx) end
             self.vx = math.sign(self.sx) * math.max(stats.slideSpeed, self.vx*self.xInput)
             for _ = 1, 6 do
                 PARTICLE_SPAWN(self.x - math.sign(self.sx)*self.width/2, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
@@ -684,6 +686,28 @@ function Player.states:gonnaWalljump()
         self.states.free(self)
     end
 
+    if self.yInput == 1 then
+        if self.vy > 0 then
+            self.vy = -self.vy
+            for _ = 1, 6 do
+                PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
+                    fade = 0.03,
+                    startVx = math.randomfloat(-1.0, 1.0), startVy = math.randomfloat(0.5, 1.0)
+                })
+            end
+        end
+        self.gonnaWalljump = -1
+        self.sx = -self.sx
+        self.falling = false
+        self.lastWalljump = self.gonnaWalljumpX
+        self.wallClimbing = false
+        self.state = "free"
+        self.groundLevel = self.y
+        self.vx = -self.sx * stats.wallSlideAwayForce
+        self.states.free(self)
+        return
+    end
+
     if self.canWalljump and self.jumpHeld and (self.jumpBuffer > 0) then
         for _ = 1, 6 do
             PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
@@ -700,8 +724,7 @@ function Player.states:gonnaWalljump()
         self.jumpBuffer = 0
         self.falling = false
         self.rotation = -self.onWall * math.rad(-60)
-        self.onWall = 0
-        self.sx = self.sx * -1
+        self.sx = -self.sx
         self.lastWalljump = self.gonnaWalljumpX
         self.wallClimbing = false
         self.state = "free"

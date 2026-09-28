@@ -188,6 +188,8 @@ end
 local lgDraw = love.graphics.draw
 local setColor = love.graphics.setColor
 local line = love.graphics.line
+local lineW = love.graphics.setLineWidth
+local circ = love.graphics.circle
 local lgPrint = love.graphics.print
 local setFont = love.graphics.setFont
 local read = love.filesystem.read
@@ -213,10 +215,10 @@ return {
     end,
     update = function ()
         if not editingText then
-            if INPUT_CHECK_PRESSED("z") then mode = "place" end
-            if INPUT_CHECK_PRESSED("x") then mode = "move" end
-            if INPUT_CHECK_PRESSED("c") then mode = "link" end
-            if INPUT_CHECK_PRESSED("v") then mode = "edit" end
+            if INPUT_CHECK_PRESSED("z") then mode = "place" selected = nil end
+            if INPUT_CHECK_PRESSED("x") then mode = "move" selected = nil end
+            if INPUT_CHECK_PRESSED("c") then mode = "link" selected = nil end
+            if INPUT_CHECK_PRESSED("v") then mode = "edit" selected = nil end
 
             local speed = INPUT_CHECK("lshift") and 8 or 2.4
             CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
@@ -358,18 +360,18 @@ return {
         if mode == "link" then
             if selected then
                 if INPUT_CHECK_RELEASED("mouse1") then
-                    if hoveringEnts[1] then
+                    if hoveringEnts[1] and (hoveringEnts[1] ~= selected) then
                         selected.trigger[#selected.trigger+1] = hoveringEnts[1]
-                        selected = nil
                     end
+                    selected = nil
                 end
             else
                 if INPUT_CHECK_PRESSED("mouse1") then
                     selected = hoveringEnts[1]
                 end
-            end
-            if INPUT_CHECK("mouse2") then
-                if hoveringEnts[1] then hoveringEnts[1].trigger = {} end
+                if INPUT_CHECK("mouse2") then
+                    if hoveringEnts[1] then hoveringEnts[1].trigger = {} end
+                end
             end
         end
 
@@ -417,6 +419,7 @@ return {
             return ((aImg.zIndex == bImg.zIndex) and (a.uid < b.uid)) or (aImg.zIndex < bImg.zIndex)
         end)
         setColor(1, 1, 1, 0.5)
+        lineW(4)
         for i = 1, #toDraw do
             local ent = toDraw[i]
             local entBrush = ent.brush
@@ -437,8 +440,10 @@ return {
                     line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.x*GAME_SCALE, t.y*GAME_SCALE)
                     line(ent.x*GAME_SCALE, t.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
                 end
+                circ("fill", t.x*GAME_SCALE, t.y*GAME_SCALE, 3*GAME_SCALE)
             end
         end
+        lineW(1)
         setColor(1, 1, 1, 1)
     end,
     uiDraw = function ()

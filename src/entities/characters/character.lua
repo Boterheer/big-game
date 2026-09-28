@@ -77,7 +77,8 @@ function Character.new(x, y, r, sx, sy, subType)
 
         wallJumpMargin = 1,
         wallJumpCoyoteTime = 40,
-        preWallJumpGravity = 0.03
+        preWallJumpGravity = 0.03,
+        wallSlideAwayForce = 2.4
     }, {
         idle = 1,
         fall = 4, jump = 4,
