@@ -402,13 +402,13 @@ local draw = love.graphics.draw
 local lgPrint = love.graphics.print
 DEFAULTFONT = love.graphics.getFont()
 local setFont = love.graphics.setFont
-local function render()
+local function render(final)
     for i = 2, #background do
         local data = background[i]
         if not data.imgSize then data.imgSize = { x=data.image:getWidth(), y=data.image:getHeight() } end
         local bgX = CAMERA_POSITION.x - (CAMERA_POSITION.x*data.speed)%data.imgSize.x
         local bgY = CAMERA_POSITION.y - ((CAMERA_POSITION.y+256)*data.speedY)
-        setColor(data.rgb[1], data.rgb[2], data.rgb[3])
+        if final then setColor(data.rgb[1], data.rgb[2], data.rgb[3]) end
         draw(data.image, bgX*GAME_SCALE, (bgY+data.offY)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, data.imgSize.x/2, data.imgSize.y/2)
         draw(data.image, (bgX+data.imgSize.x)*GAME_SCALE, (bgY+data.offY)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, data.imgSize.x/2, data.imgSize.y/2)
     end
@@ -416,22 +416,30 @@ local function render()
     if IS_EDITOR_ACTIVE() then
         editor.draw()
     else
-        Entity:drawAll()
+        if final then Entity:drawAll() else Entity:preDrawAll() end
     end
     particles.draw()
-    setFont(FONT)
-    for i = #logs, 1, -1 do
-        local log = logs[i]
-        setColor(log.color[1], log.color[2], log.color[3], log.life/60)
-        lgPrint(log.txt, (CAMERA_POSITION.x-GAME_SIZE.WIDTH/2+2)*GAME_SCALE, (CAMERA_POSITION.y+GAME_SIZE.HEIGHT/2-FONT:getHeight()-2 - (#logs-i) * (FONT:getHeight()+4))*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 0, 0)
-    end
-    setColor(1, 1, 1)
-    setFont(DEFAULTFONT)
 end
+local tps = 0
+local tpsMin = 0
+local tpsMax = 0
+local resetTps = 0
 local function uiRender()
     if IS_EDITOR_ACTIVE() then
         editor.uiDraw()
     end
+    setFont(FONT)
+    for i = #logs, 1, -1 do
+        local log = logs[i]
+        setColor(log.color[1], log.color[2], log.color[3], log.life/60)
+        lgPrint(log.txt, (-GAME_SIZE.WIDTH/2+2)*GAME_SCALE, (GAME_SIZE.HEIGHT/2-FONT:getHeight()-2 - (#logs-i) * (FONT:getHeight()+4))*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 0, 0)
+    end
+    setColor(1, 1, 1)
+    setFont(DEFAULTFONT)
+
+    setFont(FONT)
+    lgPrint("min: "..tpsMin.." max: "..tpsMax.." avg: "..((tpsMin+tpsMax)/2).." tps: "..tps, -GAME_RESOLUTION.WIDTH/2 + 6, -GAME_RESOLUTION.HEIGHT/2 + 6, 0, GAME_SCALE, GAME_SCALE)
+    setFont(DEFAULTFONT)
 end
 local accum = 0
 FPS = 120
@@ -439,6 +447,14 @@ FPS = 120
 TIME = 0
 local tarDt = 1/FPS
 function love.update(dt)
+    resetTps = resetTps - dt
+    tps = math.floor(1/dt)
+    if resetTps < 0 then
+        tpsMin, tpsMax = tps, tps
+        resetTps = 10
+    end
+    if tps < tpsMin then tpsMin = tps end
+    if tps > tpsMax then tpsMax = tps end
     accum = accum + dt
     local tarDtScaled = tarDt/TimeScale
     while accum > tarDtScaled do
@@ -482,7 +498,7 @@ function love.draw()
             clear()
             push()
                 translate(-CAMERA_POSITION.x*GAME_SCALE, -CAMERA_POSITION.y*GAME_SCALE)
-                render()
+                render(false)
             pop()
         -- UI doesn't occlude, it's drawn seperately on top.
         setCanvas()
@@ -503,7 +519,7 @@ function love.draw()
             draw(background[1].image, 0, 0, 0, GAME_SCALE, GAME_SCALE)
             translate(GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
             translate(-CAMERA_POSITION.x*GAME_SCALE, -CAMERA_POSITION.y*GAME_SCALE)
-            render()
+            render(true)
         pop()
         dataX, dataY = dataX-0.5, dataY-0.5
         setColor(0.8, 0.6, 0.05, 0.5)

@@ -792,15 +792,25 @@ function Entity:getOnScreenEntities()
     return result
 end
 local blendMode = love.graphics.setBlendMode
+local entCandidates = {}
+---@param self class.entity
+function Entity:preDrawAll()
+    local toDraw = self:getOnScreenEntities()
+    entCandidates = {}
+    for ent in pairs(toDraw) do entCandidates[#entCandidates+1] = ent end
+    table.sort(entCandidates, function (a, b) return ((a.zIndex == b.zIndex) and (a.uid < b.uid)) or (a.zIndex < b.zIndex) end)
+    for i = 1, #entCandidates do
+        local ent = entCandidates[i]
+        if ent.additive then blendMode("add") end
+        ent:draw()
+        blendMode("alpha")
+    end
+end
 ---@param self class.entity
 function Entity:drawAll()
-    local toDraw = self:getOnScreenEntities()
-    local draw = {}
-    for ent in pairs(toDraw) do draw[#draw+1] = ent end
-    table.sort(draw, function (a, b) return ((a.zIndex == b.zIndex) and (a.uid < b.uid)) or (a.zIndex < b.zIndex) end)
     local drawnTrails = false
-    for i = 1, #draw do
-        local ent = draw[i]
+    for i = 1, #entCandidates do
+        local ent = entCandidates[i]
         if (not drawnTrails) and (ent.zIndex >= 50) then
             drawnTrails = true
             trails.draw()
