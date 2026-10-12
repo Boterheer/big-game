@@ -39,6 +39,7 @@ function Character.new(x, y, r, sx, sy, subType)
 
         slideSpeed = 1.5,
         slideFriction = 0,
+        slideJumpBoost = 0,
 
         baseGravity = 0.01,
         fallGravityAdd = 10000,

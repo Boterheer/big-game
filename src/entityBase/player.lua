@@ -41,6 +41,7 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@
 ---@field slideSpeed number
 ---@field slideFriction number
+---@field slideJumpBoost number
 ---@
 ---@field baseGravity number
 ---@field fallGravityAdd number
@@ -490,6 +491,9 @@ function Player.states:free()
             self.vy = -stats.jumpForce
             self.falling = false
             self.jumpBuffer = 0
+            if self.sliding then
+                self.vx = self.vx + self.xInput * stats.slideJumpBoost
+            end
 
             for _ = 1, 6 do
                 PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
