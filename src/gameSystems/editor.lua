@@ -89,8 +89,9 @@ function IS_EDITOR_ACTIVE()
     return active
 end
 local editingText = false
+local loadPrompt = nil
 function EDITOR_SWITCH()
-    if editingText then return end
+    if editingText or loadPrompt then return end
 
     TIME = 0
 
@@ -149,6 +150,9 @@ function EDITOR_SWITCH()
     Entity:levelStarted()
     placedHash = {}
 end
+local campaignName = "AIpocalypse"
+local levelName = "newUntitledLevel"
+love.filesystem.createDirectory(campaignName)
 local save = love.filesystem.write
 local function saveLevel()
     local file = "return{"
@@ -160,7 +164,34 @@ local function saveLevel()
         file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."},value="..ent.value..",textValue=\""..ent.textValue.."\"},"
     end
     file = file.."}"
-    save("level", file)
+    save(campaignName.."/"..levelName, file)
+end
+local link = {}
+local selected = nil
+local function clearLevel()
+    placed = {}
+    placedHash = {}
+    selected = nil
+    link = {}
+    uid = 0
+end
+local function loadLevel(data)
+    clearLevel()
+    placed = data
+    for i = 1, #placed do
+        local ent = placed[i]
+        addToPlacedQuad(ent)
+        uid = math.max(ent.uid, uid)
+        for cI = 1, #placed do
+            local content = placed[cI]
+            if ent.inContent and (content.uid == ent.inContent) then ent.inContent = content content.content[#content.content+1] = ent end
+            local triggers = ent.trigger
+            for tI = 1, #triggers do
+                if content.uid == triggers[tI] then triggers[tI] = content end
+            end
+        end
+    end
+    uid = uid + 1
 end
 function love.quit()
     saveLevel()
@@ -175,11 +206,13 @@ local px, py = 0, 0
 local r = 0
 local sx, sy = 1, 1
 local placing = false
-local link = {}
-local selected = nil
 local backSpaceCd = 0
 
 function love.textinput(txt)
+    if loadPrompt then
+        loadPrompt = loadPrompt..txt
+        return
+    end
     if not editingText then return end
     if not selected then return end
     selected.textValue = selected.textValue..txt
@@ -194,26 +227,26 @@ local lgPrint = love.graphics.print
 local setFont = love.graphics.setFont
 local read = love.filesystem.read
 return {
-    load = function ()
-        local level = read("level")
-        if not level then placed = require("assets.levels.tutorial") else placed = load(level)() end
-        for i = 1, #placed do
-            local ent = placed[i]
-            addToPlacedQuad(ent)
-            uid = math.max(ent.uid, uid)
-            for cI = 1, #placed do
-                local content = placed[cI]
-                if ent.inContent and (content.uid == ent.inContent) then ent.inContent = content content.content[#content.content+1] = ent end
-                local triggers = ent.trigger
-                for tI = 1, #triggers do
-                    if content.uid == triggers[tI] then triggers[tI] = content end
-                end
-            end
-        end
-        uid = uid + 1
-        EDITOR_SWITCH()
-    end,
     update = function ()
+        if loadPrompt then
+            backSpaceCd = backSpaceCd - 1
+            if INPUT_CHECK_PRESSED("backspace") and (#loadPrompt > 0) then
+                backSpaceCd = 60
+                loadPrompt = string.sub(loadPrompt, 1, #loadPrompt-1)
+            end
+            if INPUT_CHECK("backspace") and (backSpaceCd < 0) and (#loadPrompt > 0) then
+                backSpaceCd = 4
+                loadPrompt = string.sub(loadPrompt, 1, #loadPrompt-1)
+            end
+            if INPUT_CHECK_PRESSED("return") then
+                levelName = loadPrompt
+                loadPrompt = nil
+                local data = read(campaignName.."/"..levelName) or "return{}"
+                loadLevel(load(data)())
+            end
+            return
+        end
+
         if not editingText then
             if INPUT_CHECK_PRESSED("z") then mode = "place" selected = nil end
             if INPUT_CHECK_PRESSED("x") then mode = "move" selected = nil end
@@ -222,6 +255,13 @@ return {
 
             local speed = INPUT_CHECK("lshift") and 8 or 2.4
             CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
+        end
+
+        if INPUT_CHECK_PRESSED("m") then
+            clearLevel()
+        end
+        if INPUT_CHECK_PRESSED("l") then
+            loadPrompt = ""
         end
 
         local pxBef, pyBef = px, py
@@ -447,6 +487,12 @@ return {
         setColor(1, 1, 1, 1)
     end,
     uiDraw = function ()
+        if loadPrompt then
+            setFont(FONT)
+            lgPrint(loadPrompt, 4*GAME_SCALE, 64*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
+            setFont(DEFAULTFONT)
+            return
+        end
         if mode == "edit" then
             if selected then
                 setFont(FONT)

@@ -89,7 +89,7 @@ local background = {
 }
 
 local songs = {
-    ["assets/music/pathetique_3rd.wav"] = 1, --- I quickly js added pathetique 3rd but I'm gonna get a better recording trust me
+    ["assets/music/convenience_store.mp3"] = 1, --- Best song ever btw, character's favorite song to listen to
     ["assets/music/flow.mp3"] = 0.13 --- Flow is a great song :)
 }
 
@@ -140,8 +140,6 @@ end
 
 local curShakeX, curShakeY = 0, 0
 function love.load()
-    editor.load()
-
     local laser = love.graphics.newImage("assets/particles/beam.png")
     local pixel = love.graphics.newImage("assets/particles/pixel.png")
 
