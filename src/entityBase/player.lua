@@ -78,6 +78,11 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field wallJumpCoyoteTime number
 ---@field preWallJumpGravity number
 ---@field wallSlideAwayForce number
+---@
+---@field crawlFriction number
+---@field crawlAcceleration number
+---@field crawlTurnAccelerationAdd number
+---@field crawlSpeed number
 
 local showHp = 80
 
@@ -90,6 +95,8 @@ local showHp = 80
 ---@field wallrun { frames: number[], speed: number }
 ---@field slide number
 ---@field wallclimb number
+---@field crawlidle number
+---@field crawl { frames: number[], speed: number }
 
 ---@param x number
 ---@param y number
@@ -132,6 +139,7 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.swordHeld = false
 
     self.sliding = false
+    self.crawling = false
 
     self.enableTrail = false
 
@@ -419,7 +427,9 @@ function Player.states:free()
     local anims = self.animations
 
     if self.yInput == 1 then
-        if not self.sliding then
+        if self.xInput == 0 then
+            self.crawling = true
+        elseif not (self.sliding or self.crawling) then
             self.sliding = true
             if self.xInput ~= 0 then self.sx = self.xInput * math.abs(self.sx) end
             self.vx = math.sign(self.sx) * math.max(stats.slideSpeed, self.vx*self.xInput)
@@ -432,33 +442,34 @@ function Player.states:free()
         end
     else
         self.sliding = false
+        self.crawling = false
     end
 
     if self.sliding then
         if self:isOnGround() then
             local sign = math.sign(self.vx)
             self.vx = self.vx - sign * stats.slideFriction
-            if math.sign(self.vx) ~= sign then self.vx = 0 end
+            if (math.abs(self.vx) < stats.crawlSpeed) or (math.sign(self.vx) ~= sign) then self.vx = 0 self.sliding = false self.crawling = true end
         end
     else
         if self.xInput ~= 0 then self.sx = self.xInput * math.abs(self.sx) end
         if self.xInput == 0 then
-            local friction = self:isOnGround() and stats.friction or stats.airFriction
+            local friction = self.crawling and stats.crawlFriction or self:isOnGround() and stats.friction or stats.airFriction
             local sign = math.sign(self.vx)
             self.vx = self.vx - sign * friction
             if math.sign(self.vx) ~= sign then self.vx = 0 end
         else
-            local speed = self.runHeld and stats.runSpeed or stats.walkSpeed
+            local speed = self.crawling and stats.crawlSpeed or self.runHeld and stats.runSpeed or stats.walkSpeed
             if (self.vx * self.xInput) < speed then
-                self.vx = self.vx + self.xInput * (self:isOnGround() and stats.baseAcceleration or stats.airAcceleration)
-                if math.sign(self.vx) == -self.xInput then self.vx = self.vx + self.xInput * (self:isOnGround() and stats.turnAccelerationAdd or stats.airTurnAccelerationAdd) end
+                self.vx = self.vx + self.xInput * (self.crawling and stats.crawlAcceleration or self:isOnGround() and stats.baseAcceleration or stats.airAcceleration)
+                if math.sign(self.vx) == -self.xInput then self.vx = self.vx + self.xInput * (self.crawling and stats.crawlTurnAccelerationAdd or self:isOnGround() and stats.turnAccelerationAdd or stats.airTurnAccelerationAdd) end
                 if (self.vx * self.xInput) > speed then self.vx = speed * self.xInput end
             end
             if self:isOnGround() then
                 if self.vx > speed then self.vx = self.vx - stats.deceleration if self.vx < speed then self.vx = speed end end
                 if self.vx < -speed then self.vx = self.vx + stats.deceleration if self.vx > -speed then self.vx = -speed end end
-                self.walkFrame = self.walkFrame + math.abs(self.vx)*anims.walk.speed
-                self.walkFrame = (self.walkFrame - 1) % #anims.walk.frames + 1
+                self.walkFrame = self.walkFrame + math.abs(self.vx)*(self.crawling and anims.crawl.speed or anims.walk.speed)
+                self.walkFrame = (self.walkFrame - 1) % #(self.crawling and anims.crawl.frames or anims.walk.frames) + 1
             end
         end
     end
@@ -509,6 +520,8 @@ function Player.states:free()
         else
             if math.abs(self.vy) > 0.4 then self.rotation = self.rotation + (0.4*math.sign(self.vy)*self.sx - self.rotation) * 0.06 else self.rotation = self.rotation * 0.96 end
         end
+    elseif self.crawling then
+        if self.vx == 0 then self.quad = anims.crawlidle else self.quad = anims.crawl.frames[math.floor(self.walkFrame)] end
     else
         self.rotationVel = self.rotationVel - self.rotation * 0.01
         self.rotationVel = self.rotationVel * 0.9
@@ -527,7 +540,7 @@ function Player.states:free()
         elseif self.falling then self.quad = anims.fall else self.quad = anims.jump end
     end
     if self.quad == anims.idle then
-            self.showHealth = self.showHealth - 1
+        self.showHealth = self.showHealth - 1
         if self.showHealth < 0 then self:showHealthbar() end
     else
         self.showHealth = showHp
@@ -567,6 +580,7 @@ function Player.states:free()
         if self.sword then self.sword:recharge("wall") end
         local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
         self.state = "wallrun"
+        self.crawling = false
         if not onSameWall then self.vy = self.vy - stats.wallRunForce end
         for _ = 1, 6 do
             PARTICLE_SPAWN(self.x-self.onWall*self.width/2, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {

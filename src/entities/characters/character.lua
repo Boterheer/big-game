@@ -7,7 +7,10 @@ local image = Entity.constructImg("assets/characters/character.png", {
     { x = 18*3, y = 0, width = 16, height = 16 },
     { x = 18*4, y = 0, width = 16, height = 16 },
     { x = 18*5, y = 0, width = 16, height = 16 },
-    { x = 18*6, y = 0, width = 16, height = 16 }
+    { x = 18*6, y = 0, width = 16, height = 16 },
+    { x = 18*7, y = 0, width = 16, height = 16 },
+    { x = 18*8, y = 0, width = 16, height = 16 },
+    { x = 18*9, y = 0, width = 16, height = 16 }
 }, 24, 24, 100)
 
 ---@class class.character: instance.player
@@ -78,7 +81,12 @@ function Character.new(x, y, r, sx, sy, subType)
         wallJumpMargin = 1,
         wallJumpCoyoteTime = 40,
         preWallJumpGravity = 0.03,
-        wallSlideAwayForce = 2.4
+        wallSlideAwayForce = 2.4,
+
+        crawlFriction = 0.2,
+        crawlAcceleration = 0.1,
+        crawlSpeed = 0.3,
+        crawlTurnAccelerationAdd = 0.05
     }, {
         idle = 1,
         fall = 4, jump = 4,
@@ -86,7 +94,9 @@ function Character.new(x, y, r, sx, sy, subType)
         wallrun = { frames = {2, 3}, speed = 0.08 },
         slide = 7,
         wallslide = 5,
-        wallclimb = 6
+        wallclimb = 6,
+        crawlidle = 8,
+        crawl = { frames = {9, 10}, speed = 0.08 }
     }), Character)
     ---@type instance.rapier | instance.katana
     self.sword = Katana.new(self)

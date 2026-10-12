@@ -75,7 +75,12 @@ function Character.new(x, y, r, sx, sy, subType)
         wallJumpMargin = 1,
         wallJumpCoyoteTime = 120,
         preWallJumpGravity = 0,
-        wallSlideAwayForce = 1.5
+        wallSlideAwayForce = 1.5,
+
+        crawlFriction = 10000,
+        crawlAcceleration = 10000,
+        crawlSpeed = 1,
+        crawlTurnAccelerationAdd = 10000
     }, {
         idle = 1,
         fall = 2, jump = 2,
@@ -83,7 +88,9 @@ function Character.new(x, y, r, sx, sy, subType)
         wallrun = { frames = {1, 2}, speed = 0.08 },
         slide = 4,
         wallslide = 3,
-        wallclimb = 3
+        wallclimb = 3,
+        crawlidle = 1,
+        crawl = { frames = {1, 2}, speed = 0.08 }
     }), Character)
     ---@type instance.rapier | instance.katana
     self.sword = Katana.new(self)
