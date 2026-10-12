@@ -174,6 +174,8 @@ local function clearLevel()
     selected = nil
     link = {}
     uid = 0
+    CAMERA_POSITION.x = 0
+    CAMERA_POSITION.y = -256
 end
 local function loadLevel(data)
     clearLevel()
@@ -224,6 +226,7 @@ local line = love.graphics.line
 local lineW = love.graphics.setLineWidth
 local circ = love.graphics.circle
 local lgPrint = love.graphics.print
+local lgRect = love.graphics.rectangle
 local setFont = love.graphics.setFont
 local read = love.filesystem.read
 return {
@@ -488,9 +491,13 @@ return {
     end,
     uiDraw = function ()
         if loadPrompt then
+            local x, y = -GAME_RESOLUTION.WIDTH/2+4*GAME_SCALE, GAME_RESOLUTION.HEIGHT/2-22*GAME_SCALE
+            lgRect("fill", x, y, GAME_RESOLUTION.WIDTH-8*GAME_SCALE, 16*GAME_SCALE)
+            setColor(0, 0, 0)
             setFont(FONT)
-            lgPrint(loadPrompt, 4*GAME_SCALE, 64*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
+            lgPrint(loadPrompt, x+4*GAME_SCALE, y+4*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
             setFont(DEFAULTFONT)
+            setColor(1, 1, 1)
             return
         end
         if mode == "edit" then
