@@ -25,7 +25,6 @@ Number.editorImages = images
 function Number.new(x, y, r, sx, sy, subType)
     ---@class instance.number: class.number
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType]), Number)
-    self:enableVisible(true)
     if subType == 1 then self.flags.numberTrigger = true
     elseif subType == 2 then self.flags.textTrigger = true
     end

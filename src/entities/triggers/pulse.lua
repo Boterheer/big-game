@@ -17,7 +17,6 @@ Pulse.editorImages = { image }
 function Pulse.new(x, y, r, sx, sy, subType)
     ---@class instance.pulse: class.pulse
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Pulse)
-    self:enableVisible(true)
     return self
 end
 ---@param self instance.property

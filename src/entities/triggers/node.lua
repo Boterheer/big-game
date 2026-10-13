@@ -17,7 +17,6 @@ Node.editorImages = { image }
 function Node.new(x, y, r, sx, sy, subType)
     ---@class instance.node: class.node
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Node)
-    self:enableVisible(true)
     self.delay = 0
     return self
 end

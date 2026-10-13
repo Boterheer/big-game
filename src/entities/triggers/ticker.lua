@@ -23,7 +23,6 @@ function Ticker.new(x, y, r, sx, sy, subType)
     ---@class instance.ticker: class.ticker
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType]), Ticker)
     if subType == 1 then self:enableUpdate(true) end
-    self:enableVisible(true)
     return self
 end
 function Ticker:onLevelStarted()

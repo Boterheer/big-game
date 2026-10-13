@@ -28,7 +28,6 @@ Adder.editorImages = images
 function Adder.new(x, y, r, sx, sy, subType)
     ---@class instance.adder: class.adder
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, images[subType]), Adder)
-    self:enableVisible(true)
     self.operation = subType
     return self
 end

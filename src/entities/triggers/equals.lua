@@ -25,7 +25,6 @@ Equals.editorImages = images
 function Equals.new(x, y, r, sx, sy, subType)
     ---@class instance.equals: class.equals
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, images[subType]), Equals)
-    self:enableVisible(true)
     self.comp = subType
     return self
 end

@@ -17,7 +17,6 @@ Extract.editorImages = { image }
 function Extract.new(x, y, r, sx, sy, subType)
     ---@class instance.extract: class.extract
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Extract)
-    self:enableVisible(true)
     return self
 end
 ---@param self instance.extract

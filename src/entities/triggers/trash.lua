@@ -17,7 +17,6 @@ Trash.editorImages = { image }
 function Trash.new(x, y, r, sx, sy, subType)
     ---@class instance.trash: class.trash
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Trash)
-    self:enableVisible(true)
     return self
 end
 ---@param self instance.extract

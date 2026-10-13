@@ -18,7 +18,6 @@ function OnScreenDetector.new(x, y, r, sx, sy, subType)
     ---@class instance.onScreenDetector: class.onScreenDetector
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), OnScreenDetector)
     self.ent = nil
-    self:enableVisible(true)
     return self
 end
 ---@param self instance.onScreenDetector

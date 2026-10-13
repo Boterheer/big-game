@@ -19,7 +19,6 @@ function Area.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Area)
     self.width, self.height = self.width * sx, self.height * sy
     self.ent = nil
-    self:enableVisible(true)
     self:updateHitbox()
     return self
 end
