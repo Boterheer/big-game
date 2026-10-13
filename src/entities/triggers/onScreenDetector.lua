@@ -32,4 +32,4 @@ function OnScreenDetector:draw(x, y, r, sx, sy, ox, oy)
     self:enableUpdate(true)
 end
 
-return OnScreenDetector
+EDITOR_ADD_TILESET(OnScreenDetector, 4, 256+18, 80+18*2, 1, 1)

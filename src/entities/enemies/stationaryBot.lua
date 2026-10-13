@@ -2,8 +2,9 @@
 local StationaryEnemy = setmetatable({}, Npc)
 StationaryEnemy.__index = StationaryEnemy
 
-local image = Entity.constructImg("assets/enemy.png", {
-    { x = 0, y = 0, width = 16, height = 16 }
+local image = Entity.constructImg("assets/enemies/tvBot.png", {
+    { x = 0, y = 0, width = 16, height = 16 },
+    { x = 18, y = 0, width = 16, height = 16 },
 }, 24, 24, 50)
 
 StationaryEnemy.editorImages = { image }
@@ -33,4 +34,4 @@ function StationaryEnemy.new(x, y, r, sx, sy, subType)
     return self
 end
 
-return StationaryEnemy
+EDITOR_ADD_TILESET(StationaryEnemy, 2, 12, 64, 1, 1)

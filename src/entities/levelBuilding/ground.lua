@@ -25,4 +25,4 @@ function Ground.new(x, y, r, sx, sy, subType)
     return self
 end
 
-return Ground
+EDITOR_ADD_TILESET(Ground, 1, 80, 24, 1, 1)

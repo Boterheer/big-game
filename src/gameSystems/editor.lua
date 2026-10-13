@@ -1,40 +1,46 @@
-local Character = require("src.entities.characters.character")
-local Ground = require("src.entities.levelBuilding.ground")
-local Foliage = require("src.entities.levelBuilding.foliage")
-local TvBot = require("src.entities.enemies.tvBot")
-local ShootingEnemy = require("src.entities.enemies.shootingEnemy")
-local StationaryEnemy = require("src.entities.enemies.stationaryEnemy")
-local Robot = require("src.entities.enemies.robot")
-local Flamewall = require("src.entities.bosses.flamewall")
-local Heart = require("src.entities.items.heart")
-local BreakableBlock = require("src.entities.levelBuilding.breakableBlock")
-local Jumpcoil = require("src.entities.items.jumpcoil")
-local FireCannon = require("src.entities.items.fireCannon")
-local Area = require("src.entities.triggers.area")
-local Number = require("src.entities.triggers.storage")
-local Ticker = require("src.entities.triggers.ticker")
-local Adder = require("src.entities.triggers.adder")
-local Property = require("src.entities.triggers.property")
-local Equals = require("src.entities.triggers.equals")
-local Pulse = require("src.entities.triggers.pulse")
-local Node = require("src.entities.triggers.node")
-local OnScreenDetector = require("src.entities.triggers.onScreenDetector")
-local Extract = require("src.entities.triggers.extract")
-local Trash = require("src.entities.triggers.trash")
-local C8bit = require("src.entities.characters.8bit")
-local brushes = {
-    [0] = { Character, C8bit },
-    [1] = { Ground, BreakableBlock },
-    [2] = { TvBot, ShootingEnemy, StationaryEnemy, Robot },
-    [3] = { Foliage },
-    [4] = { Flamewall },
-    [5] = { Heart, Jumpcoil, FireCannon },
-    [6] = { Pulse, Area, Number, Ticker, Adder, Property, Equals, Node, OnScreenDetector, Extract, Trash }
-}
----@type [number, number, number]
-local brush = {0, 1, 1}
+local tilesets = {}
+function EDITOR_ADD_TILESET(class, layer, x, y, sx, sy)
+    tilesets[#tilesets+1] = {
+        class = class,
+        layer = layer,
+        x = x-GAME_SIZE.WIDTH/2, y = y-GAME_SIZE.HEIGHT/2,
+        sx = sx, sy = sy
+    }
+end
+
+require("src.entities.characters.character")
+require("src.entities.characters.8bit")
+
+require("src.entities.levelBuilding.ground")
+require("src.entities.levelBuilding.breakableBlock")
+require("src.entities.levelBuilding.foliage")
+
+require("src.entities.enemies.tvBot")
+require("src.entities.enemies.robot")
+require("src.entities.enemies.stationaryBot")
+
+require("src.entities.items.heart")
+require("src.entities.items.jumpcoil")
+require("src.entities.items.fireCannon")
+
+require("src.entities.bosses.flamewall")
+
+require("src.entities.triggers.storage")
+require("src.entities.triggers.adder")
+require("src.entities.triggers.equals")
+require("src.entities.triggers.node")
+require("src.entities.triggers.pulse")
+require("src.entities.triggers.area")
+require("src.entities.triggers.onScreenDetector")
+require("src.entities.triggers.extract")
+require("src.entities.triggers.property")
+require("src.entities.triggers.trash")
+require("src.entities.triggers.ticker")
+
+---@type [number, number]
+local brush = {1, 1}
 local uid = 0
----@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table, value: number, textValue: string }
+---@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table, value: number, textValue: string }
 ---@type placedEnt[]
 local placed = {}
 local active = true
@@ -111,8 +117,8 @@ function EDITOR_SWITCH()
     for i = 1, #placed do
         local ent = placed[i]
         local entBrush = ent.brush
-        local class = brushes[entBrush[1]][entBrush[2]]
-        ent.spawned = class.new(ent.x, ent.y, ent.r, ent.sx, ent.sy, entBrush[3])
+        local class = tilesets[entBrush[1]].class
+        ent.spawned = class.new(ent.x, ent.y, ent.r, ent.sx, ent.sy, entBrush[2])
     end
     for i = 1, #placed do
         local ent = placed[i]
@@ -161,7 +167,7 @@ local function saveLevel()
         local trigger = ""
         local triggers = ent.trigger
         for tI = 1, #triggers do trigger = trigger..triggers[tI].uid.."," end
-        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."},value="..ent.value..",textValue=\""..ent.textValue.."\"},"
+        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."},value="..ent.value..",textValue=\""..ent.textValue.."\"},"
     end
     file = file.."}"
     save(campaignName.."/"..levelName, file)
@@ -220,8 +226,10 @@ function love.textinput(txt)
     selected.textValue = selected.textValue..txt
 end
 
+local showTilesets = false
 local dragging = false
 local lgDraw = love.graphics.draw
+local lgClear = love.graphics.clear
 local setColor = love.graphics.setColor
 local line = love.graphics.line
 local lineW = love.graphics.setLineWidth
@@ -231,6 +239,11 @@ local lgRect = love.graphics.rectangle
 local setFont = love.graphics.setFont
 local read = love.filesystem.read
 local bToInt = {[true]=1,[false]=0}
+
+local function layerCheck(ent)
+    return tilesets[ent.brush[1]].layer == tilesets[brush[1]].layer
+end
+
 return {
     update = function ()
         if loadPrompt then
@@ -251,21 +264,33 @@ return {
             end
             return
         end
-
         if not (editingText or selected) then
-            if INPUT_CHECK_PRESSED("z") then mode = "place" end
-            if INPUT_CHECK_PRESSED("x") then mode = "select" end
-            if INPUT_CHECK_PRESSED("c") then mode = "link" end
-            if INPUT_CHECK_PRESSED("v") then mode = "edit" end
-            if INPUT_CHECK_PRESSED("m") then
-                clearLevel()
+            if not showTilesets then
+                if INPUT_CHECK_PRESSED("z") then mode = "place" end
+                if INPUT_CHECK_PRESSED("x") then mode = "select" end
+                if INPUT_CHECK_PRESSED("c") then mode = "link" end
+                if INPUT_CHECK_PRESSED("v") then mode = "edit" end
+                if INPUT_CHECK_PRESSED("m") then clearLevel() end
+                if INPUT_CHECK_PRESSED("l") then loadPrompt = "" end
+                local speed = INPUT_CHECK("lshift") and 8 or 2.4
+                CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
             end
-            if INPUT_CHECK_PRESSED("l") then
-                loadPrompt = ""
+            if INPUT_CHECK_PRESSED("space") and (mode == "place") then showTilesets = not showTilesets end
+        end
+        if showTilesets then
+            if INPUT_CHECK_RELEASED("mouse1") then
+                for i = 1, #tilesets do
+                    local data = tilesets[i]
+                    local diffX, diffY = data.x-MOUSE_POSITION.X, data.y-MOUSE_POSITION.Y
+                    if (math.abs(diffX) < 4) and (math.abs(diffY) < 4) then
+                        brush[1] = i
+                        brush[2] = 1
+                        showTilesets = false
+                        break
+                    end
+                end
             end
-
-            local speed = INPUT_CHECK("lshift") and 8 or 2.4
-            CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
+            return
         end
 
         local pxBef, pyBef = px, py
@@ -314,7 +339,7 @@ return {
                         x = px, y = py,
                         r = r,
                         sx = sx, sy = sy,
-                        brush = {brush[1], brush[2], brush[3]},
+                        brush = {brush[1], brush[2]},
                         inContent = contents,
                         content = {},
                         uid = uid,
@@ -334,14 +359,14 @@ return {
             local overlap = false
             for i = 1, #hoveringEnts do
                 local ent = hoveringEnts[i]
-                if ent.brush[1] == brush[1] then overlap = true break end
+                if layerCheck(ent) then overlap = true break end
             end
             if INPUT_CHECK("mouse1") and (not overlap) then
                 local new = {
                     x = px, y = py,
                     r = r,
                     sx = sx, sy = sy,
-                    brush = {brush[1], brush[2], brush[3]},
+                    brush = {brush[1], brush[2]},
                     content = {},
                     uid = uid,
                     trigger = {},
@@ -359,7 +384,7 @@ return {
         if INPUT_CHECK("mouse2") then
             for i = 1, #hoveringEnts do
                 local ent = hoveringEnts[i]
-                if ent.brush[1] == brush[1] then
+                if layerCheck(ent) then
                     removeFromPlacedQuad(ent)
                     if ent.inContent then
                         for contentI = 1, #ent.inContent.content do
@@ -492,8 +517,8 @@ return {
         ---@param a placedEnt
         ---@param b placedEnt
         table.sort(toDraw, function (a, b)
-            local aImg = brushes[a.brush[1]][a.brush[2]].editorImages[a.brush[3]]
-            local bImg = brushes[b.brush[1]][b.brush[2]].editorImages[b.brush[3]]
+            local aImg = tilesets[a.brush[1]].class.editorImages[a.brush[2]]
+            local bImg = tilesets[b.brush[1]].class.editorImages[b.brush[2]]
             return ((aImg.zIndex == bImg.zIndex) and (a.uid < b.uid)) or (aImg.zIndex < bImg.zIndex)
         end)
         setColor(1, 1, 1, 0.5)
@@ -501,7 +526,7 @@ return {
         for i = 1, #toDraw do
             local ent = toDraw[i]
             local entBrush = ent.brush
-            local img = brushes[entBrush[1]][entBrush[2]].editorImages[entBrush[3]]
+            local img = tilesets[entBrush[1]].class.editorImages[entBrush[2]]
             local imgQ = img.quads[1]
             lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
             local contents = ent.inContent
@@ -527,12 +552,23 @@ return {
         if (mode == "select") and selected then
             local ent = selected
             local entBrush = ent.brush
-            local img = brushes[entBrush[1]][entBrush[2]].editorImages[entBrush[3]]
+            local img = tilesets[entBrush[1]].class.editorImages[entBrush[2]]
             local imgQ = img.quads[1]
             lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
         end
     end,
     uiDraw = function ()
+        if showTilesets then
+            lgClear(0.4, 0.4, 0.4)
+            for i = 1, #tilesets do
+                local data = tilesets[i]
+                local class = data.class
+                local img = class.editorImages[1]
+                local quad = img.quads[1]
+                lgDraw(img.image, quad.quad, data.x*GAME_SCALE, data.y*GAME_SCALE, 0, data.sx*GAME_SCALE, data.sy*GAME_SCALE, quad.width/2, quad.height/2)
+            end
+            return
+        end
         if loadPrompt then
             local x, y = -GAME_RESOLUTION.WIDTH/2+4*GAME_SCALE, GAME_RESOLUTION.HEIGHT/2-22*GAME_SCALE
             lgRect("fill", x, y, GAME_RESOLUTION.WIDTH-8*GAME_SCALE, 16*GAME_SCALE)
@@ -553,23 +589,13 @@ return {
             return
         end
         if INPUT_CHECK("mouse2") then return end
-        local current = (mode == "place") and (brushes[brush[1]][brush[2]].editorImages[brush[3]])
+        local current = (mode == "place") and tilesets[brush[1]].class.editorImages[brush[2]]
         if not current then return end
         local q = current.quads[1]
         lgDraw(current.image, q.quad, (px-CAMERA_POSITION.x)*GAME_SCALE, (py-CAMERA_POSITION.y)*GAME_SCALE, r, sx*GAME_SCALE, sy*GAME_SCALE, q.width/2, q.height/2)
     end,
-    switchCategory = function (category)
-        if brushes[category] then brush[1] = category end
-        brush[2] = 1
-        brush[3] = 1
-    end,
     cycleBrush = function (y)
         if y == 0 then return end
-        if INPUT_CHECK("lshift") then
-            brush[3] = (brush[3] - 1 + y) % #brushes[brush[1]][brush[2]].editorImages + 1
-            return
-        end
-        brush[2] = (brush[2] - 1 + y) % #brushes[brush[1]] + 1
-        brush[3] = 1
+        brush[2] = (brush[2] - 1 + y) % #tilesets[brush[1]].class.editorImages + 1
     end
 }

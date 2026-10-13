@@ -86,4 +86,4 @@ function Robot:onDestroy(source)
     end
 end
 
-return Robot
+EDITOR_ADD_TILESET(Robot, 2, 32, 48, 1, 1)

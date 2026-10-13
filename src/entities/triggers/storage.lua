@@ -67,4 +67,4 @@ function Number:onTriggered(by)
     self.textValue = by.textValue
 end
 
-return Number
+EDITOR_ADD_TILESET(Number, 4, 256, 80, 1, 1)

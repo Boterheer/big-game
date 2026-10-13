@@ -1,13 +1,13 @@
 local images = {
+    Entity.constructImg("assets/decos/vine.png", {
+        { x = 0, y = 0, width = 16, height = 16 }
+    }, 24, 24, -10),
     Entity.constructImg("assets/decos/flower1.png", {
         { x = 0, y = 0, width = 3, height = 3 }
     }, 8, 8, 10),
     Entity.constructImg("assets/decos/flower2.png", {
         { x = 0, y = 0, width = 3, height = 3 }
-    }, 8, 8, 10),
-    Entity.constructImg("assets/decos/vine.png", {
-        { x = 0, y = 0, width = 16, height = 16 }
-    }, 24, 24, -10)
+    }, 8, 8, 10)
 }
 
 ---@class class.foliage: instance.deco
@@ -28,4 +28,4 @@ function Foliage.new(x, y, r, sx, sy, subType)
     return self
 end
 
-return Foliage
+EDITOR_ADD_TILESET(Foliage, 3, 80, 48, 1, 1)

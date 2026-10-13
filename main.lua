@@ -64,6 +64,9 @@ function LOAD_SONG(path)
 end
 
 FONT = love.graphics.newImageFont("assets/font.png", "'*=/I1234567890+-.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?,:()[]{} ")
+GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }
+GAME_SCALE = 4
+GAME_SIZE = { WIDTH = GAME_RESOLUTION.WIDTH/GAME_SCALE, HEIGHT = GAME_RESOLUTION.HEIGHT/GAME_SCALE }
 
 local updateInput = require("src.gameSystems.input")
 local particles = require("src.gameSystems.particle")
@@ -105,9 +108,6 @@ local currentI = 1
 local current = playlist[currentI]
 current.song:play()
 
-GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }
-GAME_SCALE = 4
-GAME_SIZE = { WIDTH = GAME_RESOLUTION.WIDTH/GAME_SCALE, HEIGHT = GAME_RESOLUTION.HEIGHT/GAME_SCALE }
 ---@type { x: number, y: number }
 CAMERA_POSITION = { x = 0, y = -256 }
 ---@type { red: number, green: number, blue: number }
@@ -328,20 +328,6 @@ local function update()
     end
 
     if IS_EDITOR_ACTIVE() then
-        local kPressed = INPUT_CHECK_PRESSED
-        local pressedNums = {}
-        if kPressed("0") then pressedNums[#pressedNums+1] = 0
-        elseif kPressed("1") then pressedNums[#pressedNums+1] = 1
-        elseif kPressed("2") then pressedNums[#pressedNums+1] = 2
-        elseif kPressed("3") then pressedNums[#pressedNums+1] = 3
-        elseif kPressed("4") then pressedNums[#pressedNums+1] = 4
-        elseif kPressed("5") then pressedNums[#pressedNums+1] = 5
-        elseif kPressed("6") then pressedNums[#pressedNums+1] = 6
-        elseif kPressed("7") then pressedNums[#pressedNums+1] = 7
-        elseif kPressed("8") then pressedNums[#pressedNums+1] = 8
-        elseif kPressed("9") then pressedNums[#pressedNums+1] = 9
-        end
-        for i = 1, #pressedNums do editor.switchCategory(pressedNums[i]) end
         local wheel = INPUT_AXIS("wheelup", "wheeldown")
         if wheel then editor.cycleBrush(wheel) end
         editor.update()

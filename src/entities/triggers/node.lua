@@ -43,4 +43,4 @@ function Node:onTriggered(by)
     end
 end
 
-return Node
+EDITOR_ADD_TILESET(Node, 4, 256+18, 80+18, 1, 1)

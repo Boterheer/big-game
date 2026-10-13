@@ -60,4 +60,4 @@ function Adder:onTriggered(by)
     self:triggerTriggers()
 end
 
-return Adder
+EDITOR_ADD_TILESET(Adder, 4, 256+18, 80, 1, 1)

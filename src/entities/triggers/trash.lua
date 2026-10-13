@@ -29,4 +29,4 @@ function Trash:onTriggered(by)
     end
 end
 
-return Trash
+EDITOR_ADD_TILESET(Trash, 4, 256+18*2, 80+18*3, 1, 1)

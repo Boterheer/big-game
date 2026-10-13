@@ -71,4 +71,4 @@ function Jumpcoil:onPhysicalCollision(with, dir, impact)
     end end
 end
 
-return Jumpcoil
+EDITOR_ADD_TILESET(Jumpcoil, 3, 32, 96, 1, 1)

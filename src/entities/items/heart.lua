@@ -38,4 +38,4 @@ function Heart:onUsed(by)
     end
 end
 
-return Heart
+EDITOR_ADD_TILESET(Heart, 3, 12, 96, 1, 1)

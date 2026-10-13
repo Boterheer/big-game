@@ -132,4 +132,4 @@ function Character:onUpdate()
     end
 end
 
-return Character
+EDITOR_ADD_TILESET(Character, 0, 12, 24, 1, 1)
