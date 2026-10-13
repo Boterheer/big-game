@@ -448,6 +448,7 @@ function Player.states:free()
     end
 
     if self.sliding then
+        self.vx = self.vx - self.groundSlope * 0.04
         if self:isOnGround() then
             local sign = math.sign(self.vx)
             self.vx = self.vx - sign * stats.slideFriction
@@ -482,6 +483,7 @@ function Player.states:free()
     if self.falling and (self.vy < 0) then self.vy = self.vy + stats.stopJumpGravityAdd end
 
     if self:isOnGround() then
+        self.falling = false
         self.lastWalljump = false
         self.wallClimbing = false
         self.groundLevel = self.y
@@ -489,8 +491,8 @@ function Player.states:free()
         if self.sword then self.sword:recharge("ground") end
         if self.jumpHeld and (self.jumpBuffer > 0) then
             self.airTime = math.huge
-            self.vy = -stats.jumpForce
             self.falling = false
+            self.vy = -stats.jumpForce
             self.jumpBuffer = 0
             if self.sliding then
                 self.vx = self.vx + self.xInput * stats.slideJumpBoost
@@ -513,8 +515,8 @@ function Player.states:free()
     if self.sliding and (self.vx ~= 0) then
         self.quad = anims.slide
 
+        if self.onGround then self.rotation = self.groundSlope * -math.pi/4 end
         if self:isOnGround() then
-            self.rotation = 0
             self.spawnDust = self.spawnDust-1
             if self.spawnDust < 0 then
                 PARTICLE_SPAWN(self.x + math.random(-2, 2), self:getBounds().bottom + math.random(-2, 2), 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
@@ -526,6 +528,9 @@ function Player.states:free()
             if math.abs(self.vy) > 0.4 then self.rotation = self.rotation + (0.4*math.sign(self.vy)*self.sx - self.rotation) * 0.06 else self.rotation = self.rotation * 0.96 end
         end
     elseif self.crawling then
+        self.rotationVel = self.rotationVel - self.rotation * 0.01
+        self.rotationVel = self.rotationVel * 0.9
+        self.rotation = self.rotation + self.rotationVel
         if self.vx == 0 then self.quad = anims.crawlidle else self.quad = anims.crawl.frames[math.floor(self.walkFrame)] end
     else
         self.rotationVel = self.rotationVel - self.rotation * 0.01
@@ -620,7 +625,7 @@ function Player.states:wallrun()
     end
     self.vx = -self.onWall * stats.wallStick
 
-    self.sx = -self.onWall * math.abs(self.sx)
+    if self.onWall ~= 0 then self.sx = -self.onWall * math.abs(self.sx) end
     if ((self.xInput == self.onWall) and (self.gonnaWalljump < 0)) or ((self.xInput == 0) and self.jumpHeld and (self.jumpBuffer > 0) and ((not onSameWall) or self.wallClimbing)) then
         self.canWalljump = (not onSameWall) or self.wallClimbing
         self.gonnaWalljump = stats.wallJumpCoyoteTime

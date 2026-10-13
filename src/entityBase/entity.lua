@@ -93,6 +93,9 @@ function Entity.new(transform, collisionBox, image)
     self.solidFlags = {all=true}
     ---@type { left: {[string]: true}, right: {[string]: true}, top: {[string]: true}, bottom: {[string]: true} }
     self.isSolid = { left = {}, right = {}, top = {}, bottom = {} }
+    ---@type "leftup" | "rightup" | "leftdown" | "rightdown" | "none"
+    self.slope = "none"
+    self.groundSlope = 0
     self.ledgeClimbHeight = 8
     self.cornerWrapLength = 8
     self.additive = image.additive
@@ -920,20 +923,57 @@ function Entity:onPhysicalCollision(with, dir, impact) end
 function Entity:physicsTick()
     local collisionX, collisionY = {}, {}
 
+    self.onWall = 0
+
     local startVx = self.vx
     if startVx ~= 0 then
-
-    self.onWall = 0
 
     local startVel = startVx
     local target = self.x + startVel
     self.x = target
     local collisions = self:getCollisions();
     for col in pairs(collisions) do
+        if col.slope ~= "none" then goto continue end
+
         if ((startVel > 0) and (not self:canCollideWithSide(col, "left"))) or ((startVel < 0) and (not self:canCollideWithSide(col, "right"))) then goto continue end
 
-        local myBounds = self:getBounds()
         local bounds = col:getBounds()
+        if startVel > 0 then
+            local checkBlock = Entity:getEntitiesInRect(col.x - col.width/2, col.y, 2, col.height)
+            for s in pairs(checkBlock) do
+                if s ~= col then
+                    local sBounds = s:getBounds()
+                    if math.abs(sBounds.right-bounds.left) <= 1 then
+                        if (s.slope == "rightup") or ((s.slope == "none") and self:canCollideWithSide(s, "right")) then
+                            if self.y < col.y then
+                                if bounds.top > (s:getBounds().top - 1) then goto continue end
+                            elseif bounds.bottom < (s:getBounds().bottom + 1) then
+                                goto continue
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if startVel < 0 then
+            local checkBlock = Entity:getEntitiesInRect(col.x + col.width/2, col.y, 2, col.height)
+            for s in pairs(checkBlock) do
+                if s ~= col then
+                    local sBounds = s:getBounds()
+                    if math.abs(sBounds.left-bounds.right) <= 1 then
+                        if (s.slope == "leftup") or ((s.slope == "none") and self:canCollideWithSide(s, "left")) then
+                            if self.y < col.y then
+                                if bounds.top > (s:getBounds().top - 1) then goto continue end
+                            elseif bounds.bottom < (s:getBounds().bottom + 1) then
+                                goto continue
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        local myBounds = self:getBounds()
+
         local overlap
         if (startVel > 0) then overlap = bounds.left-0.01-myBounds.right
         else overlap = bounds.right+0.01-myBounds.left end
@@ -976,22 +1016,44 @@ function Entity:physicsTick()
 
     end
 
-    local startVy = self.vy
-    if startVy ~= 0 then
-
     self.onGround = false
     self.onCeil = false
     self.airTime = self.airTime + 1
+
+    local startVy = self.vy
+    if startVy ~= 0 then
 
     local startVel = startVy
     local target = self.y + startVel
     self.y = target
     local collisions = self:getCollisions()
     for col in pairs(collisions) do
+        if col.slope ~= "none" then goto continue end
+
         if ((startVel > 0) and (not self:canCollideWithSide(col, "top"))) or ((startVel < 0) and (not self:canCollideWithSide(col, "bottom"))) then goto continue end
 
-        local myBounds = self:getBounds()
         local bounds = col:getBounds()
+        if startVel > 0 then
+            local checkBlock = Entity:getEntitiesInRect(col.x, col.y-col.height/2, col.width, 2)
+            for s in pairs(checkBlock) do
+                local sBounds = s:getBounds()
+                if ((s.slope == "leftup") and (self.x > s.x) and (math.abs(sBounds.right-bounds.right) <= 1)) or ((s.slope == "rightup") and (self.x < s.x) and (math.abs(sBounds.left-bounds.left) <= 1)) then goto continue end
+            end
+            if self.x < bounds.left then
+                checkBlock = Entity:getEntitiesInRect(col.x - col.width/2, col.y, 2, col.height)
+                for s in pairs(checkBlock) do
+                    if s.slope == "rightup" then goto continue end
+                end
+            end
+            if self.x > bounds.right then
+                checkBlock = Entity:getEntitiesInRect(col.x + col.width/2, col.y, 2, col.height)
+                for s in pairs(checkBlock) do
+                    if s.slope == "leftup" then goto continue end
+                end
+            end
+        end
+        local myBounds = self:getBounds()
+
         local overlap
         if (startVel > 0) then overlap = bounds.top-0.01-myBounds.bottom
         else overlap = bounds.bottom+0.01-myBounds.top end
@@ -1071,6 +1133,36 @@ function Entity:physicsTick()
             self.onGround = true
             self.airTime = 0
             collisionY[#collisionY+1] = { col, math.sign(startVel) }
+        end
+
+        ::continue::
+    end
+
+    end
+
+    self.groundSlope = 0
+
+    if (startVx ~= 0) or (startVy ~= 0) then
+
+    local collisions = self:getCollisions()
+    for col in pairs(collisions) do
+        if col.slope == "none" then goto continue end
+
+        local bounds = col:getBounds()
+
+        if (self.x < bounds.left) or (self.x > bounds.right) then goto continue end
+
+        local slopeY = (self.x-bounds.left)/col.width
+        if col.slope == "leftup" then slopeY = 1-slopeY end
+
+        local tar = bounds.bottom - self.height/2 - slopeY*col.height
+        if self.y > tar then
+            self.y = tar
+            self.vy = math.min(self.vy, col.height/col.width * self.vx * ((col.slope == "leftup") and 1 or -1))
+            self.airTime = 0
+            self.onGround = true
+            self.groundSlope = col.height/col.width * ((col.slope == "leftup") and -1 or 1)
+            collisionY[#collisionY+1] = { col, 1 }
         end
 
         ::continue::
