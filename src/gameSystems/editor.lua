@@ -38,6 +38,7 @@ require("src.entities.triggers.extract")
 require("src.entities.triggers.property")
 require("src.entities.triggers.trash")
 require("src.entities.triggers.ticker")
+require("src.entities.triggers.eye")
 
 ---@type [number, number]
 local brush = {1, 1}
