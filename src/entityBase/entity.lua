@@ -180,7 +180,7 @@ function Entity:releaseContents()
         local vLen = math.sqrt(dx*dx+dy*dy)
         local c = self.contains[cI]
         c:releaseFromContainer(self)
-        c.vx, c.vy = dx/vLen*1.4, dy/vLen*1.4
+        c.vx, c.vy = dx/vLen*0.8, dy/vLen*1.4
     end
 end
 ---@param self instance.entity
