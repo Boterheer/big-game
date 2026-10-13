@@ -12,6 +12,7 @@ require("src.entities.characters.character")
 require("src.entities.characters.8bit")
 
 require("src.entities.levelBuilding.ground")
+require("src.entities.levelBuilding.slope")
 require("src.entities.levelBuilding.breakableBlock")
 require("src.entities.levelBuilding.foliage")
 
