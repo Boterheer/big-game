@@ -40,7 +40,7 @@ require("src.entities.triggers.ticker")
 ---@type [number, number]
 local brush = {1, 1}
 local uid = 0
----@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table, value: number, textValue: string, h: number, s: number, v: number }
+---@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table, value: number, textValue: string, h: number, s: number, v: number, a: number }
 ---@type placedEnt[]
 local placed = {}
 local active = true
@@ -118,7 +118,10 @@ function EDITOR_SWITCH()
         local ent = placed[i]
         local entBrush = ent.brush
         local class = tilesets[entBrush[1]].class
-        ent.spawned = class.new(ent.x, ent.y, ent.r, ent.sx, ent.sy, entBrush[2])
+        local spawned = class.new(ent.x, ent.y, ent.r, ent.sx, ent.sy, entBrush[2])
+        local red, green, blue = HSV(ent.h, ent.s, ent.v)
+        spawned.color = { red,green,blue, ent.a }
+        ent.spawned = spawned
     end
     for i = 1, #placed do
         local ent = placed[i]
@@ -167,7 +170,7 @@ local function saveLevel()
         local trigger = ""
         local triggers = ent.trigger
         for tI = 1, #triggers do trigger = trigger..triggers[tI].uid.."," end
-        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",brush={"..ent.brush[1]..","..ent.brush[2].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."},value="..ent.value..",textValue=\""..ent.textValue.."\"},"
+        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",h="..ent.h..",s="..ent.s..",v="..ent.v..",a="..ent.a..",brush={"..ent.brush[1]..","..ent.brush[2].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."},value="..ent.value..",textValue=\""..ent.textValue.."\"},"
     end
     file = file.."}"
     save(campaignName.."/"..levelName, file)
@@ -188,7 +191,6 @@ local function loadLevel(data)
     placed = data
     for i = 1, #placed do
         local ent = placed[i]
-        ent.h, ent.s, ent.v = 0, 0, 1
         addToPlacedQuad(ent)
         uid = math.max(ent.uid, uid)
         for cI = 1, #placed do
@@ -237,9 +239,10 @@ local lineW = love.graphics.setLineWidth
 local circ = love.graphics.circle
 local lgPrint = love.graphics.print
 local lgRect = love.graphics.rectangle
-local setFont = love.graphics.setFont
 local read = love.filesystem.read
 local bToInt = {[true]=1,[false]=0}
+local editHsv = false
+local editHsvChannel = 0
 
 local function layerCheck(ent)
     return tilesets[ent.brush[1]].layer == tilesets[brush[1]].layer
@@ -365,7 +368,7 @@ return {
             if INPUT_CHECK("mouse1") and (not overlap) then
                 local new = {
                     x = px, y = py,
-                    h = 0, s = 0, v = 1,
+                    h = 0, s = 0, v = 1, a = 1,
                     r = r,
                     sx = sx, sy = sy,
                     brush = {brush[1], brush[2]},
@@ -427,7 +430,15 @@ return {
                     if INPUT_CHECK_PRESSED("t") then
                         selected.sx, selected.sy = 1, 1
                         selected.r = 0
+                        selected.h, selected.s, selected.v, selected.a = 0, 0, 1, 1
                     end
+                elseif INPUT_CHECK("h") then
+                    editHsvChannel = (editHsvChannel + INPUT_AXIS("wheelup", "wheeldown"))%4
+                    local change = diffPx/16*0.1
+                    if editHsvChannel == 0 then selected.h = selected.h + change
+                    elseif editHsvChannel == 1 then selected.s = selected.s + change
+                    elseif editHsvChannel == 2 then selected.v = selected.v + change
+                    else selected.a = selected.a + change end
                 else
                     local dx, dy =
                         bToInt[INPUT_CHECK_PRESSED("right")]-bToInt[INPUT_CHECK_PRESSED("left")],
@@ -526,8 +537,8 @@ return {
         lineW(4)
         for i = 1, #toDraw do
             local ent = toDraw[i]
-            local r, g, b = HSV(ent.h, ent.s, ent.v)
-            setColor(r, g, b, 0.5)
+            local red, green, blue = HSV(ent.h, ent.s, ent.v)
+            setColor(red, green, blue, 0.5*ent.a)
             local entBrush = ent.brush
             local img = tilesets[entBrush[1]].class.editorImages[entBrush[2]]
             local imgQ = img.quads[1]
@@ -557,7 +568,10 @@ return {
             local entBrush = ent.brush
             local img = tilesets[entBrush[1]].class.editorImages[entBrush[2]]
             local imgQ = img.quads[1]
+            local red, green, blue = HSV(ent.h, ent.s, ent.v)
+            setColor(red, green, blue, ent.a)
             lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
+            setColor(1, 1, 1, 1)
         end
     end,
     uiDraw = function ()
@@ -576,18 +590,24 @@ return {
             local x, y = -GAME_RESOLUTION.WIDTH/2+4*GAME_SCALE, GAME_RESOLUTION.HEIGHT/2-22*GAME_SCALE
             lgRect("fill", x, y, GAME_RESOLUTION.WIDTH-8*GAME_SCALE, 16*GAME_SCALE)
             setColor(0, 0, 0)
-            setFont(FONT)
             lgPrint(loadPrompt, x+4*GAME_SCALE, y+4*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
-            setFont(DEFAULTFONT)
             setColor(1, 1, 1)
             return
         end
-        if mode == "select" then return end
+        if mode == "select" then
+            if selected then
+                lgPrint("hsv:\n"..
+                ((editHsvChannel == 0) and "-" or "")..selected.h.."\n"..
+                ((editHsvChannel == 1) and "-" or "")..selected.s.."\n"..
+                ((editHsvChannel == 2) and "-" or "")..selected.v.."\n"..
+                ((editHsvChannel == 3) and "-" or "")..selected.a,
+                -GAME_RESOLUTION.WIDTH/2 + 2*GAME_SCALE, -GAME_RESOLUTION.HEIGHT/2 + 12*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
+            end
+            return
+        end
         if mode == "edit" then
             if selected then
-                setFont(FONT)
                 lgPrint(editingText and selected.textValue or selected.value, (px-CAMERA_POSITION.x)*GAME_SCALE, (py-CAMERA_POSITION.y)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
-                setFont(DEFAULTFONT)
             end
             return
         end

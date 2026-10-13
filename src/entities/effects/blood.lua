@@ -123,13 +123,5 @@ function Blood:onPhysicalCollision(with, dir)
 
     with:updateSprite()
 end
-local setColor = love.graphics.setColor
----@param self instance.blood
-function Blood:draw()
-    local col = self.color
-    setColor(col[1], col[2], col[3], col[4])
-    Entity.draw(self)
-    setColor(1, 1, 1, 1)
-end
 
 return Blood

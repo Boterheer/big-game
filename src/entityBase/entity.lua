@@ -86,6 +86,8 @@ function Entity.new(transform, collisionBox, image)
     self.quads = image.quads
     self.quad = 1
     self.damageFlash = -1000
+    ---@type [number, number, number, number]
+    self.color = { 1,1,1,1 }
     self.onGround, self.airTime, self.onWall, self.onCeil = false, math.huge, 0, false
     ---@type {[string]: true}
     self.solidFlags = {all=true}
@@ -842,10 +844,12 @@ function Entity:draw(x, y, r, sx, sy, ox, oy)
     local diff = TIME-self.damageFlash
     local constt = 30
     if diff < constt then
-        setColor(1, diff/constt, diff/constt)
+        setColor(1*self.color[1], diff/constt*self.color[2], diff/constt*self.color[3], self.color[4])
+    else
+        setColor(unpack(self.color))
     end
     draw(self.image, q.quad, ((x or self.x)+self.sprOffX)*GAME_SCALE, ((y or self.y)+self.sprOffY)*GAME_SCALE, r or self.rotation, (sx or self.sx)*GAME_SCALE, (sy or self.sy)*GAME_SCALE, q.width/2 + (ox or 0), q.height/2 + (oy or 0))
-    setColor(1, 1, 1)
+    setColor(1, 1, 1, 1)
     local bounds = self:getBounds()
     if self.flags.burning then
         if TIME > self.spawnParFlagBurning then

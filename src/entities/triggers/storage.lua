@@ -36,17 +36,15 @@ function Number:onLevelStarted()
     self.visibleWidth = FONT:getWidth(self.textValue) + 8
     self:updateSprite()
 end
-local setFont, lgPrint = love.graphics.setFont, love.graphics.print
+local lgPrint = love.graphics.print
 ---@param self instance.number
 function Number:draw(x, y, r, sx, sy, ox, oy)
     if not (self.flags.numberTrigger or self.flags.textTrigger) then
         Entity.draw(self, x, y, r, sx, sy, ox, oy)
         return
     end
-    setFont(FONT)
     local txt = self.flags.numberTrigger and tostring(self.value) or self.textValue
     lgPrint(txt, (x or self.x)*GAME_SCALE, (y or self.y)*GAME_SCALE, r or self.rotation, (sx or self.sx)*GAME_SCALE, (sy or self.sy)*GAME_SCALE, FONT:getWidth(txt)/2+(ox or 0), FONT:getHeight()/2+(oy or 0))
-    setFont(DEFAULTFONT)
 end
 ---@param self instance.number
 function Number:onTriggered(by)

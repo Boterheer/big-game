@@ -62,7 +62,6 @@ local function despawn(par, i)
     if par.processMaterial.onDespawn then par.processMaterial.onDespawn(par) end
 end
 
-local default = love.graphics.getFont()
 local setColor = love.graphics.setColor
 local blendMode = love.graphics.setBlendMode
 local draw = love.graphics.draw
@@ -76,7 +75,7 @@ local function drawPar(par)
     if par.processMaterial.text then
         setFont(par.img)
         lgPrint(par.processMaterial.text, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
-        setFont(default)
+        setFont(FONT)
     elseif par.quads then
         draw(par.img, par.quads[math.floor(par.quad)], (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
     else

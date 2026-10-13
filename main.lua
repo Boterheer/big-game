@@ -384,8 +384,7 @@ end
 local setColor = love.graphics.setColor
 local draw = love.graphics.draw
 local lgPrint = love.graphics.print
-DEFAULTFONT = love.graphics.getFont()
-local setFont = love.graphics.setFont
+love.graphics.setFont(FONT)
 local function render(final)
     for i = 2, #background do
         local data = background[i]
@@ -412,18 +411,13 @@ local function uiRender()
     if IS_EDITOR_ACTIVE() then
         editor.uiDraw()
     end
-    setFont(FONT)
     for i = #logs, 1, -1 do
         local log = logs[i]
         setColor(log.color[1], log.color[2], log.color[3], log.life/60)
         lgPrint(log.txt, (-GAME_SIZE.WIDTH/2+2)*GAME_SCALE, (GAME_SIZE.HEIGHT/2-FONT:getHeight()-2 - (#logs-i) * (FONT:getHeight()+4))*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 0, 0)
     end
     setColor(1, 1, 1)
-    setFont(DEFAULTFONT)
-
-    setFont(FONT)
     lgPrint("min: "..tpsMin.." max: "..tpsMax.." avg: "..((tpsMin+tpsMax)/2).." tps: "..tps, -GAME_RESOLUTION.WIDTH/2 + 6, -GAME_RESOLUTION.HEIGHT/2 + 6, 0, GAME_SCALE, GAME_SCALE)
-    setFont(DEFAULTFONT)
 end
 local accum = 0
 FPS = 120
