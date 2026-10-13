@@ -63,6 +63,8 @@ function Blood:onPhysicalCollision(with, dir)
 
     self:enableUpdate(false)
     self:enableHitbox(false)
+    self.sprOffX = 0
+    self.sprOffY = 0
     self.quad = 2
     self.zIndex = 15
 
