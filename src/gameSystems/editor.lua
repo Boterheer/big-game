@@ -40,7 +40,7 @@ require("src.entities.triggers.ticker")
 ---@type [number, number]
 local brush = {1, 1}
 local uid = 0
----@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table, value: number, textValue: string }
+---@alias placedEnt { x: number, y: number, r: number, sx: number, sy: number, brush: [number, number], uid: number, content: table[], inContent: table, trigger: table[], spawned: table, value: number, textValue: string, h: number, s: number, v: number }
 ---@type placedEnt[]
 local placed = {}
 local active = true
@@ -188,6 +188,7 @@ local function loadLevel(data)
     placed = data
     for i = 1, #placed do
         local ent = placed[i]
+        ent.h, ent.s, ent.v = 0, 0, 1
         addToPlacedQuad(ent)
         uid = math.max(ent.uid, uid)
         for cI = 1, #placed do
@@ -364,6 +365,7 @@ return {
             if INPUT_CHECK("mouse1") and (not overlap) then
                 local new = {
                     x = px, y = py,
+                    h = 0, s = 0, v = 1,
                     r = r,
                     sx = sx, sy = sy,
                     brush = {brush[1], brush[2]},
@@ -521,10 +523,11 @@ return {
             local bImg = tilesets[b.brush[1]].class.editorImages[b.brush[2]]
             return ((aImg.zIndex == bImg.zIndex) and (a.uid < b.uid)) or (aImg.zIndex < bImg.zIndex)
         end)
-        setColor(1, 1, 1, 0.5)
         lineW(4)
         for i = 1, #toDraw do
             local ent = toDraw[i]
+            local r, g, b = HSV(ent.h, ent.s, ent.v)
+            setColor(r, g, b, 0.5)
             local entBrush = ent.brush
             local img = tilesets[entBrush[1]].class.editorImages[entBrush[2]]
             local imgQ = img.quads[1]
