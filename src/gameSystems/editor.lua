@@ -341,6 +341,7 @@ return {
                     if dx*dx+dy*dy > 8*8 then contents=link.ent end
                     local new = {
                         x = px, y = py,
+                        h = 0, s = 0, v = 1, a = 1,
                         r = r,
                         sx = sx, sy = sy,
                         brush = {brush[1], brush[2]},

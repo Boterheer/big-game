@@ -19,7 +19,7 @@ function StationaryEnemy.new(x, y, r, sx, sy, subType)
     ---@class instance.stationaryEnemy: class.stationaryEnemy
     local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), StationaryEnemy)
 
-    self.rainbowBlood = true
+    self.bloodColor = { 0,0,0, 1 }
     self.health = 50
     self.maxHealth = 50
     self.damage = 100
