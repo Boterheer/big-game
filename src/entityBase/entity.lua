@@ -85,6 +85,7 @@ function Entity.new(transform, collisionBox, image)
     self.image = image.image
     self.quads = image.quads
     self.quad = 1
+    self.damageFlash = -1000
     self.onGround, self.airTime, self.onWall, self.onCeil = false, math.huge, 0, false
     ---@type {[string]: true}
     self.solidFlags = {all=true}
@@ -395,6 +396,7 @@ function Entity:onHurt(source, amount) return amount end
 function Entity:hurt(source, amount)
     amount = self:onHurt(source, amount or source.damage)
     if amount <= 0 then return end
+    self.damageFlash = TIME
     if source.flags.projectile then
         ---@diagnostic disable-next-line: undefined-field
         for i = 1, #source.applyElementals do
@@ -837,7 +839,13 @@ local setColor = love.graphics.setColor
 ---@param oy number?
 function Entity:draw(x, y, r, sx, sy, ox, oy)
     local q = self.quads[self.quad]
+    local diff = TIME-self.damageFlash
+    local constt = 30
+    if diff < constt then
+        setColor(1, diff/constt, diff/constt)
+    end
     draw(self.image, q.quad, ((x or self.x)+self.sprOffX)*GAME_SCALE, ((y or self.y)+self.sprOffY)*GAME_SCALE, r or self.rotation, (sx or self.sx)*GAME_SCALE, (sy or self.sy)*GAME_SCALE, q.width/2 + (ox or 0), q.height/2 + (oy or 0))
+    setColor(1, 1, 1)
     local bounds = self:getBounds()
     if self.flags.burning then
         if TIME > self.spawnParFlagBurning then

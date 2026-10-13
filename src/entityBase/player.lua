@@ -394,6 +394,7 @@ end
 function Player:hurt(source, amount, unParryable)
     amount = self:onHurt(source, amount or source.damage, unParryable)
     if amount <= 0 then return end
+    self.damageFlash = TIME
     if source.flags.projectile then
         ---@diagnostic disable-next-line: undefined-field
         for i = 1, #source.applyElementals do

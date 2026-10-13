@@ -220,6 +220,7 @@ function love.textinput(txt)
     selected.textValue = selected.textValue..txt
 end
 
+local dragging = false
 local lgDraw = love.graphics.draw
 local setColor = love.graphics.setColor
 local line = love.graphics.line
@@ -229,6 +230,7 @@ local lgPrint = love.graphics.print
 local lgRect = love.graphics.rectangle
 local setFont = love.graphics.setFont
 local read = love.filesystem.read
+local bToInt = {[true]=1,[false]=0}
 return {
     update = function ()
         if loadPrompt then
@@ -250,21 +252,20 @@ return {
             return
         end
 
-        if not editingText then
-            if INPUT_CHECK_PRESSED("z") then mode = "place" selected = nil end
-            if INPUT_CHECK_PRESSED("x") then mode = "move" selected = nil end
-            if INPUT_CHECK_PRESSED("c") then mode = "link" selected = nil end
-            if INPUT_CHECK_PRESSED("v") then mode = "edit" selected = nil end
+        if not (editingText or selected) then
+            if INPUT_CHECK_PRESSED("z") then mode = "place" end
+            if INPUT_CHECK_PRESSED("x") then mode = "select" end
+            if INPUT_CHECK_PRESSED("c") then mode = "link" end
+            if INPUT_CHECK_PRESSED("v") then mode = "edit" end
+            if INPUT_CHECK_PRESSED("m") then
+                clearLevel()
+            end
+            if INPUT_CHECK_PRESSED("l") then
+                loadPrompt = ""
+            end
 
             local speed = INPUT_CHECK("lshift") and 8 or 2.4
             CAMERA_POSITION.x, CAMERA_POSITION.y = CAMERA_POSITION.x + INPUT_AXIS("a", "d") * speed, CAMERA_POSITION.y + INPUT_AXIS("w", "s") * speed
-        end
-
-        if INPUT_CHECK_PRESSED("m") then
-            clearLevel()
-        end
-        if INPUT_CHECK_PRESSED("l") then
-            loadPrompt = ""
         end
 
         local pxBef, pyBef = px, py
@@ -276,11 +277,11 @@ return {
         local diffPx, diffPy = px-pxBef, py-pyBef
 
         local hoveringEnts = {}
-        local quad = placedHash[toKey(math.floor(px/QUAD_SIZE), math.floor(py/QUAD_SIZE))]
+        local quad = placedHash[toKey(math.floor(WORLD_MOUSE_POSITION.X/QUAD_SIZE), math.floor(WORLD_MOUSE_POSITION.Y/QUAD_SIZE))]
         if quad then
             for ent in pairs(quad) do
                 local left, right, top, bottom = ent.x-8, ent.x+8, ent.y-8, ent.y+8
-                if (px > left) and (px < right) and (py > top) and (py < bottom) then
+                if (WORLD_MOUSE_POSITION.X > left) and (WORLD_MOUSE_POSITION.X < right) and (WORLD_MOUSE_POSITION.Y > top) and (WORLD_MOUSE_POSITION.Y < bottom) then
                     hoveringEnts[#hoveringEnts+1] = ent
                 end
             end
@@ -289,7 +290,7 @@ return {
         if mode == "place" then
 
         if INPUT_CHECK("r") then
-            r = r + diffPx/16*math.rad(45)
+            r = r + diffPx/16*math.pi/4
         end
         if INPUT_CHECK("f") then
             sx, sy = sx + diffPx/16, sy + diffPy/16
@@ -385,13 +386,47 @@ return {
 
         end
 
-        if mode == "move" then
+        if mode == "select" then
             if selected then
-                if INPUT_CHECK_RELEASED("mouse1") then
+                if dragging then
                     selected.x, selected.y = px, py
-                    addToPlacedQuad(selected)
-                    selected = nil
+                    if INPUT_CHECK("f") then
+                        selected.sx = selected.sx + diffPx/16
+                        selected.sy = selected.sy + diffPy/16
+                    end
+                    if INPUT_CHECK("r") then
+                        selected.r = selected.r + diffPx/16*math.pi/4
+                    end
+                    if INPUT_CHECK_PRESSED("t") then
+                        selected.sx, selected.sy = 1, 1
+                        selected.r = 0
+                    end
+                else
+                    local dx, dy =
+                        bToInt[INPUT_CHECK_PRESSED("right")]-bToInt[INPUT_CHECK_PRESSED("left")],
+                        bToInt[INPUT_CHECK_PRESSED("down")]-bToInt[INPUT_CHECK_PRESSED("up")]
+
+                    if INPUT_CHECK("f") then
+                        local step = INPUT_CHECK("lalt") and 0.1 or INPUT_CHECK("lctrl") and 0.25 or INPUT_CHECK("lshift") and 4 or 0.5
+                        selected.sx, selected.sy = selected.sx + dx*step, selected.sy + dy*step
+                    elseif INPUT_CHECK("r") then
+                        local step = INPUT_CHECK("lalt") and 16 or INPUT_CHECK("lctrl") and 8 or 4
+                        selected.r = selected.r + dx * math.pi/step
+                    else
+                        local step = INPUT_CHECK("lalt") and 1 or INPUT_CHECK("lctrl") and 4 or 8
+                        selected.x, selected.y = selected.x + dx*step, selected.y + dy*step
+                    end
                 end
+
+                if INPUT_CHECK_PRESSED("mouse1") then
+                    local distX, distY = selected.x-WORLD_MOUSE_POSITION.X, selected.y-WORLD_MOUSE_POSITION.Y
+                    dragging = (math.abs(distX) < 8) and (math.abs(distY) < 8)
+                    if not dragging then
+                        addToPlacedQuad(selected)
+                        selected = nil
+                    end
+                end
+                if INPUT_CHECK_RELEASED("mouse1") then dragging = false end
             else
                 if INPUT_CHECK_PRESSED("mouse1") then
                     selected = hoveringEnts[1]
@@ -488,6 +523,14 @@ return {
         end
         lineW(1)
         setColor(1, 1, 1, 1)
+
+        if (mode == "select") and selected then
+            local ent = selected
+            local entBrush = ent.brush
+            local img = brushes[entBrush[1]][entBrush[2]].editorImages[entBrush[3]]
+            local imgQ = img.quads[1]
+            lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
+        end
     end,
     uiDraw = function ()
         if loadPrompt then
@@ -500,6 +543,7 @@ return {
             setColor(1, 1, 1)
             return
         end
+        if mode == "select" then return end
         if mode == "edit" then
             if selected then
                 setFont(FONT)
@@ -508,7 +552,8 @@ return {
             end
             return
         end
-        local current = (mode == "place") and (brushes[brush[1]][brush[2]].editorImages[brush[3]]) or (mode == "move") and (selected and brushes[selected.brush[1]][selected.brush[2]].editorImages[selected.brush[3]])
+        if INPUT_CHECK("mouse2") then return end
+        local current = (mode == "place") and (brushes[brush[1]][brush[2]].editorImages[brush[3]])
         if not current then return end
         local q = current.quads[1]
         lgDraw(current.image, q.quad, (px-CAMERA_POSITION.x)*GAME_SCALE, (py-CAMERA_POSITION.y)*GAME_SCALE, r, sx*GAME_SCALE, sy*GAME_SCALE, q.width/2, q.height/2)

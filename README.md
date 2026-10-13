@@ -6,5 +6,6 @@ Third-party libraries used:
 Awesome music:
 - Camellia - Flamewall
 - Creo - Flow
+- Syd Dale - Convenience Store
 
 Js don't steal ts it's officially licensed
