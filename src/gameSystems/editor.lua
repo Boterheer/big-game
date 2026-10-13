@@ -1,7 +1,7 @@
 local Character = require("src.entities.characters.character")
 local Ground = require("src.entities.levelBuilding.ground")
 local Foliage = require("src.entities.levelBuilding.foliage")
-local Enemy = require("src.entities.enemies.enemy")
+local TvBot = require("src.entities.enemies.tvBot")
 local ShootingEnemy = require("src.entities.enemies.shootingEnemy")
 local StationaryEnemy = require("src.entities.enemies.stationaryEnemy")
 local Robot = require("src.entities.enemies.robot")
@@ -25,7 +25,7 @@ local C8bit = require("src.entities.characters.8bit")
 local brushes = {
     [0] = { Character, C8bit },
     [1] = { Ground, BreakableBlock },
-    [2] = { Enemy, ShootingEnemy, StationaryEnemy, Robot },
+    [2] = { TvBot, ShootingEnemy, StationaryEnemy, Robot },
     [3] = { Foliage },
     [4] = { Flamewall },
     [5] = { Heart, Jumpcoil, FireCannon },
