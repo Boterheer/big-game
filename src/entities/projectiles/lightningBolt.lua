@@ -37,7 +37,12 @@ function LightningBolt.new(x, y, dir, thrower)
 
     return self
 end
----@param self instance.fireball
+---@param self instance.lightningBolt
+function LightningBolt:onUpdate()
+    self.vy = math.sin(self:getLifetime()/10-math.pi) * 0.8
+    Projectile.onUpdate(self)
+end
+---@param self instance.lightningBolt
 function LightningBolt:onDestroy(source)
     if not source then return end
 
