@@ -1037,18 +1037,28 @@ function Entity:physicsTick()
             local checkBlock = Entity:getEntitiesInRect(col.x, col.y-col.height/2, col.width, 2)
             for s in pairs(checkBlock) do
                 local sBounds = s:getBounds()
-                if ((s.slope == "leftup") and (self.x > s.x) and (math.abs(sBounds.right-bounds.right) <= 1)) or ((s.slope == "rightup") and (self.x < s.x) and (math.abs(sBounds.left-bounds.left) <= 1)) then goto continue end
+                if s.slope == "none" then
+                    if (s ~= col) and self:canCollideWithSide(s, "bottom") then
+                        if ((self.x < col.x) and (sBounds.left < (bounds.left+1))) or ((self.x > col.x) and (sBounds.right > (bounds.right-1))) then goto continue end
+                    end
+                elseif ((s.slope == "leftup") and (self.x > s.x) and (math.abs(sBounds.right-bounds.right) <= 1)) or ((s.slope == "rightup") and (self.x < s.x) and (math.abs(sBounds.left-bounds.left) <= 1)) then goto continue end
             end
             if self.x < bounds.left then
                 checkBlock = Entity:getEntitiesInRect(col.x - col.width/2, col.y, 2, col.height)
                 for s in pairs(checkBlock) do
-                    if s.slope == "rightup" then goto continue end
+                    if s.slope == "none" then
+                        local sBounds = s:getBounds()
+                        if (s ~= col) and self:canCollideWithSide(s, "right") and (sBounds.top < (bounds.top+1)) then goto continue end
+                    elseif s.slope == "rightup" then goto continue end
                 end
             end
             if self.x > bounds.right then
                 checkBlock = Entity:getEntitiesInRect(col.x + col.width/2, col.y, 2, col.height)
                 for s in pairs(checkBlock) do
-                    if s.slope == "leftup" then goto continue end
+                    if s.slope == "none" then
+                        local sBounds = s:getBounds()
+                        if (s ~= col) and self:canCollideWithSide(s, "left") and (sBounds.top < (bounds.top+1)) then goto continue end
+                    elseif s.slope == "leftup" then goto continue end
                 end
             end
         end
