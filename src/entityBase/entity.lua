@@ -144,6 +144,18 @@ function Entity.new(transform, collisionBox, image)
     self.entities[self] = true
     return self
 end
+local circle = love.graphics.newImage("assets/particles/circle.png")
+---@param self instance.entity
+function Entity:poof()
+    local bounds = self:getBounds()
+    for _ = 1, 30 do
+        local scale = math.randomfloat(0.02, 0.06)
+        local shrink = math.randomfloat(0.9, 0.94)
+        PARTICLE_SPAWN(math.random(bounds.left, bounds.right), math.random(bounds.top, bounds.bottom), 0, scale, scale, circle, { 1,1,1 }, false, 128, 128, {
+            shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.003
+        })
+    end
+end
 local elements = {}
 local elementTime = {
     burning = { left=120*5, rate=40 },

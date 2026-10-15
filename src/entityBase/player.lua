@@ -312,6 +312,7 @@ function Player:onUpdate()
                 item:enableVisible(false)
                 self:collect(item, true)
             end
+            self:poof()
         end
     end
     if (self.cycleItem ~= 0) and (#self.hotbar > 0) then self.equipped = (self.equipped + self.cycleItem - 1) % #self.hotbar + 1 end
@@ -535,6 +536,7 @@ function Player:hurt(source, amount, unParryable)
     end
 end
 local recipes = {
+    require("assets.recipes.makeFirecannon"),
     require("assets.recipes.dupeHeart"),
     require("assets.recipes.dupeJumpcoil"),
     require("assets.recipes.dupeFirecannon")

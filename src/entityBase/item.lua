@@ -90,17 +90,6 @@ end
 ---@param by instance.player
 function Item:onCollected(by) end
 ---@param self instance.item
-function Item:poof()
-    local bounds = self:getBounds()
-    for _ = 1, 30 do
-        local scale = math.randomfloat(0.02, 0.06)
-        local shrink = math.randomfloat(0.9, 0.94)
-        PARTICLE_SPAWN(math.random(bounds.left, bounds.right), math.random(bounds.top, bounds.bottom), 0, scale, scale, circle, { 1,1,1 }, false, 128, 128, {
-            shrinkMultX = shrink, shrinkMultY = shrink, shrinkDespawnScale = 0.003
-        })
-    end
-end
----@param self instance.item
 ---@param by instance.player
 function Item:onUsed(by)
     if self.heal == 0 then return end
