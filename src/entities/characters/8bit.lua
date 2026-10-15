@@ -24,7 +24,8 @@ function Character.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Player.new(x, y, r, sx, sy, 6, 6, image, {
         left = "a", right = "d", up = "w", down = "s",
         jump = "space", run = "lshift", sword = "mouse1", item = "mouse2",
-        nextItem = "wheelup", prevItem = "wheeldown", dropItem = "q"
+        nextItem = "wheelup", prevItem = "wheeldown", dropItem = "q",
+        craft = "mouse3"
     }, {
         baseAcceleration = 10000,
         airAcceleration = 10000,

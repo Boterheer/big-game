@@ -2,6 +2,9 @@
 Entity = {}
 Entity.__index = Entity
 
+---@type entityImage[]
+Entity.editorImages = {}
+
 local trails = require("src.gameSystems.trail")
 
 ---@type {[instance.entity]: true}

@@ -7,6 +7,7 @@ local image = Entity.constructImg("assets/items/jumpcoil.png", {
 }, 24, 24, 60)
 
 Jumpcoil.editorImages = { image }
+Jumpcoil.name = "jumpcoil"
 
 local arrow = love.graphics.newImage("assets/particles/jumpArrow.png")
 local dust = love.graphics.newImage("assets/particles/dust.png")
@@ -21,7 +22,6 @@ function Jumpcoil.new(x, y, r, sx, sy, subType)
     ---@class instance.jumpcoil: class.jumpcoil
     local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image), Jumpcoil)
 
-    self.name = "jumpcoil"
     self.heal = 0
     self.friction = 0.4
 
@@ -72,3 +72,4 @@ function Jumpcoil:onPhysicalCollision(with, dir, impact)
 end
 
 EDITOR_ADD_TILESET(Jumpcoil, 3, 32, 96, 1, 1)
+Item:register(Jumpcoil)

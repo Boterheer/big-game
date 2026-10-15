@@ -9,6 +9,7 @@ local image = Entity.constructImg("assets/items/heart.png", {
 }, 24, 24, 60)
 
 Heart.editorImages = { image }
+Heart.name = "heart"
 
 ---@param x number
 ---@param y number
@@ -19,9 +20,6 @@ Heart.editorImages = { image }
 function Heart.new(x, y, r, sx, sy, subType)
     ---@class instance.heart: class.heart
     local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image), Heart)
-
-    self.name = "heart"
-
     return self
 end
 ---@param self instance.heart
@@ -39,3 +37,4 @@ function Heart:onUsed(by)
 end
 
 EDITOR_ADD_TILESET(Heart, 3, 12, 96, 1, 1)
+Item:register(Heart)

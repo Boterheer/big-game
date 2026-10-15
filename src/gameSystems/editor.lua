@@ -40,6 +40,8 @@ require("src.entities.triggers.trash")
 require("src.entities.triggers.ticker")
 require("src.entities.triggers.eye")
 
+require("src.entities.craftingBench")
+
 ---@type [number, number]
 local brush = {1, 1}
 local uid = 0

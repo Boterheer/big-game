@@ -25,6 +25,7 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field nextItem inputId
 ---@field prevItem inputId
 ---@field dropItem inputId
+---@field craft inputId
 
 ---@class player.stats
 ---@
@@ -112,6 +113,11 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     ---@class instance.player: class.player
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Player)
 
+    self.crafting = {}
+    self.craftingVisual = self.crafting
+    self.craftIndex = 1
+    self.craftAnim = 0
+
     self.shoot = nil
 
     self.health = 250
@@ -138,6 +144,12 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.runHeld = false
     self.swordPressed = false
     self.swordHeld = false
+    self.itemPressed = false
+    self.itemHeld = false
+    self.dropItemPressed = false
+    self.dropItemHeld = false
+    self.craftPressed = false
+    self.craftHeld = false
 
     self.sliding = false
     self.crawling = false
@@ -227,17 +239,80 @@ function Player:onUpdate()
     self.itemHeld = INPUT_CHECK(self.controls.item)
     self.dropItemPressed = INPUT_CHECK_PRESSED(self.controls.dropItem)
     self.dropItemHeld = INPUT_CHECK(self.controls.dropItem)
+    self.craftPressed = INPUT_CHECK_PRESSED(self.controls.craft)
+    self.craftHeld = INPUT_CHECK(self.controls.craft)
 
     self.value = self
     self:triggerTriggers()
 
     local stats = self.stats
 
+    self.craftAnim = self.craftAnim - 0.1
+    if self.craftAnim < 0 then self.craftAnim = 0 end
+    self.crafting = {}
     self.jumpBuffer = self.jumpBuffer - 1
     if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
     self.states[self.state](self)
     if self.shoot and self.runPressed then
         self.shoot.new(self.x, self.y, math.sign(self.sx), self)
+    end
+    if #self.crafting > 0 then
+        self.craftAnim = self.craftAnim + 0.2
+        if self.craftAnim > 1 then self.craftAnim = 1 end
+        self.craftIndex = (self.craftIndex + self.cycleItem-1)%#self.crafting + 1
+        if self.craftPressed then
+            local craft = self.crafting[self.craftIndex]
+            local ingredients = craft.ingredients
+            local ingredientAmt = {}
+            local ingredientUnique = {}
+            for iI = 1, #ingredients do
+                local ingredient = ingredients[iI]
+                if not ingredientAmt[ingredient] then ingredientUnique[#ingredientUnique+1] = ingredient end
+                ingredientAmt[ingredient] = ingredientAmt[ingredient] and ingredientAmt[ingredient] + 1 or 1
+            end
+            for iI = 1, #ingredientUnique do
+                local ingredient = ingredientUnique[iI]
+                SCREEN_LOG("-"..ingredientAmt[ingredient].." "..ingredient, { 1,0,0 })
+            end
+            local result = craft.result
+            local resultAmt = {}
+            local resultUnique = {}
+            for iI = 1, #result do
+                local resultItem = result[iI]
+                if not resultAmt[resultItem] then resultUnique[#resultUnique+1] = resultItem end
+                resultAmt[resultItem] = resultAmt[resultItem] and resultAmt[resultItem] + 1 or 1
+            end
+            for iI = 1, #resultUnique do
+                local ingredient = resultUnique[iI]
+                SCREEN_LOG("+"..resultAmt[ingredient].." "..ingredient, { 0,1,0 })
+            end
+            for i = #self.hotbar, 1, -1 do
+                local items = self.hotbar[i]
+                local item = items[#items]
+                local ingredient = false
+                for iI = 1, #ingredients do
+                    if ingredients[iI] == item.name then ingredient = true break end
+                end
+                if ingredient then
+                    table.remove(items)
+                    item:destroy()
+                    if #items == 0 then
+                        table.remove(self.hotbar, i)
+                        if self.equipped == i then self.equipped = -1
+                        elseif self.equipped > i then self.equipped = self.equipped - 1
+                        end
+                    end
+                end
+            end
+            for i = 1, #result do
+                ---@diagnostic disable-next-line: missing-parameter
+                local item = Item.registered[result[i]].new(self.x, self.y, 0, 1, 1, 1)
+                item:enableHitbox(false)
+                item:enableUpdate(false)
+                item:enableVisible(false)
+                self:collect(item, true)
+            end
+        end
     end
     if (self.cycleItem ~= 0) and (#self.hotbar > 0) then self.equipped = (self.equipped + self.cycleItem - 1) % #self.hotbar + 1 end
     local equipped = self.hotbar[self.equipped]
@@ -329,8 +404,50 @@ function Player:onExploded(by, damage)
     self.enableTrail = true
     self.falling = false
 end
+local arrow = love.graphics.newImage("assets/arrow.png")
+local lgDraw = love.graphics.draw
+local lgPrint = love.graphics.print
 ---@param self instance.player
 function Player:draw()
+    if self.craftAnim > 0 then
+        for i = 1, #self.craftingVisual do
+            local recipe = self.craftingVisual[i]
+            local ingredients = recipe.ingredients
+            local ingredientAmt = {}
+            local ingredientUnique = {}
+            for iI = 1, #ingredients do
+                local ingredient = Item.registered[ingredients[iI]]
+                if not ingredientAmt[ingredient] then ingredientUnique[#ingredientUnique+1] = ingredient end
+                ingredientAmt[ingredient] = ingredientAmt[ingredient] and ingredientAmt[ingredient] + 1 or 1
+            end
+            for iI = 1, #ingredientUnique do
+                local ingredient = ingredientUnique[iI]
+                local img = ingredient.editorImages[1]
+                local q = img.quads[1]
+                local x, y = (self.x-8*self.craftAnim-iI*12*self.craftAnim)*GAME_SCALE, (self.y-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
+                lgDraw(img.image, q.quad, x, y, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE, q.width/2, q.height/2)
+                lgPrint(ingredientAmt[ingredient], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
+            end
+            if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim)*GAME_SCALE, (self.y-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4) end
+            local result = recipe.result
+            local resultAmt = {}
+            local resultUnique = {}
+            for iI = 1, #result do
+                local resultItem = Item.registered[result[iI]]
+                if not resultAmt[resultItem] then resultUnique[#resultUnique+1] = resultItem end
+                resultAmt[resultItem] = resultAmt[resultItem] and resultAmt[resultItem] + 1 or 1
+            end
+            for iI = 1, #resultUnique do
+                local resultItem = resultUnique[iI]
+                local img = resultItem.editorImages[1]
+                local q = img.quads[1]
+                local x, y = (self.x+8*self.craftAnim+iI*12*self.craftAnim)*GAME_SCALE, (self.y-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
+                lgDraw(img.image, q.quad, x, y, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE, q.width/2, q.height/2)
+                lgPrint(resultAmt[resultItem], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
+            end
+            lgDraw(arrow, self.x*GAME_SCALE, (self.y-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4)
+        end
+    end
     if self.invincible > 0 then
         if self.invincible%30 > 15 then return end
     end
@@ -348,24 +465,30 @@ function Player:onDestroy(source)
     self.players[self] = nil
 end
 ---@param self instance.player
+---@param noNotify true?
 ---@param item instance.item
-function Player:collect(item)
+function Player:collect(item, noNotify)
+    local notify = not (noNotify or false)
     local hotbar = self.hotbar
     local name = item.name
     for i = 1, #hotbar do
         local equip = hotbar[i]
         if equip[1].name == name then
             equip[#equip+1] = item
-            local txt = "+"..name.." ("..#equip..")"
-            SCREEN_LOG(txt, { 0,1,0 })
+            if notify then
+                local txt = "+"..name.." ("..#equip..")"
+                SCREEN_LOG(txt, { 0,1,0 })
+            end
             return
         end
     end
     local equip = {}
     equip[#equip+1] = item
     hotbar[#hotbar + 1] = equip
-    local txt = "+"..name.." (1)"
-    SCREEN_LOG(txt, { 0,1,0 })
+    if notify then
+        local txt = "+"..name.." (1)"
+        SCREEN_LOG(txt, { 0,1,0 })
+    end
 end
 ---@param self instance.player
 ---@param unParryable boolean?
@@ -411,11 +534,35 @@ function Player:hurt(source, amount, unParryable)
         return
     end
 end
+local recipes = {
+    require("assets.recipes.dupeHeart"),
+    require("assets.recipes.dupeJumpcoil"),
+    require("assets.recipes.dupeFirecannon")
+}
 ---@param self instance.player
 function Player:onPhysicalCollision(with, dir)
     if with.flags.block and (dir.y == -1) then
         ---@diagnostic disable-next-line: undefined-field
         with:onHit(self, dir)
+    end
+    if with.flags.craftingBench and self.crawling then
+        local canCraft = {}
+        for rI = 1, #recipes do
+            local recipe = recipes[rI]
+            local ingredients = recipe.ingredients
+            local success = true
+            for iI = 1, #ingredients do
+                local hasIngredient = false
+                for hI = 1, #self.hotbar do
+                    local item = self.hotbar[hI][1]
+                    if item.name == ingredients[iI] then hasIngredient = true break end
+                end
+                if not hasIngredient then success = false break end
+            end
+            if success then canCraft[#canCraft+1] = recipe end
+        end
+        self.crafting = canCraft
+        self.craftingVisual = self.crafting
     end
 end
 ---@param self instance.player

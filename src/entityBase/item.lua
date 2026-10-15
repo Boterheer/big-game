@@ -2,6 +2,8 @@
 Item = setmetatable({}, Entity)
 Item.__index = Item
 
+Item.name = "item"
+
 local ItemPickup = require("src.entities.effects.itemPickup")
 
 local circle = love.graphics.newImage("assets/particles/circle.png")
@@ -23,7 +25,6 @@ function Item.new(x, y, r, sx, sy, width, height, image)
     self.friction = 0.03
     self.heal = 50
 
-    self.name = "item"
     self.noCollect = 0
 
     self.pointToMouse = false
@@ -154,7 +155,14 @@ function Item:onUpdate()
                 self:triggerTriggers()
                 ---@diagnostic disable-next-line: param-type-mismatch
                 ItemPickup.new(self.x, self.y, self.rotation, self.sx, self.sy, self.imageData, self.quad, col)
+                break
             end
         end
     end
+end
+---@type {[string]: class.item}
+Item.registered = {}
+---@param item class.item
+function Item:register(item)
+    self.registered[item.name] = item
 end
