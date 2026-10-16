@@ -39,6 +39,7 @@ end
 ---@param self instance.shootingEnemy
 function ShootingEnemy:onUpdate()
     Npc.onUpdate(self)
+    if not self.spawned then return end
 
     self.shoot = self.shoot - 1
     if self.shoot < 0 then

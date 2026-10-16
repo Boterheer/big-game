@@ -50,6 +50,7 @@ end
 ---@param self instance.robot
 function Robot:onUpdate()
     Npc.onUpdate(self)
+    if not self.spawned then return end
 
     if self.moveType == "leftRight" then
         self.shoot = self.shoot - 1
