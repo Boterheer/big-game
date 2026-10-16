@@ -4,6 +4,12 @@ local images = {
     }, 24, 24, 0),
     Entity.constructImg("assets/blocks/slope.png", {
         { x = 18, y = 0, width = 16, height = 16 }
+    }, 24, 24, 0),
+    Entity.constructImg("assets/blocks/slope.png", {
+        { x = 0, y = 18, width = 32, height = 16 }
+    }, 24, 24, 0),
+    Entity.constructImg("assets/blocks/slope.png", {
+        { x = 18*2, y = 18, width = 32, height = 16 }
     }, 24, 24, 0)
 }
 
@@ -22,7 +28,8 @@ Slope.editorImages = images
 function Slope.new(x, y, r, sx, sy, subType)
     ---@class instance.slope: class.slope
     local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Slope)
-    self.slope = subType == 1 and "rightup" or "leftup"
+    self.slope = ((subType == 1) or (subType == 3)) and "rightup" or "leftup"
+    if subType > 2 then self.width = 32 end
     return self
 end
 
