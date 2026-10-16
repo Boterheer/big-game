@@ -12,7 +12,7 @@ ItemPickup.__index = ItemPickup
 ---@param ply instance.player
 function ItemPickup.new(x, y, r, sx, sy, image, quad, ply)
     ---@class instance.itemPickup: class.itemPickup
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(1, 1), image), ItemPickup)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(1, 1), image, 1), ItemPickup)
 
     self.dist = 0
 

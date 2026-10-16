@@ -24,7 +24,7 @@ Foliage.editorImages = images
 ---@param subType number
 function Foliage.new(x, y, r, sx, sy, subType)
     ---@class instance.foliage: class.foliage
-    local self = setmetatable(Deco.new(x, y, r, sx, sy, 16, 16, images[subType]), Foliage)
+    local self = setmetatable(Deco.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Foliage)
     return self
 end
 

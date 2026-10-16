@@ -8,9 +8,10 @@ Projectile.__index = Projectile
 ---@param sx number
 ---@param sy number
 ---@param image entityImage
-function Projectile.new(x, y, r, sx, sy, width, height, image)
+---@param subType number
+function Projectile.new(x, y, r, sx, sy, width, height, image, subType)
     ---@class instance.projectile: class.projectile
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Projectile)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Projectile)
 
     self.moveType = "bounce"
     self.gravity = 0.05

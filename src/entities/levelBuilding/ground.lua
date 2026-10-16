@@ -27,7 +27,7 @@ Ground.editorImages = images
 ---@param subType number
 function Ground.new(x, y, r, sx, sy, subType)
     ---@class instance.ground: class.ground
-    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType]), Ground)
+    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Ground)
     return self
 end
 

@@ -18,7 +18,7 @@ ShootingEnemy.editorImages = { image }
 ---@param subType number
 function ShootingEnemy.new(x, y, r, sx, sy, subType)
     ---@class instance.shootingEnemy: class.shootingEnemy
-    local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), ShootingEnemy)
+    local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image, subType), ShootingEnemy)
 
     self.bloodColor = { 0,0,0, 1 }
     self.health = 50

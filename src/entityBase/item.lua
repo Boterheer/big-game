@@ -6,7 +6,6 @@ Item.name = "item"
 
 local ItemPickup = require("src.entities.effects.itemPickup")
 
-local circle = love.graphics.newImage("assets/particles/circle.png")
 local dust = love.graphics.newImage("assets/particles/dust.png")
 
 ---@param x number
@@ -17,13 +16,15 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@param width number
 ---@param height number
 ---@param image entityImage
-function Item.new(x, y, r, sx, sy, width, height, image)
+---@param subType number
+function Item.new(x, y, r, sx, sy, width, height, image, subType)
     ---@class instance.item: class.item
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Item)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Item)
 
     self.gravity = 0.05
     self.friction = 0.03
     self.heal = 50
+    self.increaseMaxHealth = 0
 
     self.noCollect = 0
 
@@ -31,6 +32,8 @@ function Item.new(x, y, r, sx, sy, width, height, image)
 
     self.uses = 1
     self.spawnDust = 0
+
+    self.useable = true
 
     self.rotationVel = 0
 
@@ -93,10 +96,11 @@ function Item:onCollected(by) end
 ---@param by instance.player
 function Item:onUsed(by)
     if self.heal == 0 then return end
-    if by.health >= by.maxHealth then return true end
+    if (self.increaseMaxHealth == 0) and (by.health >= by.maxHealth) then return true end
 
     by.oldHealthBarFilled = by.health/by.maxHealth
     by.health = math.min(by.health + self.heal, by.maxHealth)
+    by.maxHealth = by.maxHealth + self.increaseMaxHealth * self.heal
     by:showHealthbar()
     local txt = "+"..tostring(self.heal)
     PARTICLE_SPAWN(by.x, by.y, 0, 1, 1, FONT, { 0,1,0 }, false, FONT:getWidth(txt)/2, FONT:getHeight()/2, {

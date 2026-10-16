@@ -10,9 +10,10 @@ Block.__index = Block
 ---@param width number
 ---@param height number
 ---@param image entityImage
-function Block.new(x, y, r, sx, sy, width, height, image)
+---@param subType number
+function Block.new(x, y, r, sx, sy, width, height, image, subType)
     ---@class instance.block: class.block
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Block)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Block)
 
     self.flags.block = true
 

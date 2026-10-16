@@ -35,7 +35,7 @@ local dropHeart = 50
 ---@param subType number
 function Flamewall.new(x, y, r, sx, sy, subType)
     ---@class instance.flamewall: class.flamewall
-    local self = setmetatable(Boss.new(x, y, r, sx, sy, 64, 64, image), Flamewall)
+    local self = setmetatable(Boss.new(x, y, r, sx, sy, 64, 64, image, subType), Flamewall)
 
     self.attackCooldown = { 10, 30 }
     self.freeState = 120*12

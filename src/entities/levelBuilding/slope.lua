@@ -21,7 +21,7 @@ Slope.editorImages = images
 ---@param subType number
 function Slope.new(x, y, r, sx, sy, subType)
     ---@class instance.slope: class.slope
-    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType]), Slope)
+    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Slope)
     self.slope = subType == 1 and "rightup" or "leftup"
     return self
 end

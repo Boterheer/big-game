@@ -99,7 +99,7 @@ function Character.new(x, y, r, sx, sy, subType)
         wallclimb = 6,
         crawlidle = 8,
         crawl = { frames = {9, 10}, speed = 0.08 }
-    }), Character)
+    }, subType), Character)
     ---@type instance.rapier | instance.katana
     self.sword = Katana.new(self)
 

@@ -42,6 +42,10 @@ require("src.entities.triggers.eye")
 
 require("src.entities.craftingBench")
 
+require("src.entities.levelBuilding.tree")
+
+require("src.entities.items.material")
+
 ---@type [number, number]
 local brush = {1, 1}
 local uid = 0

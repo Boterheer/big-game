@@ -13,10 +13,11 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@param width number
 ---@param height number
 ---@param image entityImage
-function Npc.new(x, y, r, sx, sy, width, height, image)
+---@param subType number
+function Npc.new(x, y, r, sx, sy, width, height, image, subType)
     sx = -sx
     ---@class instance.npc: class.npc
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Npc)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Npc)
 
     self.flags.npc = true
 

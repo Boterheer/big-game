@@ -16,7 +16,7 @@ local img = Entity.constructImg("assets/blood.png", {
 ---@param color [number, number, number, number]
 function Blood.new(x, y, vx, vy, color)
     ---@class instance.blood: class.blood
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, 0, 1, 1), Entity.constructCol(2, 2), img), Blood)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, 0, 1, 1), Entity.constructCol(2, 2), img, 1), Blood)
 
     self.vx, self.vy = vx, vy
 

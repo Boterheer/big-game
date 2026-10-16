@@ -17,7 +17,7 @@ TvBot.editorImages = { image }
 ---@param subType number
 function TvBot.new(x, y, r, sx, sy, subType)
     ---@class instance.tvBot: class.tvBot
-    local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image), TvBot)
+    local self = setmetatable(Npc.new(x, y, r, sx, sy, 14, 14, image, subType), TvBot)
 
     self.bloodColor = { 0,0,0, 1 }
     self.health = 50

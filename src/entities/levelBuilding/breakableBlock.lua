@@ -20,7 +20,7 @@ BreakableBlock.editorImages = images
 ---@param subType number
 function BreakableBlock.new(x, y, r, sx, sy, subType)
     ---@class instance.breakableBlock: class.breakableBlock
-    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType]), BreakableBlock)
+    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType], subType), BreakableBlock)
     return self
 end
 ---@param self instance.breakableBlock

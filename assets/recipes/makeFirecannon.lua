@@ -1,4 +1,4 @@
 return {
-    ingredients = { "heart", "jumpcoil" },
-    result = { "firecannon" }
+    ingredients = { {"heart",1}, {"jumpcoil",1} },
+    result = { {"firecannon",1} }
 }
