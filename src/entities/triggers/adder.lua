@@ -27,7 +27,7 @@ Adder.editorImages = images
 ---@param subType number
 function Adder.new(x, y, r, sx, sy, subType)
     ---@class instance.adder: class.adder
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, images[subType]), Adder)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, images[subType], subType), Adder)
     self.operation = subType
     return self
 end

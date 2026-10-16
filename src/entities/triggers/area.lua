@@ -16,7 +16,7 @@ Area.editorImages = { image }
 ---@param subType number
 function Area.new(x, y, r, sx, sy, subType)
     ---@class instance.area: class.area
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Area)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Area)
     self.width, self.height = self.width * sx, self.height * sy
     self.ent = nil
     self:updateHitbox()

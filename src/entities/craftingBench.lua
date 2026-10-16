@@ -16,7 +16,7 @@ Ground.editorImages = { image }
 ---@param subType number
 function Ground.new(x, y, r, sx, sy, subType)
     ---@class instance.craftingBench: class.craftingBench
-    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 8, image), Ground)
+    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 8, image, subType), Ground)
     self.sprOffY = 2
     self.y = self.y + 4
     self.flags.craftingBench = true

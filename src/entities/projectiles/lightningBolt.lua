@@ -17,7 +17,7 @@ local img = Entity.constructImg("assets/projectiles/lightningBolt.png", {
 ---@param thrower instance.entity
 function LightningBolt.new(x, y, dir, thrower)
     ---@class instance.lightningBolt: class.lightningBolt
-    local self = setmetatable(Projectile.new(x, y, 0, 0, 0, 6, 6, img), LightningBolt)
+    local self = setmetatable(Projectile.new(x, y, 0, 0, 0, 6, 6, img, 1), LightningBolt)
 
     self.damage = 50
 

@@ -16,7 +16,7 @@ Pulse.editorImages = { image }
 ---@param subType number
 function Pulse.new(x, y, r, sx, sy, subType)
     ---@class instance.pulse: class.pulse
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Pulse)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Pulse)
     return self
 end
 ---@param self instance.property

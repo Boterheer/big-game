@@ -16,7 +16,7 @@ OnScreenDetector.editorImages = { image }
 ---@param subType number
 function OnScreenDetector.new(x, y, r, sx, sy, subType)
     ---@class instance.onScreenDetector: class.onScreenDetector
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), OnScreenDetector)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), OnScreenDetector)
     self.ent = nil
     return self
 end

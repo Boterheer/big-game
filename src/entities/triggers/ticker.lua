@@ -21,7 +21,7 @@ Ticker.editorImages = images
 ---@param subType number
 function Ticker.new(x, y, r, sx, sy, subType)
     ---@class instance.ticker: class.ticker
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType]), Ticker)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Ticker)
     if subType == 1 then self:enableUpdate(true) end
     return self
 end

@@ -16,7 +16,7 @@ Trash.editorImages = { image }
 ---@param subType number
 function Trash.new(x, y, r, sx, sy, subType)
     ---@class instance.trash: class.trash
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Trash)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Trash)
     return self
 end
 ---@param self instance.extract
