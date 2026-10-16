@@ -271,7 +271,7 @@ function Player:onUpdate()
                 local ingredient = false
                 for iI = 1, #ingredients do
                     local ingredientData = ingredients[iI]
-                    if (ingredientData[1] == item.name) and (ingredientData[2] == item.subType) then ingredient = true break end
+                    if (ingredientData[1] == getmetatable(item).name) and (ingredientData[2] == item.subType) then ingredient = true break end
                 end
                 if ingredient then
                     table.remove(items)
@@ -544,7 +544,7 @@ function Player:onPhysicalCollision(with, dir)
                 for hI = 1, #self.hotbar do
                     local item = self.hotbar[hI][1]
                     local ingredientData = ingredients[iI]
-                    if (item.name == ingredientData[1]) and (item.subType == ingredientData[2]) then hasIngredient = true break end
+                    if (getmetatable(item).name == ingredientData[1]) and (item.subType == ingredientData[2]) then hasIngredient = true break end
                 end
                 if not hasIngredient then success = false break end
             end

@@ -27,6 +27,7 @@ function Heart.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, images[subType], subType), Heart)
     if subType == 2 then
         self.increaseMaxHealth = 1
+        self.name = "silver heart"
     end
     return self
 end
