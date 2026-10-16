@@ -60,3 +60,5 @@ function Adder:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Adder, 4, 256+18, 80, 1, 1)
+
+return Adder

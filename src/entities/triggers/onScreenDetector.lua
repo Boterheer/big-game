@@ -32,3 +32,5 @@ function OnScreenDetector:draw(x, y, r, sx, sy, ox, oy)
 end
 
 EDITOR_ADD_TILESET(OnScreenDetector, 4, 256+18, 80+18*2, 1, 1)
+
+return OnScreenDetector

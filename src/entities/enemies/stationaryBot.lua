@@ -35,3 +35,5 @@ function StationaryEnemy.new(x, y, r, sx, sy, subType)
 end
 
 EDITOR_ADD_TILESET(StationaryEnemy, 2, 12, 64, 1, 1)
+
+return StationaryEnemy

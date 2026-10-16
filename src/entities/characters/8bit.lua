@@ -108,3 +108,5 @@ function Character:onUpdate()
 end
 
 EDITOR_ADD_TILESET(Character, 0, 32, 24, 1, 1)
+
+return Character

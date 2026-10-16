@@ -47,3 +47,5 @@ end
 
 EDITOR_ADD_TILESET(Heart, 3, 12, 96, 1, 1)
 Item:register(Heart)
+
+return Heart

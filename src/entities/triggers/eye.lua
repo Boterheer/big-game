@@ -35,3 +35,5 @@ function Eye:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Eye, 4, 256, 80+18*5, 1, 1)
+
+return Eye

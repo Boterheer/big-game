@@ -41,3 +41,5 @@ end
 
 EDITOR_ADD_TILESET(FireCannon, 3, 52, 96, 1, 1)
 Item:register(FireCannon)
+
+return FireCannon

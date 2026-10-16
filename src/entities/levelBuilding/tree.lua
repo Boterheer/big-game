@@ -20,9 +20,11 @@ function Foliage.new(x, y, r, sx, sy, subType)
     ---@class instance.tree: class.tree
     local self = setmetatable(Resource.new(x, y, r, sx, sy, 16, 64, images[subType], subType), Foliage)
     self.sprOffY = -2
-    self.drops = { { "material", 1 } }
+    self.drops = { { "material",1 }, { "material",1 }, { "material",1 } }
     self.y = self.y + 8
     return self
 end
 
 EDITOR_ADD_TILESET(Foliage, 3, 80+18*3, 24+18*6, 1, 1)
+
+return Foliage

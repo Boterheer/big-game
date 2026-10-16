@@ -42,3 +42,5 @@ function Query:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Query, 4, 256+18*2, 80+18*2, 1, 1)
+
+return Query

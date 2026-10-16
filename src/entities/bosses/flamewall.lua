@@ -313,3 +313,5 @@ Flamewall.attacks[4] = {
 }
 
 EDITOR_ADD_TILESET(Flamewall, 4, 256, 32, 1, 1)
+
+return Flamewall

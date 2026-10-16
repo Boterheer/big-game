@@ -40,3 +40,5 @@ function TvBot.new(x, y, r, sx, sy, subType)
 end
 
 EDITOR_ADD_TILESET(TvBot, 2, 12, 48, 1, 1)
+
+return TvBot

@@ -27,3 +27,5 @@ function Slope.new(x, y, r, sx, sy, subType)
 end
 
 EDITOR_ADD_TILESET(Slope, 1, 80, 24+18, 1, 1)
+
+return Slope

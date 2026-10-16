@@ -68,3 +68,5 @@ function Number:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Number, 4, 256, 80, 1, 1)
+
+return Number

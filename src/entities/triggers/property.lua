@@ -61,3 +61,5 @@ function Property:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Property, 4, 256+18, 80+18*3, 1, 1)
+
+return Property
