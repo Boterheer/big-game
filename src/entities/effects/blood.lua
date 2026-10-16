@@ -111,11 +111,21 @@ function Blood:onPhysicalCollision(with, dir)
     end
     if (dir.y == 1) then
         if with.slope ~= "none" then
-            self.rotation = with.slope == "leftup" and math.pi/4*(with.height/with.width) or -math.pi/4*(with.height/with.width)
-            local s, c = math.sin(-self.rotation), math.cos(-self.rotation)
-            self.sprOffX = s * 7.4
-            self.sprOffY = c * 7.4
-            self.sx = math.sqrt(2) * with.width/with.height
+            local bounds = with:getBounds()
+            local p1x, p1y, p2x, p2y = bounds.left, bounds.bottom, bounds.right, bounds.top
+            if with.slope == "leftup" then p2x, p1x = p1x, p2x end
+            local dx, dy = p2x-p1x, p2y-p1y
+            local dist = math.sqrt(dx*dx+dy*dy)
+            local ndx, ndy = dx/dist, dy/dist
+            local pdx, pdy = ndy, -ndx
+
+            self.rotation = math.atan2(pdy, pdx)
+            self.rotation = self.rotation - math.sign(self.rotation) * math.pi/2
+
+            self.sprOffX, self.sprOffY = pdx * -7, pdy * -7
+            if with.slope == "leftup" then self.sprOffX = -self.sprOffX self.sprOffY = -self.sprOffY end
+
+            self.sx = dist/16
         else
             self.rotation = math.rad(0)
         end

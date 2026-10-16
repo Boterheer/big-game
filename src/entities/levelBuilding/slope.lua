@@ -7,10 +7,10 @@ local images = {
     }, 24, 24, 0),
     Entity.constructImg("assets/blocks/slope.png", {
         { x = 0, y = 18, width = 32, height = 16 }
-    }, 24, 24, 0),
+    }, 36, 24, 0),
     Entity.constructImg("assets/blocks/slope.png", {
-        { x = 18*2, y = 18, width = 32, height = 16 }
-    }, 24, 24, 0)
+        { x = 16+18, y = 18, width = 32, height = 16 }
+    }, 36, 24, 0)
 }
 
 ---@class class.slope: instance.block

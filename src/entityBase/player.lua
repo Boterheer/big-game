@@ -386,8 +386,11 @@ function Player:onUpdate()
         self:destroy()
     end
 
+    local heightBef = self.height
     self.height = self.baseHeight
     if self.crawling or self.sliding then self.height = self.height / 2 end
+    local heightDiff = heightBef-self.height
+    self.y = self.y + heightDiff/2
 end
 ---@param self instance.player
 function Player:onExploded(by, damage)
