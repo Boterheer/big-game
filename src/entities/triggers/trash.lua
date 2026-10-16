@@ -16,7 +16,7 @@ Trash.editorImages = { image }
 ---@param subType number
 function Trash.new(x, y, r, sx, sy, subType)
     ---@class instance.trash: class.trash
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Trash)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Trash)
     return self
 end
 ---@param self instance.extract
@@ -29,3 +29,5 @@ function Trash:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Trash, 4, 256+18*2, 80+18*3, 1, 1)
+
+return Trash

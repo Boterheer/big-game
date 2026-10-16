@@ -4,11 +4,16 @@ Heart.__index = Heart
 
 local heart = love.graphics.newImage("assets/particles/heart.png")
 
-local image = Entity.constructImg("assets/items/heart.png", {
-    { x = 0, y = 0, width = 16, height = 16 }
-}, 24, 24, 60)
+local images = {
+    Entity.constructImg("assets/items/heart.png", {
+        { x = 0, y = 0, width = 16, height = 16 }
+    }, 24, 24, 60),
+    Entity.constructImg("assets/items/silverHeart.png", {
+        { x = 0, y = 0, width = 16, height = 16 }
+    }, 24, 24, 60)
+}
 
-Heart.editorImages = { image }
+Heart.editorImages = images
 Heart.name = "heart"
 
 ---@param x number
@@ -19,7 +24,11 @@ Heart.name = "heart"
 ---@param subType number
 function Heart.new(x, y, r, sx, sy, subType)
     ---@class instance.heart: class.heart
-    local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image), Heart)
+    local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, images[subType], subType), Heart)
+    if subType == 2 then
+        self.increaseMaxHealth = 1
+        self.name = "silver heart"
+    end
     return self
 end
 ---@param self instance.heart
@@ -38,3 +47,5 @@ end
 
 EDITOR_ADD_TILESET(Heart, 3, 12, 96, 1, 1)
 Item:register(Heart)
+
+return Heart

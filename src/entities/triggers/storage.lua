@@ -24,7 +24,7 @@ Number.editorImages = images
 ---@param subType number
 function Number.new(x, y, r, sx, sy, subType)
     ---@class instance.number: class.number
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType]), Number)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Number)
     if subType == 1 then self.flags.numberTrigger = true
     elseif subType == 2 then self.flags.textTrigger = true
     end
@@ -68,3 +68,5 @@ function Number:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Number, 4, 256, 80, 1, 1)
+
+return Number

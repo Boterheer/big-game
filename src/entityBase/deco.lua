@@ -10,9 +10,10 @@ Deco.__index = Deco
 ---@param width number
 ---@param height number
 ---@param image entityImage
-function Deco.new(x, y, r, sx, sy, width, height, image)
+---@param subType number
+function Deco.new(x, y, r, sx, sy, width, height, image, subType)
     ---@class instance.deco: class.deco
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Deco)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Deco)
 
     self.flags.deco = true
 

@@ -24,7 +24,7 @@ Property.editorImages = images
 ---@param subType number
 function Property.new(x, y, r, sx, sy, subType)
     ---@class instance.property: class.property
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType]), Property)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Property)
     self.mode = subType
     return self
 end
@@ -61,3 +61,5 @@ function Property:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Property, 4, 256+18, 80+18*3, 1, 1)
+
+return Property

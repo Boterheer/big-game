@@ -24,7 +24,7 @@ Equals.editorImages = images
 ---@param subType number
 function Equals.new(x, y, r, sx, sy, subType)
     ---@class instance.equals: class.equals
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, images[subType]), Equals)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 48, 48, images[subType], subType), Equals)
     self.comp = subType
     return self
 end
@@ -53,3 +53,5 @@ function Equals:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Equals, 4, 256, 80+18, 1, 1)
+
+return Equals

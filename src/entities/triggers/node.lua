@@ -16,7 +16,7 @@ Node.editorImages = { image }
 ---@param subType number
 function Node.new(x, y, r, sx, sy, subType)
     ---@class instance.node: class.node
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Node)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Node)
     self.delay = 0
     return self
 end
@@ -43,3 +43,5 @@ function Node:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Node, 4, 256+18, 80+18, 1, 1)
+
+return Node

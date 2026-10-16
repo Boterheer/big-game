@@ -10,9 +10,10 @@ Trigger.__index = Trigger
 ---@param width number
 ---@param height number
 ---@param image entityImage
-function Trigger.new(x, y, r, sx, sy, width, height, image)
+---@param subType number
+function Trigger.new(x, y, r, sx, sy, width, height, image, subType)
     ---@class instance.trigger: class.trigger
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Trigger)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Trigger)
     self.flags.trigger = true
     self.lastTrigger = -240
     self:enableHitbox(true)

@@ -20,7 +20,7 @@ Eye.editorImages = images
 ---@param subType number
 function Eye.new(x, y, r, sx, sy, subType)
     ---@class instance.eye: class.eye
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType]), Eye)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Eye)
     self.sub = subType
     return self
 end
@@ -35,3 +35,5 @@ function Eye:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Eye, 4, 256, 80+18*5, 1, 1)
+
+return Eye

@@ -109,9 +109,10 @@ local showHp = 80
 ---@param controls player.controls
 ---@param stats player.stats
 ---@param animations player.animations
-function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, animations)
+---@param subType number
+function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, animations, subType)
     ---@class instance.player: class.player
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Player)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Player)
 
     self.baseHeight = height
 
@@ -265,35 +266,14 @@ function Player:onUpdate()
         if self.craftPressed then
             local craft = self.crafting[self.craftIndex]
             local ingredients = craft.ingredients
-            local ingredientAmt = {}
-            local ingredientUnique = {}
-            for iI = 1, #ingredients do
-                local ingredient = ingredients[iI]
-                if not ingredientAmt[ingredient] then ingredientUnique[#ingredientUnique+1] = ingredient end
-                ingredientAmt[ingredient] = ingredientAmt[ingredient] and ingredientAmt[ingredient] + 1 or 1
-            end
-            for iI = 1, #ingredientUnique do
-                local ingredient = ingredientUnique[iI]
-                SCREEN_LOG("-"..ingredientAmt[ingredient].." "..ingredient, { 1,0,0 })
-            end
             local result = craft.result
-            local resultAmt = {}
-            local resultUnique = {}
-            for iI = 1, #result do
-                local resultItem = result[iI]
-                if not resultAmt[resultItem] then resultUnique[#resultUnique+1] = resultItem end
-                resultAmt[resultItem] = resultAmt[resultItem] and resultAmt[resultItem] + 1 or 1
-            end
-            for iI = 1, #resultUnique do
-                local ingredient = resultUnique[iI]
-                SCREEN_LOG("+"..resultAmt[ingredient].." "..ingredient, { 0,1,0 })
-            end
             for i = #self.hotbar, 1, -1 do
                 local items = self.hotbar[i]
                 local item = items[#items]
                 local ingredient = false
                 for iI = 1, #ingredients do
-                    if ingredients[iI] == item.name then ingredient = true break end
+                    local ingredientData = ingredients[iI]
+                    if (ingredientData[1] == getmetatable(item).name) and (ingredientData[2] == item.subType) then ingredient = true break end
                 end
                 if ingredient then
                     table.remove(items)
@@ -307,8 +287,9 @@ function Player:onUpdate()
                 end
             end
             for i = 1, #result do
+                local resultData = result[i]
                 ---@diagnostic disable-next-line: missing-parameter
-                local item = Item.registered[result[i]].new(self.x, self.y, 0, 1, 1, 1)
+                local item = Item.registered[resultData[1]].new(self.x, self.y, 0, 1, 1, resultData[2])
                 item:enableHitbox(false)
                 item:enableUpdate(false)
                 item:enableVisible(false)
@@ -348,7 +329,6 @@ function Player:onUpdate()
                 item.rotation = math.atan2(dy, dx)
             else
                 item.x, item.y = self.x + self.sx*self.width/2, self.y
-                item.sx = math.sign(self.sx)*math.abs(item.sx)
             end
             item:playerHold()
         end
@@ -362,6 +342,11 @@ function Player:onUpdate()
     local bounds = self:getBounds()
     local cols = self:getCollisions()
     for ent in pairs(cols) do
+        if ent.flags.resource then
+            if self.swordPressed then
+                ent:hurt(self, 10)
+            end
+        end
         if (not ent.flags.projectile) and ent.flags.burning then self:enableElemental("burning") end
         if ent.flags.stompable then
             local oBounds = ent:getBounds()
@@ -423,34 +408,34 @@ function Player:draw()
             local ingredientAmt = {}
             local ingredientUnique = {}
             for iI = 1, #ingredients do
-                local ingredient = Item.registered[ingredients[iI]]
+                local ingredientData = ingredients[iI]
+                local ingredient = Item.registered[ingredientData[1]].editorImages[ingredientData[2]]
                 if not ingredientAmt[ingredient] then ingredientUnique[#ingredientUnique+1] = ingredient end
                 ingredientAmt[ingredient] = ingredientAmt[ingredient] and ingredientAmt[ingredient] + 1 or 1
             end
             for iI = 1, #ingredientUnique do
-                local ingredient = ingredientUnique[iI]
-                local img = ingredient.editorImages[1]
+                local img = ingredientUnique[iI]
                 local q = img.quads[1]
                 local x, y = (self.x-8*self.craftAnim-iI*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
                 lgDraw(img.image, q.quad, x, y, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE, q.width/2, q.height/2)
-                lgPrint(ingredientAmt[ingredient], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
+                lgPrint(ingredientAmt[img], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
             end
             if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4) end
             local result = recipe.result
             local resultAmt = {}
             local resultUnique = {}
             for iI = 1, #result do
-                local resultItem = Item.registered[result[iI]]
+                local resultData = result[iI]
+                local resultItem = Item.registered[resultData[1]].editorImages[resultData[2]]
                 if not resultAmt[resultItem] then resultUnique[#resultUnique+1] = resultItem end
                 resultAmt[resultItem] = resultAmt[resultItem] and resultAmt[resultItem] + 1 or 1
             end
             for iI = 1, #resultUnique do
-                local resultItem = resultUnique[iI]
-                local img = resultItem.editorImages[1]
+                local img = resultUnique[iI]
                 local q = img.quads[1]
                 local x, y = (self.x+8*self.craftAnim+iI*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
                 lgDraw(img.image, q.quad, x, y, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE, q.width/2, q.height/2)
-                lgPrint(resultAmt[resultItem], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
+                lgPrint(resultAmt[img], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
             end
             lgDraw(arrow, self.x*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4)
         end
@@ -545,7 +530,8 @@ local recipes = {
     require("assets.recipes.makeFirecannon"),
     require("assets.recipes.dupeHeart"),
     require("assets.recipes.dupeJumpcoil"),
-    require("assets.recipes.dupeFirecannon")
+    require("assets.recipes.dupeFirecannon"),
+    require("assets.recipes.silverHeart")
 }
 ---@param self instance.player
 function Player:onPhysicalCollision(with, dir)
@@ -563,7 +549,8 @@ function Player:onPhysicalCollision(with, dir)
                 local hasIngredient = false
                 for hI = 1, #self.hotbar do
                     local item = self.hotbar[hI][1]
-                    if item.name == ingredients[iI] then hasIngredient = true break end
+                    local ingredientData = ingredients[iI]
+                    if (getmetatable(item).name == ingredientData[1]) and (item.subType == ingredientData[2]) then hasIngredient = true break end
                 end
                 if not hasIngredient then success = false break end
             end

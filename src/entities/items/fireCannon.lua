@@ -19,7 +19,7 @@ FireCannon.name = "firecannon"
 ---@param subType number
 function FireCannon.new(x, y, r, sx, sy, subType)
     ---@class instance.fireCannon: class.fireCannon
-    local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image), FireCannon)
+    local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image, subType), FireCannon)
 
     self.heal = 0
     self.pointToMouse = true
@@ -41,3 +41,5 @@ end
 
 EDITOR_ADD_TILESET(FireCannon, 3, 52, 96, 1, 1)
 Item:register(FireCannon)
+
+return FireCannon

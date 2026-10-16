@@ -16,7 +16,7 @@ Area.editorImages = { image }
 ---@param subType number
 function Area.new(x, y, r, sx, sy, subType)
     ---@class instance.area: class.area
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Area)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Area)
     self.width, self.height = self.width * sx, self.height * sy
     self.ent = nil
     self:updateHitbox()
@@ -36,3 +36,5 @@ function Area:onOverlapped(by)
 end
 
 EDITOR_ADD_TILESET(Area, 4, 256, 80+18*2, 1, 1)
+
+return Area

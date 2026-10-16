@@ -16,7 +16,7 @@ Extract.editorImages = { image }
 ---@param subType number
 function Extract.new(x, y, r, sx, sy, subType)
     ---@class instance.extract: class.extract
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Extract)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Extract)
     return self
 end
 ---@param self instance.extract
@@ -30,3 +30,5 @@ end
 function Extract:onTriggered(by) end
 
 EDITOR_ADD_TILESET(Extract, 4, 256, 80+18*3, 1, 1)
+
+return Extract

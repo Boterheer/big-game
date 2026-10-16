@@ -68,9 +68,11 @@ end
 ---@param transform entityTransform
 ---@param collisionBox entityCollisionBox
 ---@param image entityImage
-function Entity.new(transform, collisionBox, image)
+---@param subType number
+function Entity.new(transform, collisionBox, image, subType)
     ---@class instance.entity: class.entity
     local self = setmetatable({}, Entity)
+    self.subType = subType
     self.health = 100
     self.maxHealth = 100
     self.damage = 10

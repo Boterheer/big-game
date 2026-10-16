@@ -20,7 +20,7 @@ BreakableBlock.editorImages = images
 ---@param subType number
 function BreakableBlock.new(x, y, r, sx, sy, subType)
     ---@class instance.breakableBlock: class.breakableBlock
-    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType]), BreakableBlock)
+    local self = setmetatable(Block.new(x, y, r, sx, sy, 16, 16, images[subType], subType), BreakableBlock)
     return self
 end
 ---@param self instance.breakableBlock
@@ -67,3 +67,5 @@ function BreakableBlock:onHit(by, dir)
 end
 
 EDITOR_ADD_TILESET(BreakableBlock, 1, 98, 24, 1, 1)
+
+return BreakableBlock

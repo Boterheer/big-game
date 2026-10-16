@@ -93,7 +93,7 @@ function Character.new(x, y, r, sx, sy, subType)
         wallclimb = 3,
         crawlidle = 1,
         crawl = { frames = {1, 2}, speed = 0.08 }
-    }), Character)
+    }, subType), Character)
     ---@type instance.rapier | instance.katana
     self.sword = Katana.new(self)
 
@@ -108,3 +108,5 @@ function Character:onUpdate()
 end
 
 EDITOR_ADD_TILESET(Character, 0, 32, 24, 1, 1)
+
+return Character

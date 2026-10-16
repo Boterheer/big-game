@@ -20,7 +20,7 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@param subType number
 function Jumpcoil.new(x, y, r, sx, sy, subType)
     ---@class instance.jumpcoil: class.jumpcoil
-    local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image), Jumpcoil)
+    local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image, subType), Jumpcoil)
 
     self.heal = 0
     self.friction = 0.4
@@ -73,3 +73,5 @@ end
 
 EDITOR_ADD_TILESET(Jumpcoil, 3, 32, 96, 1, 1)
 Item:register(Jumpcoil)
+
+return Jumpcoil

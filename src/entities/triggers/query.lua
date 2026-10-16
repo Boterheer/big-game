@@ -16,7 +16,7 @@ Query.editorImages = { image }
 ---@param subType number
 function Query.new(x, y, r, sx, sy, subType)
     ---@class instance.query: class.query
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image), Query)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Query)
     self.width, self.height = self.width * sx, self.height * sy
     self.ent = nil
     self:updateHitbox()
@@ -42,3 +42,5 @@ function Query:onTriggered(by)
 end
 
 EDITOR_ADD_TILESET(Query, 4, 256+18*2, 80+18*2, 1, 1)
+
+return Query

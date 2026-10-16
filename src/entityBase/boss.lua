@@ -14,9 +14,10 @@ Boss.updateEntities = {}
 ---@param width number
 ---@param height number
 ---@param image entityImage
-function Boss.new(x, y, r, sx, sy, width, height, image)
+---@param subType number
+function Boss.new(x, y, r, sx, sy, width, height, image, subType)
     ---@class instance.boss: class.boss
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Boss)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Boss)
 
     self.health = 1000
     self.maxHealth = 1000
