@@ -113,6 +113,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     ---@class instance.player: class.player
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image), Player)
 
+    self.baseHeight = height
+
     self.crafting = {}
     self.craftingVisual = self.crafting
     self.craftIndex = 1
@@ -398,6 +400,9 @@ function Player:onUpdate()
         end
         self:destroy()
     end
+
+    self.height = self.baseHeight
+    if self.crawling or self.sliding then self.height = self.height / 2 end
 end
 ---@param self instance.player
 function Player:onExploded(by, damage)
@@ -410,6 +415,7 @@ local lgDraw = love.graphics.draw
 local lgPrint = love.graphics.print
 ---@param self instance.player
 function Player:draw()
+    local selfY = self.y - ((self.crawling or self.sliding) and self.height/2 or 0)
     if self.craftAnim > 0 then
         for i = 1, #self.craftingVisual do
             local recipe = self.craftingVisual[i]
@@ -425,11 +431,11 @@ function Player:draw()
                 local ingredient = ingredientUnique[iI]
                 local img = ingredient.editorImages[1]
                 local q = img.quads[1]
-                local x, y = (self.x-8*self.craftAnim-iI*12*self.craftAnim)*GAME_SCALE, (self.y-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
+                local x, y = (self.x-8*self.craftAnim-iI*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
                 lgDraw(img.image, q.quad, x, y, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE, q.width/2, q.height/2)
                 lgPrint(ingredientAmt[ingredient], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
             end
-            if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim)*GAME_SCALE, (self.y-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4) end
+            if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4) end
             local result = recipe.result
             local resultAmt = {}
             local resultUnique = {}
@@ -442,17 +448,17 @@ function Player:draw()
                 local resultItem = resultUnique[iI]
                 local img = resultItem.editorImages[1]
                 local q = img.quads[1]
-                local x, y = (self.x+8*self.craftAnim+iI*12*self.craftAnim)*GAME_SCALE, (self.y-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
+                local x, y = (self.x+8*self.craftAnim+iI*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
                 lgDraw(img.image, q.quad, x, y, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE, q.width/2, q.height/2)
                 lgPrint(resultAmt[resultItem], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
             end
-            lgDraw(arrow, self.x*GAME_SCALE, (self.y-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4)
+            lgDraw(arrow, self.x*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4)
         end
     end
     if self.invincible > 0 then
         if self.invincible%30 > 15 then return end
     end
-    Entity.draw(self, nil, nil, nil, self.sx, self.sy)
+    Entity.draw(self, nil, selfY, nil, self.sx, self.sy)
     local equipped = self.hotbar[self.equipped]
     if equipped then equipped[1]:playerDraw() end
     if self.sword then self.sword:draw() end
