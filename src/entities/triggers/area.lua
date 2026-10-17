@@ -35,6 +35,4 @@ function Area:onOverlapped(by)
     self:triggerTriggers()
 end
 
-EDITOR_ADD_TILESET(Area, 4, 256, 80+18*2, 1, 1)
-
 return Area

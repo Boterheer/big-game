@@ -28,6 +28,4 @@ function Foliage.new(x, y, r, sx, sy, subType)
     return self
 end
 
-EDITOR_ADD_TILESET(Foliage, 3, 80+18, 24+18, 1, 1)
-
 return Foliage

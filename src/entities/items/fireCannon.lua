@@ -39,7 +39,6 @@ function FireCannon:onUsed(by)
     fire.vx = ((math.pi/2-math.abs(diff))/(math.pi/2))*fire.moveSpeed*2*fire.direction + by.vx
 end
 
-EDITOR_ADD_TILESET(FireCannon, 3, 52, 96, 1, 1)
 Item:register(FireCannon)
 
 return FireCannon

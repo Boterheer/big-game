@@ -52,6 +52,4 @@ function Equals:onTriggered(by)
     end
 end
 
-EDITOR_ADD_TILESET(Equals, 4, 256, 80+18, 1, 1)
-
 return Equals

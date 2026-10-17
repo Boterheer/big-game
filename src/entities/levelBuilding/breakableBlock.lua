@@ -66,6 +66,4 @@ function BreakableBlock:onHit(by, dir)
     self:destroy(by)
 end
 
-EDITOR_ADD_TILESET(BreakableBlock, 1, 98, 24, 1, 1)
-
 return BreakableBlock

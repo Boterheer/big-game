@@ -29,6 +29,4 @@ function Pulse:onTriggered(by)
     end
 end
 
-EDITOR_ADD_TILESET(Pulse, 4, 256+18*2, 80+18, 1, 1)
-
 return Pulse

@@ -36,6 +36,4 @@ function Ticker:onUpdate()
     self:triggerTriggers()
 end
 
-EDITOR_ADD_TILESET(Ticker, 4, 256, 80+18*4, 1, 1)
-
 return Ticker

@@ -29,6 +29,4 @@ end
 ---@param self instance.extract
 function Extract:onTriggered(by) end
 
-EDITOR_ADD_TILESET(Extract, 4, 256, 80+18*3, 1, 1)
-
 return Extract

@@ -32,7 +32,6 @@ function Material.new(x, y, r, sx, sy, subType)
     return self
 end
 
-EDITOR_ADD_TILESET(Material, 3, 12, 96+18, 1, 1)
 Item:register(Material)
 
 return Material
