@@ -188,6 +188,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
 
     self.players[self] = true
 
+    self:summonChain(32, 4)
+
     return self
 end
 ---@param self instance.player

@@ -81,6 +81,7 @@ require("src.entityBase.item")
 require("src.entityBase.boss")
 require("src.entityBase.trigger")
 require("src.entityBase.resource")
+require("src.entityBase.chain")
 local editor = require("src.gameSystems.editor")
 
 SONG_OVERRIDE = nil

@@ -146,6 +146,15 @@ function Entity.new(transform, collisionBox, image, subType)
     self.entities[self] = true
     return self
 end
+---@param self instance.entity
+---@param segments number
+---@param segmentLength number
+function Entity:summonChain(segments, segmentLength)
+    local prev = self
+    for _ = 1, segments do
+        prev = Chain.new(self.x, self.y, segmentLength, prev)
+    end
+end
 local circle = love.graphics.newImage("assets/particles/circle.png")
 ---@param self instance.entity
 function Entity:poof()
