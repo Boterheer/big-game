@@ -76,6 +76,7 @@ function Entity.new(transform, collisionBox, image, subType)
     self.health = 100
     self.maxHealth = 100
     self.damage = 10
+    self.mass = 1
     ---@type {[string]: true}
     self.flags = {}
     self.x, self.y, self.rotation, self.sx, self.sy = transform.x, transform.y, transform.r, transform.sx, transform.sy
@@ -152,56 +153,84 @@ end
 ---@param self instance.entity
 ---@param segments number
 ---@param segmentLength number
+---@return instance.entity[]
 function Entity:summonChain(segments, segmentLength)
     local chains = {}
     chains[1] = self
     for _ = 1, segments do
         chains[#chains+1] = Chain.new(self.x, self.y, segmentLength)
     end
-    self.chains[#self.chains+1] = chains
+    self.chains[chains] = true
+    return chains
 end
 ---@param self instance.entity
 ---@param prev instance.entity
 ---@param next instance.entity?
 function Entity:chainUpdate(prev, next)
-    self.vy = self.vy + 0.12
-    self.vx = self.vx * 0.94
-    self.vy = self.vy * 0.94
-
-    self:physicsTick()
+    if self.flags.chainMoveable then
+        self.vy = self.vy + 0.05
+        self:physicsTick()
+    end
 
     local dx, dy = self.x - prev.x, self.y - prev.y
-    local dist = math.sqrt(dx*dx + dy*dy)
+    local dist = math.sqrt(dx * dx + dy * dy)
 
-    if dist > self.chainLength then
-        local nx, ny = dx/dist, dy/dist
+    if dist > self.chainLength and dist > 0 then
+        local nx, ny = dx / dist, dy / dist
         local excess = dist - self.chainLength
 
-        self.x = self.x - nx*excess
-        self.y = self.y - ny*excess
+        local selfMass = math.max(self.mass or 1, 0.001)
+        local prevMass = math.max(prev.mass or 1, 0.001)
+
+        local selfMoveable = self.flags.chainMoveable
+        local prevMoveable = prev.flags.chainMoveable
+
+        local totalMass = selfMass + prevMass
+
+        local selfShare = prevMass / totalMass
+        local prevShare = selfMass / totalMass
+
+        if selfMoveable then
+            self.x = self.x - nx*excess
+            self.y = self.y - ny*excess
+        end
 
         local rvx = self.vx
         local rvy = self.vy
-        local outward = rvx*nx + rvy*ny
+        local outward = rvx * nx + rvy * ny
 
         if outward > 0 then
-            self.vx = self.vx - outward*nx
-            self.vy = self.vy - outward*ny
+            if selfMoveable and prevMoveable then
+                self.vx = self.vx - outward * nx * selfShare
+                self.vy = self.vy - outward * ny * selfShare
+
+                prev.vx = prev.vx + outward * nx * prevShare
+                prev.vy = prev.vy + outward * ny * prevShare
+
+            elseif selfMoveable then
+                self.vx = self.vx - outward * nx
+                self.vy = self.vy - outward * ny
+
+            elseif prevMoveable then
+                prev.vx = prev.vx + outward * nx
+                prev.vy = prev.vy + outward * ny
+            end
         end
 
-        local tangentX = self.vx - (self.vx*nx + self.vy*ny)*nx
-        local tangentY = self.vy - (self.vx*nx + self.vy*ny)*ny
+        local tangentX = self.vx - (self.vx * nx + self.vy * ny) * nx
+        local tangentY = self.vy - (self.vx * nx + self.vy * ny) * ny
 
-        self.vx = self.vx - tangentX*0.12
-        self.vy = self.vy - tangentY*0.12
+        if selfMoveable then
+            self.vx = self.vx - tangentX * 0.01
+            self.vy = self.vy - tangentY * 0.01
+        end
     end
 
     self:updateSprite()
 end
 ---@param self instance.entity
 function Entity:updateChains()
-    for i = 1, #self.chains do
-        local chain = self.chains[i]
+    for chain in pairs(self.chains) do
         for instI = 2, #chain do
             local inst = chain[instI]
             inst:chainUpdate(chain[instI-1], chain[instI+1])

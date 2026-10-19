@@ -16,8 +16,8 @@ function Chain.new(x, y, length)
     self.chainLength = length
     self.flags.chain = true
     self.flags.chainMoveable = true
-    self.ledgeClimbHeight = 1
-    self.cornerWrapLength = 1
+    self.ledgeClimbHeight = 0
+    self.cornerWrapLength = 0
     self:enableVisible(true)
 
     return self

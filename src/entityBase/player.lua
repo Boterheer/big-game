@@ -9,6 +9,7 @@ Entity.cleanup[#Entity.cleanup+1] = function ()
     Player.players = {}
 end
 
+local Grappl = require("src.entities.grappler")
 local Blood = require("src.entities.effects.blood")
 
 local dust = love.graphics.newImage("assets/particles/dust.png")
@@ -26,6 +27,7 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field prevItem inputId
 ---@field dropItem inputId
 ---@field craft inputId
+---@field grapple inputId
 
 ---@class player.stats
 ---@
@@ -121,6 +123,11 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.craftIndex = 1
     self.craftAnim = 0
 
+    ---@type instance.grappler
+    self.grappler = nil
+
+    self.mass = 10
+
     self.shoot = nil
 
     self.health = 250
@@ -153,6 +160,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.dropItemHeld = false
     self.craftPressed = false
     self.craftHeld = false
+    self.grapplePressed = false
+    self.grappleHeld = false
 
     self.sliding = false
     self.crawling = false
@@ -187,8 +196,6 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self:enableUpdate(true)
 
     self.players[self] = true
-
-    self:summonChain(64, 2)
 
     return self
 end
@@ -246,6 +253,8 @@ function Player:onUpdate()
     self.dropItemHeld = INPUT_CHECK(self.controls.dropItem)
     self.craftPressed = INPUT_CHECK_PRESSED(self.controls.craft)
     self.craftHeld = INPUT_CHECK(self.controls.craft)
+    self.grapplePressed = INPUT_CHECK_PRESSED(self.controls.grapple)
+    self.grappleHeld = INPUT_CHECK(self.controls.grapple)
 
     self.value = self
     self:triggerTriggers()
@@ -257,8 +266,12 @@ function Player:onUpdate()
     self.crafting = {}
     self.jumpBuffer = self.jumpBuffer - 1
     if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
+    self.flags.chainMoveable = nil
     self.states[self.state](self)
     self:updateChains()
+    if self.grapplePressed and (not self.grappler) then
+        Grappl.new(self.x, self.y, math.sign(self.sx) * 18 + self.vx, -14 + self.vy, self)
+    end
     if self.shoot and self.runPressed then
         self.shoot.new(self.x, self.y, math.sign(self.sx), self)
     end
@@ -906,6 +919,25 @@ function Player.states:gonnaWalljump()
     end
 
     self:physicsTick()
+end
+---@param self instance.player
+function Player.states:grapple()
+    self.flags.chainConstrainable = true
+    self.flags.chainMoveable = true
+    if self.xInput ~= 0 then
+        self.vx = self.vx + self.xInput * 0.1
+        self.sx = self.xInput * math.abs(self.sx)
+    end
+
+    if self.jumpPressed then
+        self.airTime = math.huge
+        self.grappler:unGrapple()
+        self.grappler = nil
+        self.state = "free"
+        self.vx, self.vy = self.vx * 1.4, self.vy - 1.2
+        self.falling = false
+        self.jumpBuffer = 0
+    end
 end
 ---@param self instance.player
 function Player.states:dash()
