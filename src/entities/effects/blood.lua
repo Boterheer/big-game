@@ -30,7 +30,6 @@ function Blood.new(x, y, vx, vy, color)
     self.color = color
 
     self:enableVisible(true)
-    self:enableHitbox(true)
     self:enableUpdate(true)
 end
 ---@param self instance.blood

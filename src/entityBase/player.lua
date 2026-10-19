@@ -188,7 +188,7 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
 
     self.players[self] = true
 
-    self:summonChain(32, 4)
+    self:summonChain(64, 2)
 
     return self
 end
@@ -258,6 +258,7 @@ function Player:onUpdate()
     self.jumpBuffer = self.jumpBuffer - 1
     if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
     self.states[self.state](self)
+    self:updateChains()
     if self.shoot and self.runPressed then
         self.shoot.new(self.x, self.y, math.sign(self.sx), self)
     end

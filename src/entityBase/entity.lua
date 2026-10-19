@@ -136,6 +136,9 @@ function Entity.new(transform, collisionBox, image, subType)
 
     self.spawnParFlagBurning = 0
     self.spawnParFlagElectrocuted = 0
+    self.chainLength = 0
+
+    self.chains = {}
 
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
@@ -150,9 +153,59 @@ end
 ---@param segments number
 ---@param segmentLength number
 function Entity:summonChain(segments, segmentLength)
-    local prev = self
+    local chains = {}
+    chains[1] = self
     for _ = 1, segments do
-        prev = Chain.new(self.x, self.y, segmentLength, prev)
+        chains[#chains+1] = Chain.new(self.x, self.y, segmentLength)
+    end
+    self.chains[#self.chains+1] = chains
+end
+---@param self instance.entity
+---@param prev instance.entity
+---@param next instance.entity?
+function Entity:chainUpdate(prev, next)
+    self.vy = self.vy + 0.12
+    self.vx = self.vx * 0.94
+    self.vy = self.vy * 0.94
+
+    self:physicsTick()
+
+    local dx, dy = self.x - prev.x, self.y - prev.y
+    local dist = math.sqrt(dx*dx + dy*dy)
+
+    if dist > self.chainLength then
+        local nx, ny = dx/dist, dy/dist
+        local excess = dist - self.chainLength
+
+        self.x = self.x - nx*excess
+        self.y = self.y - ny*excess
+
+        local rvx = self.vx
+        local rvy = self.vy
+        local outward = rvx*nx + rvy*ny
+
+        if outward > 0 then
+            self.vx = self.vx - outward*nx
+            self.vy = self.vy - outward*ny
+        end
+
+        local tangentX = self.vx - (self.vx*nx + self.vy*ny)*nx
+        local tangentY = self.vy - (self.vx*nx + self.vy*ny)*ny
+
+        self.vx = self.vx - tangentX*0.12
+        self.vy = self.vy - tangentY*0.12
+    end
+
+    self:updateSprite()
+end
+---@param self instance.entity
+function Entity:updateChains()
+    for i = 1, #self.chains do
+        local chain = self.chains[i]
+        for instI = 2, #chain do
+            local inst = chain[instI]
+            inst:chainUpdate(chain[instI-1], chain[instI+1])
+        end
     end
 end
 local circle = love.graphics.newImage("assets/particles/circle.png")
@@ -698,6 +751,8 @@ end
 ---@return {[instance.entity]: true}
 function Entity:getCollisions()
     local result = {}
+    local enabled = self.hitboxEnabled
+    self:enableHitbox(true)
     self:updateHitbox()
     for i = 1, #self.overlappingQuads do
         local qKey = self.overlappingQuads[i]
@@ -710,6 +765,7 @@ function Entity:getCollisions()
             end
         end
     end
+    self:enableHitbox(enabled)
     return result
 end
 
