@@ -342,9 +342,61 @@ function Entity:enableUpdate(enable)
 end
 ---@param self instance.entity
 function Entity:onUpdate() end
+
 local fire = love.graphics.newImage("assets/particles/fire.png")
 local electricity = love.graphics.newImage("assets/particles/electricity.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
+local function getCatenary(a, b, length)
+    local leftX, leftY, rightX, rightY
+    if a.x < b.x then
+        leftX, leftY, rightX, rightY = a.x, a.y, b.x, b.y
+    else
+        leftX, leftY, rightX, rightY = b.x, b.y, a.x, a.y
+    end
+
+    local width = rightX - leftX
+    local height = rightY - leftY
+    local straightLength = math.sqrt(width*width + height*height)
+    if width <= 0.000001 or length <= straightLength + 0.000001 or length <= math.abs(height) + 0.000001 then
+        return nil
+    end
+
+    local target = math.sqrt((length-height)*(length+height))/width
+    local low, high = 0, 1
+    while math.sinh(high)/high < target and high < 64 do
+        high = high*2
+    end
+    if math.sinh(high)/high < target then
+        return nil
+    end
+
+    for _ = 1, 48 do
+        local middle = (low+high)/2
+        if math.sinh(middle)/middle < target then
+            low = middle
+        else
+            high = middle
+        end
+    end
+
+    local q = (low+high)/2
+    return {
+        x = leftX,
+        y = leftY,
+        a = width/(2*q),
+        m = 0.5*math.log((length-height)/(length+height)),
+        q = q,
+    }
+end
+
+local function getCatenaryY(catenary, x)
+    local catenaryA = catenary.a
+    local offset = (x-catenary.x)/(2*catenaryA)
+    return catenary.y - 2*catenaryA
+        * math.sinh(catenary.m-catenary.q+offset)
+        * math.sinh(offset)
+end
+
 ---@param self class.entity
 function Entity:updateAll()
     ---@type instance.entity[]
@@ -360,7 +412,6 @@ function Entity:updateAll()
             local totalLength = chain.distance
             local segments = chain.visual
             local count = #segments
-            local maxDist = totalLength / (count + 1)
 
             do
                 local dx, dy = b.x - a.x, b.y - a.y
@@ -381,14 +432,23 @@ function Entity:updateAll()
                 end
             end
 
+            local catenary = getCatenary(a, b, totalLength)
             for i = 1, count do
                 local segment = segments[i]
+                local percentage = i/(count+1)
+                local targetX = a.x + (b.x-a.x)*percentage
 
-                segment.vy = segment.vy + 0.1
-                segment.vx = segment.vx * 0.995
-                segment.vy = segment.vy * 0.995
+                segment.vx = targetX - segment.x
+                local y
+                if catenary then
+                    y = getCatenaryY(catenary, targetX)
+                else
+                    y = a.y + (b.y-a.y)*percentage
+                end
+                segment.vy = (y - segment.y) * 0.1
 
                 segment:physicsTick()
+                segment:updateSprite()
             end
         end
         local cols = ent:getCollisions()
