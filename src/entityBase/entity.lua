@@ -347,55 +347,23 @@ local fire = love.graphics.newImage("assets/particles/fire.png")
 local electricity = love.graphics.newImage("assets/particles/electricity.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
 
-local function getCatenary(a, b, length)
-    local leftX, leftY, rightX, rightY
-    if a.x < b.x then
-        leftX, leftY, rightX, rightY = a.x, a.y, b.x, b.y
-    else
-        leftX, leftY, rightX, rightY = b.x, b.y, a.x, a.y
-    end
-
-    local width = rightX - leftX
-    local height = rightY - leftY
-    local straightLength = math.sqrt(width*width + height*height)
-    if width <= 0.000001 or length <= straightLength + 0.000001 or length <= math.abs(height) + 0.000001 then
-        return nil
-    end
-
-    local target = math.sqrt((length-height)*(length+height))/width
-    local low, high = 0, 1
-    while math.sinh(high)/high < target and high < 64 do
-        high = high*2
-    end
-    if math.sinh(high)/high < target then
-        return nil
-    end
-
-    for _ = 1, 48 do
-        local middle = (low+high)/2
-        if math.sinh(middle)/middle < target then
-            low = middle
-        else
-            high = middle
-        end
-    end
-
-    local q = (low+high)/2
-    return {
-        x = leftX,
-        y = leftY,
-        a = width/(2*q),
-        m = 0.5*math.log((length-height)/(length+height)),
-        q = q,
+local function getCatenaryControlPoints(p0, p2, sag)
+    local p1 = {
+        x = (p0.x + p2.x) / 2,
+        y = (p0.y + p2.y) / 2 + (sag * 2)
     }
+    return p0, p1, p2
 end
 
-local function getCatenaryY(catenary, x)
-    local catenaryA = catenary.a
-    local offset = (x-catenary.x)/(2*catenaryA)
-    return catenary.y - 2*catenaryA
-        * math.sinh(catenary.m-catenary.q+offset)
-        * math.sinh(offset)
+local function getQuadraticBezierPoint(p0, p1, p2, t)
+    local u = 1 - t
+    local tt = t * t
+    local uu = u * u
+    
+    local x = uu * p0.x + 2 * u * t * p1.x + tt * p2.x
+    local y = uu * p0.y + 2 * u * t * p1.y + tt * p2.y
+    
+    return x, y
 end
 
 ---@param self class.entity
@@ -410,13 +378,13 @@ function Entity:updateAll()
         local chains = ent.chains
         for chain in pairs(chains) do
             local a, b = chain.a, chain.b
+            local dx, dy = b.x - a.x, b.y - a.y
+            local dist = math.sqrt(dx*dx + dy*dy)
             local totalLength = chain.distance
             local segments = chain.visual
             local count = #segments
 
             do
-                local dx, dy = b.x - a.x, b.y - a.y
-                local dist = math.sqrt(dx*dx + dy*dy)
 
                 if dist > totalLength and dist > 0 then
                     local nx, ny = dx / dist, dy / dist
@@ -433,20 +401,14 @@ function Entity:updateAll()
                 end
             end
 
-            local catenary = getCatenary(a, b, totalLength)
+            local p0, p1, p2 = getCatenaryControlPoints(a, b, math.max(1-dist/totalLength, 0)*totalLength/2)
             for i = 1, count do
                 local segment = segments[i]
                 local percentage = i/(count+1)
-                local targetX = a.x + (b.x-a.x)*percentage
+                local targetX, targetY = getQuadraticBezierPoint(p0, p1, p2, percentage)
 
                 segment.vx = targetX - segment.x
-                local y
-                if catenary then
-                    y = getCatenaryY(catenary, targetX)
-                else
-                    y = a.y + (b.y-a.y)*percentage
-                end
-                segment.vy = (y - segment.y) * 0.2
+                segment.vy = (targetY - segment.y) * 0.2
 
                 segment:physicsTick()
                 segment:updateSprite()
@@ -512,6 +474,7 @@ function Entity:onDestroy(source) end
 function Entity:destroy(source)
     if self:isDestroyed() then return end
     if self:onDestroy(source) then return end
+
     elements[self] = nil
     self.entities[self] = nil
     self:enableHitbox(false)
@@ -519,6 +482,9 @@ function Entity:destroy(source)
     self:enableVisible(false)
     for _, blood in pairs(self.bloodCovered) do
         blood:destroy()
+    end
+    for chain in pairs(self.chains) do
+        self:destroyChain(chain)
     end
     local inContainer = self.inContainer
     if inContainer then

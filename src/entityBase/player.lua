@@ -9,7 +9,7 @@ Entity.cleanup[#Entity.cleanup+1] = function ()
     Player.players = {}
 end
 
-local Fireball = require("src.entities.projectiles.fireball")
+local Grappl = require("src.entities.grappler")
 local Blood = require("src.entities.effects.blood")
 
 local dust = love.graphics.newImage("assets/particles/dust.png")
@@ -126,6 +126,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.mass = 10
 
     self.shoot = nil
+    ---@type instance.grappler?
+    self.grappler = nil
 
     self.health = 250
     self.maxHealth = 250
@@ -191,9 +193,6 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self:enableVisible(true)
     self:enableHitbox(true)
     self:enableUpdate(true)
-
-    local ent = Fireball.new(self.x, self.y, 1, self)
-    self:summonChain(32, ent, 80)
 
     self.players[self] = true
 
@@ -268,6 +267,9 @@ function Player:onUpdate()
     if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
     self.flags.chainMoveable = nil
     self.states[self.state](self)
+    if self.grapplePressed and (not self.grappler) then
+        self.grappler = Grappl.new(self.x, self.y, math.sign(self.sx) * 2 + self.vx, -4 + self.vy, self)
+    end
     if self.shoot and self.runPressed then
         self.shoot.new(self.x, self.y, math.sign(self.sx), self)
     end
@@ -914,6 +916,30 @@ function Player.states:gonnaWalljump()
         return
     end
 
+    self:physicsTick()
+end
+---@param self instance.player
+function Player.states:grapple()
+    self.enableTrail = true
+    self.flags.chainConstrainable = true
+    self.flags.chainMoveable = true
+    if self.xInput ~= 0 then
+        self.vx = self.vx + self.xInput * 0.05
+        self.sx = self.xInput * math.abs(self.sx)
+    end
+    self.vx = self.vx * 0.99
+    self.vy = self.vy + 0.05
+
+    if self.jumpPressed then
+        self.airTime = math.huge
+        self.grappler:unGrapple()
+        self.grappler = nil
+        self.state = "free"
+        self.vx, self.vy = self.vx * 1.4, self.vy - 1.2
+        self.falling = false
+        self.jumpBuffer = 0
+    end
+    
     self:physicsTick()
 end
 ---@param self instance.player
