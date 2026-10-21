@@ -137,8 +137,8 @@ function Entity.new(transform, collisionBox, image, subType)
 
     self.spawnParFlagBurning = 0
     self.spawnParFlagElectrocuted = 0
-    self.chainLength = 0
 
+    ---@type {[entity.chain]: true}
     self.chains = {}
 
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
@@ -152,90 +152,36 @@ function Entity.new(transform, collisionBox, image, subType)
 end
 ---@param self instance.entity
 ---@param segments number
----@param segmentLength number
----@return instance.entity[]
-function Entity:summonChain(segments, segmentLength)
+---@param linked instance.entity
+---@param distance number
+---@return entity.chain
+function Entity:summonChain(segments, linked, distance)
     local chains = {}
-    chains[1] = self
     for _ = 1, segments do
-        chains[#chains+1] = Chain.new(self.x, self.y, segmentLength)
+        chains[#chains+1] = Chain.new(self.x, self.y)
     end
-    self.chains[chains] = true
-    return chains
+    ---@class entity.chain
+    ---@field a instance.entity
+    ---@field b instance.entity
+    ---@field distance number
+    ---@field visual instance.chain[]
+    local obj = {
+        a = self, b = linked,
+        distance = distance,
+        visual = chains
+    }
+    self.chains[obj] = true
+
+    return obj
 end
 ---@param self instance.entity
----@param prev instance.entity
----@param next instance.entity?
-function Entity:chainUpdate(prev, next)
-    if self.flags.chainMoveable then
-        self.vy = self.vy + 0.05
-        self:physicsTick()
+---@param chain entity.chain
+function Entity:destroyChain(chain)
+    local visual = chain.visual
+    for i = 1, #visual do
+        visual[i]:destroy()
     end
-
-    local dx, dy = self.x - prev.x, self.y - prev.y
-    local dist = math.sqrt(dx * dx + dy * dy)
-
-    if dist > self.chainLength and dist > 0 then
-        local nx, ny = dx / dist, dy / dist
-        local excess = dist - self.chainLength
-
-        local selfMass = math.max(self.mass or 1, 0.001)
-        local prevMass = math.max(prev.mass or 1, 0.001)
-
-        local selfMoveable = self.flags.chainMoveable
-        local prevMoveable = prev.flags.chainMoveable
-
-        local totalMass = selfMass + prevMass
-
-        local selfShare = prevMass / totalMass
-        local prevShare = selfMass / totalMass
-
-        if selfMoveable then
-            self.x = self.x - nx*excess
-            self.y = self.y - ny*excess
-        end
-
-        local rvx = self.vx
-        local rvy = self.vy
-        local outward = rvx * nx + rvy * ny
-
-        if outward > 0 then
-            if selfMoveable and prevMoveable then
-                self.vx = self.vx - outward * nx * selfShare
-                self.vy = self.vy - outward * ny * selfShare
-
-                prev.vx = prev.vx + outward * nx * prevShare
-                prev.vy = prev.vy + outward * ny * prevShare
-
-            elseif selfMoveable then
-                self.vx = self.vx - outward * nx
-                self.vy = self.vy - outward * ny
-
-            elseif prevMoveable then
-                prev.vx = prev.vx + outward * nx
-                prev.vy = prev.vy + outward * ny
-            end
-        end
-
-        local tangentX = self.vx - (self.vx * nx + self.vy * ny) * nx
-        local tangentY = self.vy - (self.vx * nx + self.vy * ny) * ny
-
-        if selfMoveable then
-            self.vx = self.vx - tangentX * 0.01
-            self.vy = self.vy - tangentY * 0.01
-        end
-    end
-
-    self:updateSprite()
-end
----@param self instance.entity
-function Entity:updateChains()
-    for chain in pairs(self.chains) do
-        for instI = 2, #chain do
-            local inst = chain[instI]
-            inst:chainUpdate(chain[instI-1], chain[instI+1])
-        end
-    end
+    self.chains[chain] = nil
 end
 local circle = love.graphics.newImage("assets/particles/circle.png")
 ---@param self instance.entity
@@ -404,10 +350,47 @@ function Entity:updateAll()
     ---@type instance.entity[]
     local upd = {}
     for i = 1, #self.updateEntities do upd[#upd+1] = self.updateEntities[i] end
-    for i = 1, #upd do
-        local ent = upd[i]
+    for entI = 1, #upd do
+        local ent = upd[entI]
         ent:onUpdate()
         ent:updateSprite()
+        local chains = ent.chains
+        for chain in pairs(chains) do
+            local a, b = chain.a, chain.b
+            local totalLength = chain.distance
+            local segments = chain.visual
+            local count = #segments
+            local maxDist = totalLength / (count + 1)
+
+            do
+                local dx, dy = b.x - a.x, b.y - a.y
+                local dist = math.sqrt(dx*dx + dy*dy)
+
+                if dist > totalLength and dist > 0 then
+                    local nx, ny = dx / dist, dy / dist
+                    local excess = dist - totalLength
+
+                    local outward = b.vx * nx + b.vy * ny
+                    if outward > 0 then
+                        b.vx = b.vx - nx * outward
+                        b.vy = b.vy - ny * outward
+                    end
+
+                    b.x = b.x - nx * excess
+                    b.y = b.y - ny * excess
+                end
+            end
+
+            for i = 1, count do
+                local segment = segments[i]
+
+                segment.vy = segment.vy + 0.1
+                segment.vx = segment.vx * 0.995
+                segment.vy = segment.vy * 0.995
+
+                segment:physicsTick()
+            end
+        end
         local cols = ent:getCollisions()
         for col in pairs(cols) do col:onOverlapped(ent) end
     end
