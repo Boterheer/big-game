@@ -102,7 +102,7 @@ function Character.new(x, y, r, sx, sy, subType)
     }, subType), Character)
     ---@type instance.rapier | instance.katana
     self.sword = Katana.new(self)
-
+    
     self.sprOffY = -1
     self.camAddX, self.camAddY = math.sign(self.sx)*16, 0
     self.camGround = self.y-32

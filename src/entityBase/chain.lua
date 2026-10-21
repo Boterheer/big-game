@@ -10,7 +10,7 @@ local image = Entity.constructImg("assets/font.png", {
 ---@param y number
 function Chain.new(x, y)
     ---@class instance.chain: class.chain
-    local self = setmetatable(Entity.new(Entity.constructTr(x, y, 0, 1, 1), Entity.constructCol(2, 2), image, 1), Chain)
+    local self = setmetatable(Entity.new(Entity.constructTr(x, y, 0, 1, 1), Entity.constructCol(4, 4), image, 1), Chain)
 
     self.flags.chain = true
     self.ledgeClimbHeight = 0

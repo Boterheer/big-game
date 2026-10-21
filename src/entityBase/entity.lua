@@ -1281,7 +1281,7 @@ function Entity:physicsTick()
 
         local bounds = col:getBounds()
 
-        if (self.x < bounds.left) or (self.x > bounds.right) then goto continue end
+        if (self.x < (bounds.left-1)) or (self.x > (bounds.right+1)) then goto continue end
 
         local slopeY = (self.x-bounds.left)/col.width
         if col.slope == "leftup" then slopeY = 1-slopeY end
