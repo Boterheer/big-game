@@ -346,6 +346,7 @@ function Entity:onUpdate() end
 local fire = love.graphics.newImage("assets/particles/fire.png")
 local electricity = love.graphics.newImage("assets/particles/electricity.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
+
 local function getCatenary(a, b, length)
     local leftX, leftY, rightX, rightY
     if a.x < b.x then
@@ -445,7 +446,7 @@ function Entity:updateAll()
                 else
                     y = a.y + (b.y-a.y)*percentage
                 end
-                segment.vy = (y - segment.y) * 0.1
+                segment.vy = (y - segment.y) * 0.2
 
                 segment:physicsTick()
                 segment:updateSprite()
