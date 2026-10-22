@@ -60,13 +60,13 @@ return {
                 if len > 0 then
                     local dxSide, dySide = -dy/len, dx/len
                     poly("fill",
-                        (segment.x+dxSide*hW)*GAME_SCALE, (segment.y+dySide*hW)*GAME_SCALE,
-                        (segmentBef.x+dxSide*hWbef)*GAME_SCALE, (segmentBef.y+dySide*hWbef)*GAME_SCALE,
-                        (segmentBef.x-dxSide*hWbef)*GAME_SCALE, (segmentBef.y-dySide*hWbef)*GAME_SCALE,
-                        (segment.x-dxSide*hW)*GAME_SCALE, (segment.y-dySide*hW)*GAME_SCALE
+                        (segment.x+dxSide*hW), (segment.y+dySide*hW),
+                        (segmentBef.x+dxSide*hWbef), (segmentBef.y+dySide*hWbef),
+                        (segmentBef.x-dxSide*hWbef), (segmentBef.y-dySide*hWbef),
+                        (segment.x-dxSide*hW), (segment.y-dySide*hW)
                     )
-                    circ("fill", segment.x*GAME_SCALE, segment.y*GAME_SCALE, hW*GAME_SCALE)
-                    circ("fill", segmentBef.x*GAME_SCALE, segmentBef.y*GAME_SCALE, hWbef*GAME_SCALE)
+                    circ("fill", segment.x, segment.y, hW)
+                    circ("fill", segmentBef.x, segmentBef.y, hWbef)
                 end
             end
         end

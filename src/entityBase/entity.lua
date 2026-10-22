@@ -404,14 +404,22 @@ function Entity:updateAll()
 
             local p0, p1, p2 = getCatenaryControlPoints(a, b, math.max(1-dist/totalLength, 0)*totalLength/2)
             for i = 1, count do
+                local prev, next = segments[i-1] or a, segments[i+1] or b
                 local segment = segments[i]
                 local percentage = i/(count+1)
                 local targetX, targetY = getQuadraticBezierPoint(p0, p1, p2, percentage)
+                segment.x = targetX
 
-                segment.vx = targetX - segment.x
-                segment.vy = (targetY - segment.y) * 0.2
-
+                segment.vy = segment.vy + 0.1
                 segment:physicsTick()
+                local dPrev, dNext = math.abs(prev.y-segment.y), math.abs(next.y-segment.y)
+                if dPrev > 16 then segment.y = prev.y end
+                if dNext > 16 then segment.y = next.y end
+                if segment.y > targetY then
+                    segment.vy = segment.vy * 0.9
+                    segment.y = targetY
+                end
+
                 segment:updateSprite()
             end
         end
