@@ -33,6 +33,7 @@ function Npc.new(x, y, r, sx, sy, width, height, image, subType)
     self.friction = 0.03
     self.acceleration = 0.04
     self.gravity = 0.05
+    self.roll = false
 
     self.spawnDust = 0
 
@@ -63,6 +64,12 @@ function Npc:onApplyContents()
         self:enableUpdate(false)
     end
 end
+---@param self instance.npc
+---@param ent instance.projectile
+function Npc:onProjectileHit(ent) self:hurt(ent) end
+---@param self instance.npc
+---@param ent instance.player
+function Npc:onStomp(ent) self:hurt(ent) end
 ---@param self instance.npc
 function Npc:onStackNpcs()
     if not self.canStack then return end
@@ -103,6 +110,11 @@ end
 ---@param self instance.npc
 function Npc:onUpdate()
     self.dontHit = self.dontHit - 1
+
+    if self.roll then
+        local radius = (self.width+self.height)/4
+        self.rotation = self.rotation + self.vx/radius
+    end
 
     if self.stackDown then return end
 

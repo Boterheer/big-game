@@ -123,8 +123,6 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.craftIndex = 1
     self.craftAnim = 0
 
-    self.mass = 10
-
     self.shoot = nil
     ---@type instance.grappler?
     self.grappler = nil
@@ -377,9 +375,11 @@ function Player:onUpdate()
             self.lastWalljump = false
             self.wallClimbing = false
             self.enableTrail = true
+            self.y = self.y + overlap - 1
             self.groundLevel = self.y
             if self.sword then self.sword:recharge("enemy") end
-            ent:hurt(self)
+            ---@diagnostic disable-next-line: undefined-field
+            ent:onStomp(self)
             for _ = 1, 6 do
                 PARTICLE_SPAWN(self.x, self:getBounds().bottom, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
                     fade = 0.03,

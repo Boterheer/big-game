@@ -76,7 +76,6 @@ function Entity.new(transform, collisionBox, image, subType)
     self.health = 100
     self.maxHealth = 100
     self.damage = 10
-    self.mass = 1
     ---@type {[string]: true}
     self.flags = {}
     self.x, self.y, self.rotation, self.sx, self.sy = transform.x, transform.y, transform.r, transform.sx, transform.sy
@@ -302,7 +301,7 @@ function Entity:explode(size, damage)
             quads = explodeQuads, animSpeed = #explodeQuads/40, destroyAnimEnd = true
         })
     end
-    self:destroy()
+    self:destroy(self)
     local ents = Entity:getEntitiesInRect(self.x, self.y, size, size)
     for ent in pairs(ents) do
         local dx, dy = ent.x-self.x, ent.y-self.y

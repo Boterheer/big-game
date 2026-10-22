@@ -27,8 +27,6 @@ function Grappl.new(x, y, vx, vy, ply)
     self.freeze = nil
     self.dx, self.dy = 0, 0
 
-    self.mass = 10
-
     TRAIL_BEGIN(self, 12, 0.1, 0.4, { 1,1,1 })
 
     self.chain = ply:summonChain(32, self, 128, chainImage)

@@ -79,7 +79,8 @@ function Projectile:onUpdate()
     for ent in pairs(cols) do
         if self.thrower.flags.player then
             if ent.flags.npc and ent.flags.diesToProjectile then
-                ent:hurt(self)
+                ---@diagnostic disable-next-line: undefined-field
+                ent:onProjectileHit(self)
                 self:destroy(ent)
             end
             if ent.flags.boss then

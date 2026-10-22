@@ -4,7 +4,7 @@ return {
     width = 3,
     tileWidth = 16, tileHeight = 16, tileGap = 2,
     tiles = {
-        "enemies.tvBot", "enemies.robot", "enemies.stationaryBot"
+        "enemies.tvBot", "enemies.robot", "enemies.stationaryBot", "enemies.bomBot"
     },
     specialCase = {}
 }
