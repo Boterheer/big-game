@@ -972,7 +972,7 @@ function Entity:draw(x, y, r, sx, sy, ox, oy)
     else
         setColor(unpack(self.color))
     end
-    draw(self.image, q.quad, ((x or self.x)+self.sprOffX)*GAME_SCALE, ((y or self.y)+self.sprOffY)*GAME_SCALE, r or self.rotation, (sx or self.sx)*GAME_SCALE, (sy or self.sy)*GAME_SCALE, q.width/2 + (ox or 0), q.height/2 + (oy or 0))
+    draw(self.image, q.quad, ((x or self.x)+self.sprOffX), ((y or self.y)+self.sprOffY), r or self.rotation, (sx or self.sx), (sy or self.sy), q.width/2 + (ox or 0), q.height/2 + (oy or 0))
     setColor(1, 1, 1, 1)
     local bounds = self:getBounds()
     if self.flags.burning then
@@ -1008,17 +1008,17 @@ function Entity:drawHealthBar()
     local x, y, w, h = self.x, self:getBounds().top-8, self.width, (self.width/4+SMOOTHED_SONGPULSE*4.5)*math.min((20-self.healthBarAnimation)/20, 1)
     if self.hideHealthBar > 0 then h = 4*(math.min(self.hideHealthBar/20, 1)) end
     if self.healthBarFilled == self.oldHealthBarFilled then
-        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarFilled*GAME_SCALE, h*GAME_SCALE)
+        rect("fill", (x-w/2), (y-h/2), w*self.healthBarFilled, h)
     elseif self.healthBarFilled > self.oldHealthBarFilled then
         setColor(0, 1, 0)
-        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarTarget*GAME_SCALE, h*GAME_SCALE)
+        rect("fill", (x-w/2), (y-h/2), w*self.healthBarTarget, h)
         setColor(1, 1, 1)
-        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarFilled*GAME_SCALE, h*GAME_SCALE)
+        rect("fill", (x-w/2), (y-h/2), w*self.healthBarFilled, h)
     else
         setColor(1, 0, 0)
-        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarFilled*GAME_SCALE, h*GAME_SCALE)
+        rect("fill", (x-w/2), (y-h/2), w*self.healthBarFilled, h)
         setColor(1, 1, 1)
-        rect("fill", (x-w/2)*GAME_SCALE, (y-h/2)*GAME_SCALE, w*self.healthBarTarget*GAME_SCALE, h*GAME_SCALE)
+        rect("fill", (x-w/2), (y-h/2), w*self.healthBarTarget, h)
     end
 end
 

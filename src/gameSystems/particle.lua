@@ -74,12 +74,12 @@ local function drawPar(par)
     local pulse = 1+SMOOTHED_SONGPULSE*(par.processMaterial.pulse or 0)
     if par.processMaterial.text then
         setFont(par.img)
-        lgPrint(par.processMaterial.text, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
+        lgPrint(par.processMaterial.text, (par.x+bound.x), (par.y+bound.y), par.r, par.sx*pulse, par.sy*pulse, par.ox, par.oy)
         setFont(FONT)
     elseif par.quads then
-        draw(par.img, par.quads[math.floor(par.quad)], (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
+        draw(par.img, par.quads[math.floor(par.quad)], (par.x+bound.x), (par.y+bound.y), par.r, par.sx*pulse, par.sy*pulse, par.ox, par.oy)
     else
-        draw(par.img, (par.x+bound.x)*GAME_SCALE, (par.y+bound.y)*GAME_SCALE, par.r, par.sx*pulse*GAME_SCALE, par.sy*pulse*GAME_SCALE, par.ox, par.oy)
+        draw(par.img, (par.x+bound.x), (par.y+bound.y), par.r, par.sx*pulse, par.sy*pulse, par.ox, par.oy)
     end
     setColor(1, 1, 1, 1)
     blendMode("alpha")

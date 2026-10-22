@@ -395,8 +395,8 @@ local function render(final)
         local bgX = CAMERA_POSITION.x - (CAMERA_POSITION.x*data.speed)%data.imgSize.x
         local bgY = CAMERA_POSITION.y - ((CAMERA_POSITION.y+256)*data.speedY)
         if final then setColor(data.rgb[1], data.rgb[2], data.rgb[3]) end
-        draw(data.image, bgX*GAME_SCALE, (bgY+data.offY)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, data.imgSize.x/2, data.imgSize.y/2)
-        draw(data.image, (bgX+data.imgSize.x)*GAME_SCALE, (bgY+data.offY)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, data.imgSize.x/2, data.imgSize.y/2)
+        draw(data.image, bgX, (bgY+data.offY), 0, 1, 1, data.imgSize.x/2, data.imgSize.y/2)
+        draw(data.image, (bgX+data.imgSize.x), (bgY+data.offY), 0, 1, 1, data.imgSize.x/2, data.imgSize.y/2)
     end
     setColor(1, 1, 1)
     if IS_EDITOR_ACTIVE() then
@@ -417,10 +417,10 @@ local function uiRender()
     for i = #logs, 1, -1 do
         local log = logs[i]
         setColor(log.color[1], log.color[2], log.color[3], log.life/60)
-        lgPrint(log.txt, (-GAME_SIZE.WIDTH/2+2)*GAME_SCALE, (GAME_SIZE.HEIGHT/2-FONT:getHeight()-2 - (#logs-i) * (FONT:getHeight()+4))*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 0, 0)
+        lgPrint(log.txt, (-GAME_SIZE.WIDTH/2+2), (GAME_SIZE.HEIGHT/2-FONT:getHeight()-2 - (#logs-i) * (FONT:getHeight()+4)), 0, 1, 1, 0, 0)
     end
     setColor(1, 1, 1)
-    lgPrint("min: "..tpsMin.." max: "..tpsMax.." avg: "..((tpsMin+tpsMax)/2).." tps: "..tps, -GAME_RESOLUTION.WIDTH/2 + 6, -GAME_RESOLUTION.HEIGHT/2 + 6, 0, GAME_SCALE, GAME_SCALE)
+    lgPrint("min: "..tpsMin.." max: "..tpsMax.." avg: "..((tpsMin+tpsMax)/2).." tps: "..tps, -GAME_SIZE.WIDTH/2 + 6, -GAME_SIZE.HEIGHT/2 + 6, 0, 1, 1)
 end
 local accum = 0
 FPS = 120
@@ -462,6 +462,7 @@ local uiCanvas = love.graphics.newCanvas(GAME_RESOLUTION.WIDTH, GAME_RESOLUTION.
 local push, pop = love.graphics.push, love.graphics.pop
 local setCanvas = love.graphics.setCanvas
 local translate = love.graphics.translate
+local lgScale = love.graphics.scale
 local clear = love.graphics.clear
 local setShader = love.graphics.setShader
 local sunGlintShader = love.graphics.newShader("assets/shaders/sunGlint.glsl")
@@ -477,9 +478,10 @@ function love.draw()
     -- But currently this will do since this game is pretty performant anyway.
         setCanvas(occlusionCanvas)
             translate(GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
+            lgScale(GAME_SCALE)
             clear()
             push()
-                translate(-CAMERA_POSITION.x*GAME_SCALE, -CAMERA_POSITION.y*GAME_SCALE)
+                translate(-CAMERA_POSITION.x, -CAMERA_POSITION.y)
                 render(false)
             pop()
         -- UI doesn't occlude, it's drawn seperately on top.
@@ -503,7 +505,8 @@ function love.draw()
         push()
             draw(background[1].image, 0, 0, 0, GAME_SCALE, GAME_SCALE)
             translate(GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
-            translate(-CAMERA_POSITION.x*GAME_SCALE, -CAMERA_POSITION.y*GAME_SCALE)
+            lgScale(GAME_SCALE)
+            translate(-CAMERA_POSITION.x, -CAMERA_POSITION.y)
             render(true)
         pop()
         drawGlintShader:send("drawData", returnedCanvas)
@@ -522,6 +525,7 @@ function love.draw()
     push()
         setCanvas(uiCanvas)
         translate(GAME_RESOLUTION.WIDTH/2, GAME_RESOLUTION.HEIGHT/2)
+        lgScale(GAME_SCALE)
         clear()
         uiRender()
         setCanvas()

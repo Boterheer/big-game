@@ -130,12 +130,12 @@ function Katana:draw()
         local parryRad = self.parried/15 * math.pi*2
         local facing = math.sign(ply.sx)
         local sin, cos = math.sin(parryRad*facing), math.cos(parryRad*facing)
-        draw(katana, (ply.x+sin*8)*GAME_SCALE, (ply.y-cos*8)*GAME_SCALE, parryRad*facing, GAME_SCALE, GAME_SCALE, 2, 32)
+        draw(katana, (ply.x+sin*8), (ply.y-cos*8), parryRad*facing, 1, 1, 2, 32)
     elseif self.parry > 0 then
         local parryRad = self.parry/30 * math.pi*2
         local facing = math.sign(ply.sx)
         local sin, cos = math.sin(parryRad/2*facing), math.cos(parryRad/2*facing)
-        draw(katana, (ply.x+sin*8)*GAME_SCALE, (ply.y+cos*8)*GAME_SCALE, -parryRad*facing, GAME_SCALE, GAME_SCALE, 2, 32)
+        draw(katana, (ply.x+sin*8), (ply.y+cos*8), -parryRad*facing, 1, 1, 2, 32)
     end
 end
 ---@param self instance.katana

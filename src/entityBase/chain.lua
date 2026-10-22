@@ -22,5 +22,5 @@ end
 local lgRect = love.graphics.rectangle
 ---@param self instance.chain
 function Chain:draw()
-    lgRect("fill", (self.x-1)*GAME_SCALE, (self.y-1)*GAME_SCALE, 2*GAME_SCALE, 2*GAME_SCALE)
+    lgRect("fill", (self.x-1), (self.y-1), 2, 2)
 end

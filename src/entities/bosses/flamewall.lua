@@ -120,7 +120,7 @@ function Flamewall:draw()
     setColor(0.9, 0.2, 0.1)
     blendMode("add")
     local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.2
-    draw(glow, self.x*GAME_SCALE, self.y*GAME_SCALE, 0, self.sx*totalScale*GAME_SCALE, self.sy*totalScale*GAME_SCALE, 128, 128)
+    draw(glow, self.x, self.y, 0, self.sx*totalScale, self.sy*totalScale, 128, 128)
     blendMode("alpha")
     setColor(1, 1, 1)
     Boss.draw(self)

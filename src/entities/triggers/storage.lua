@@ -45,7 +45,7 @@ function Number:draw(x, y, r, sx, sy, ox, oy)
     end
     setColor(unpack(self.color))
     local txt = self.flags.numberTrigger and tostring(self.value) or self.textValue
-    lgPrint(txt, (x or self.x)*GAME_SCALE, (y or self.y)*GAME_SCALE, r or self.rotation, (sx or self.sx)*GAME_SCALE, (sy or self.sy)*GAME_SCALE, FONT:getWidth(txt)/2+(ox or 0), FONT:getHeight()/2+(oy or 0))
+    lgPrint(txt, (x or self.x), (y or self.y), r or self.rotation, (sx or self.sx), (sy or self.sy), FONT:getWidth(txt)/2+(ox or 0), FONT:getHeight()/2+(oy or 0))
     setColor(1, 1, 1, 1)
 end
 ---@param self instance.number

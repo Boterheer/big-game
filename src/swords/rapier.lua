@@ -200,10 +200,10 @@ function Rapier:draw()
     local ply = self.player
     if ply.state == "sword" then
         local atk01 = self.rapierAttack/self.rapierAttackMax
-        draw(rapier, (ply.x + math.sign(ply.sx) * atk01*8)*GAME_SCALE, (ply.y+self.rapierY*atk01)*GAME_SCALE, math.pi/2*math.sign(ply.sx) + math.atan(self.rapierY/8*math.sign(ply.sx)), ply.sx*GAME_SCALE, ply.sy*GAME_SCALE, 5, 32)
+        draw(rapier, (ply.x + math.sign(ply.sx) * atk01*8), (ply.y+self.rapierY*atk01), math.pi/2*math.sign(ply.sx) + math.atan(self.rapierY/8*math.sign(ply.sx)), ply.sx, ply.sy, 5, 32)
     end
     if ply.state ~= "dash" then return end
-    draw(rapier, ply.x*GAME_SCALE, ply.y*GAME_SCALE, math.pi/2*math.sign(ply.sx), ply.sx*GAME_SCALE, ply.sy*GAME_SCALE, 5, 32)
+    draw(rapier, ply.x, ply.y, math.pi/2*math.sign(ply.sx), ply.sx, ply.sy, 5, 32)
 end
 
 return Rapier

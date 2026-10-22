@@ -433,11 +433,11 @@ function Player:draw()
             for iI = 1, #ingredientUnique do
                 local img = ingredientUnique[iI]
                 local q = img.quads[1]
-                local x, y = (self.x-8*self.craftAnim-iI*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
-                lgDraw(img.image, q.quad, x, y, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE, q.width/2, q.height/2)
-                lgPrint(ingredientAmt[img], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
+                local x, y = (self.x-8*self.craftAnim-iI*12*self.craftAnim), (selfY-24*self.craftAnim-i*16*self.craftAnim)
+                lgDraw(img.image, q.quad, x, y, 0, 0.5, 0.5, q.width/2, q.height/2)
+                lgPrint(ingredientAmt[img], x + 2*self.craftAnim, y + 2*self.craftAnim, 0, 0.5, 0.5)
             end
-            if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4) end
+            if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim), (selfY-24*self.craftAnim-i*16*self.craftAnim), 0, GAME_SCALE, GAME_SCALE, 4, 4) end
             local result = recipe.result
             local resultAmt = {}
             local resultUnique = {}
@@ -450,11 +450,11 @@ function Player:draw()
             for iI = 1, #resultUnique do
                 local img = resultUnique[iI]
                 local q = img.quads[1]
-                local x, y = (self.x+8*self.craftAnim+iI*12*self.craftAnim)*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE
-                lgDraw(img.image, q.quad, x, y, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE, q.width/2, q.height/2)
-                lgPrint(resultAmt[img], x + 2*self.craftAnim*GAME_SCALE, y + 2*self.craftAnim*GAME_SCALE, 0, 0.5*GAME_SCALE, 0.5*GAME_SCALE)
+                local x, y = (self.x+8*self.craftAnim+iI*12*self.craftAnim), (selfY-24*self.craftAnim-i*16*self.craftAnim)
+                lgDraw(img.image, q.quad, x, y, 0, 0.5, 0.5, q.width/2, q.height/2)
+                lgPrint(resultAmt[img], x + 2*self.craftAnim, y + 2*self.craftAnim, 0, 0.5, 0.5)
             end
-            lgDraw(arrow, self.x*GAME_SCALE, (selfY-24*self.craftAnim-i*16*self.craftAnim)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, 4, 4)
+            lgDraw(arrow, self.x, (selfY-24*self.craftAnim-i*16*self.craftAnim), 0, GAME_SCALE, GAME_SCALE, 4, 4)
         end
     end
     if self.invincible > 0 then

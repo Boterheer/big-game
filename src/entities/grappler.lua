@@ -1,5 +1,5 @@
-local image = Entity.constructImg("assets/particles/circle.png", {
-    { x = 0, y = 0, width = 1, height = 1 }
+local image = Entity.constructImg("assets/grapplers/simple.png", {
+    { x = 0, y = 0, width = 16, height = 16 }
 }, 24, 24, 1)
 
 ---@class class.grappler: instance.projectile
@@ -54,10 +54,9 @@ function Grappl:onPhysicalCollision()
     c.a, c.b = c.b, c.a
     self.chains[c] = true
 end
-local lgRect = love.graphics.rectangle
 ---@param self instance.grappler
 function Grappl:draw()
-    lgRect("fill", (self.x-8)*GAME_SCALE, (self.y-8)*GAME_SCALE, 16*GAME_SCALE, 16*GAME_SCALE)
+    Projectile.draw(self, nil, nil, nil, nil, nil, nil, 8)
 end
 
 return Grappl

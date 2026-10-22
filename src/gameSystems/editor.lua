@@ -553,22 +553,22 @@ return {
             local entBrush = ent.brush
             local img = tilesets[entBrush[1]][entBrush[2]].class.editorImages[entBrush[3]]
             local imgQ = img.quads[1]
-            lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
+            lgDraw(img.image, imgQ.quad, ent.x, ent.y, ent.r, ent.sx, ent.sy, imgQ.width/2, imgQ.height/2)
             local contents = ent.inContent
             if contents then
-                line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, contents.x*GAME_SCALE, contents.y*GAME_SCALE)
+                line(ent.x, ent.y, contents.x, contents.y)
             end
             local trigger = ent.trigger
             for tI = 1, #trigger do
                 local t = trigger[tI]
                 if math.abs(ent.x-t.x) > math.abs(ent.y-t.y) then
-                    line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, t.x*GAME_SCALE, ent.y*GAME_SCALE)
-                    line(t.x*GAME_SCALE, ent.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
+                    line(ent.x, ent.y, t.x, ent.y)
+                    line(t.x, ent.y, t.x, t.y)
                 else
-                    line(ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.x*GAME_SCALE, t.y*GAME_SCALE)
-                    line(ent.x*GAME_SCALE, t.y*GAME_SCALE, t.x*GAME_SCALE, t.y*GAME_SCALE)
+                    line(ent.x, ent.y, ent.x, t.y)
+                    line(ent.x, t.y, t.x, t.y)
                 end
-                circ("fill", t.x*GAME_SCALE, t.y*GAME_SCALE, 3*GAME_SCALE)
+                circ("fill", t.x, t.y, 3)
             end
         end
         lineW(1)
@@ -581,7 +581,7 @@ return {
             local imgQ = img.quads[1]
             local red, green, blue = HSV(ent.h, ent.s, ent.v)
             setColor(red, green, blue, ent.a)
-            lgDraw(img.image, imgQ.quad, ent.x*GAME_SCALE, ent.y*GAME_SCALE, ent.r, ent.sx*GAME_SCALE, ent.sy*GAME_SCALE, imgQ.width/2, imgQ.height/2)
+            lgDraw(img.image, imgQ.quad, ent.x, ent.y, ent.r, ent.sx, ent.sy, imgQ.width/2, imgQ.height/2)
             setColor(1, 1, 1, 1)
         end
     end,
@@ -589,22 +589,22 @@ return {
         if showTilesets then
             lgClear(0.4, 0.4, 0.4)
             for name, tileset in pairs(tilesets) do
-                lgPrint(name, tileset.x*GAME_SCALE, tileset.y*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
+                lgPrint(name, tileset.x, tileset.y, 0, 1, 1)
                 for i = 1, #tileset do
                     local data = tileset[i]
                     local class = data.class
                     local img = class.editorImages[1]
                     local quad = img.quads[1]
-                    lgDraw(img.image, quad.quad, data.x*GAME_SCALE, data.y*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE, quad.width/2, quad.height/2)
+                    lgDraw(img.image, quad.quad, data.x, data.y, 0, 1, 1, quad.width/2, quad.height/2)
                 end
             end
             return
         end
         if loadPrompt then
-            local x, y = -GAME_RESOLUTION.WIDTH/2+4*GAME_SCALE, GAME_RESOLUTION.HEIGHT/2-22*GAME_SCALE
-            lgRect("fill", x, y, GAME_RESOLUTION.WIDTH-8*GAME_SCALE, 16*GAME_SCALE)
+            local x, y = -GAME_SIZE.WIDTH/2+4, GAME_SIZE.HEIGHT/2-22
+            lgRect("fill", x, y, GAME_SIZE.WIDTH-8, 16)
             setColor(0, 0, 0)
-            lgPrint(loadPrompt, x+4*GAME_SCALE, y+4*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
+            lgPrint(loadPrompt, x+4, y+4, 0, 1, 1)
             setColor(1, 1, 1)
             return
         end
@@ -615,13 +615,13 @@ return {
                 ((editHsvChannel == 1) and "-" or "")..selected.s.."\n"..
                 ((editHsvChannel == 2) and "-" or "")..selected.v.."\n"..
                 ((editHsvChannel == 3) and "-" or "")..selected.a,
-                -GAME_RESOLUTION.WIDTH/2 + 2*GAME_SCALE, -GAME_RESOLUTION.HEIGHT/2 + 12*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
+                -GAME_SIZE.WIDTH/2 + 2, -GAME_SIZE.HEIGHT/2 + 12, 0, 1, 1)
             end
             return
         end
         if mode == "edit" then
             if selected then
-                lgPrint(editingText and selected.textValue or selected.value, (px-CAMERA_POSITION.x)*GAME_SCALE, (py-CAMERA_POSITION.y)*GAME_SCALE, 0, GAME_SCALE, GAME_SCALE)
+                lgPrint(editingText and selected.textValue or selected.value, (px-CAMERA_POSITION.x), (py-CAMERA_POSITION.y), 0, 1, 1)
             end
             return
         end
@@ -629,7 +629,7 @@ return {
         local current = (mode == "place") and tilesets[brush[1]][brush[2]].class.editorImages[brush[3]]
         if not current then return end
         local q = current.quads[1]
-        lgDraw(current.image, q.quad, (px-CAMERA_POSITION.x)*GAME_SCALE, (py-CAMERA_POSITION.y)*GAME_SCALE, r, sx*GAME_SCALE, sy*GAME_SCALE, q.width/2, q.height/2)
+        lgDraw(current.image, q.quad, (px-CAMERA_POSITION.x), (py-CAMERA_POSITION.y), r, sx, sy, q.width/2, q.height/2)
     end,
     cycleBrush = function (y)
         if y == 0 then return end
