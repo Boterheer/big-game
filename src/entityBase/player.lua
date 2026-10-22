@@ -268,7 +268,10 @@ function Player:onUpdate()
     self.flags.chainMoveable = nil
     self.states[self.state](self)
     if self.grapplePressed and (not self.grappler) then
-        self.grappler = Grappl.new(self.x, self.y, math.sign(self.sx) * 2 + self.vx, -4 + self.vy, self)
+        local dx, dy = WORLD_MOUSE_POSITION.X-self.x, WORLD_MOUSE_POSITION.Y-self.y
+        local dist = math.sqrt(dx*dx + dy*dy)
+        dx, dy = dx/dist, dy/dist
+        self.grappler = Grappl.new(self.x, self.y, dx*5, dy*5, self)
     end
     if self.shoot and self.runPressed then
         self.shoot.new(self.x, self.y, math.sign(self.sx), self)

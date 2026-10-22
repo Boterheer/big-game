@@ -2,13 +2,10 @@
 Chain = setmetatable({}, Entity)
 Chain.__index = Chain
 
-local image = Entity.constructImg("assets/font.png", {
-    { x=0, y=0, width=2, height=2 }
-}, 4, 4, 10000)
-
 ---@param x number
 ---@param y number
-function Chain.new(x, y)
+---@param image entityImage
+function Chain.new(x, y, image)
     ---@class instance.chain: class.chain
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, 0, 1, 1), Entity.constructCol(4, 4), image, 1), Chain)
 
@@ -18,9 +15,4 @@ function Chain.new(x, y)
     self:enableVisible(true)
 
     return self
-end
-local lgRect = love.graphics.rectangle
----@param self instance.chain
-function Chain:draw()
-    lgRect("fill", (self.x-1), (self.y-1), 2, 2)
 end

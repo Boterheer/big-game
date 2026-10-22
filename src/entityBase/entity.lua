@@ -154,11 +154,12 @@ end
 ---@param segments number
 ---@param linked instance.entity
 ---@param distance number
+---@param chainImage entityImage
 ---@return entity.chain
-function Entity:summonChain(segments, linked, distance)
+function Entity:summonChain(segments, linked, distance, chainImage)
     local chains = {}
     for _ = 1, segments do
-        chains[#chains+1] = Chain.new(self.x, self.y)
+        chains[#chains+1] = Chain.new(self.x, self.y, chainImage)
     end
     ---@class entity.chain
     ---@field a instance.entity
