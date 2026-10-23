@@ -156,8 +156,10 @@ function Npc:onUpdate()
         if ply then
             local dx, dy = ply.x-self.x, ply.y-self.y
             local dist = math.sqrt(dx*dx + dy*dy)
-            dx, dy = dx/dist, dy/dist
-            self.vx, self.vy = self.vx + dx*self.acceleration, self.vy + dy*self.acceleration
+            if dist > 0 then
+                dx, dy = dx/dist, dy/dist
+                self.vx, self.vy = self.vx + dx*self.acceleration, self.vy + dy*self.acceleration
+            end
             local sp = self.vx*self.vx + self.vy*self.vy
             if sp > self.moveSpeed*self.moveSpeed then
                 sp = math.sqrt(sp)

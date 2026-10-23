@@ -110,7 +110,7 @@ function Rapier:onUpdate()
         self.attackCombo = self.attackCombo + 1
         self.rapierAttackMax = 30 - self.attackCombo*0.5
         self.rapierAttack = self.rapierAttackMax
-        self.rapierY = math.random(2, -2)
+        self.rapierY = math.random(-2, 2)
         local rapierR = math.pi/2*math.sign(ply.sx) + math.atan(self.rapierY/8*math.sign(ply.sx))
         local addX, addY = math.sin(rapierR), math.cos(rapierR)
         PARTICLE_SPAWN(ply.x + addX * 32, ply.y - addY * 32, rapierR, 1, 1, rapierAttack, { 1,1,1 }, false, 4, 12, {
