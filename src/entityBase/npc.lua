@@ -27,6 +27,9 @@ function Npc.new(x, y, r, sx, sy, width, height, image, subType)
     self.animations = nil
     self.walkFrame = 1
 
+    ---@type instance.player?
+    self.closestPlayer = nil
+
     ---@type "idle"|"leftRight"
     self.moveType = "idle"
     self.moveSpeed = 0.6
@@ -109,6 +112,17 @@ function Npc:animateWalk()
 end
 ---@param self instance.npc
 function Npc:onUpdate()
+    self.closestPlayer = nil
+    local near = math.huge
+    for ply in pairs(Player.players) do
+        local dx, dy = self.x-ply.x, self.y-ply.y
+        local dist = dx*dx+dy*dy
+        if dist < near then
+            self.closestPlayer = ply
+            near = dist
+        end
+    end
+
     self.dontHit = self.dontHit - 1
 
     if self.roll then
@@ -135,6 +149,15 @@ function Npc:onUpdate()
             local svx = math.sign(self.vx)
             self.vx = self.vx - svx * self.friction
             if self.vx * svx < 0 then self.vx = 0 end
+        end
+    end
+    if self.moveType == "chase" then
+        local ply = self.closestPlayer
+        if ply then
+            local dx, dy = ply.x-self.x, ply.y-self.y
+            local dist = math.sqrt(dx*dx + dy*dy)
+            dx, dy = dx/dist, dy/dist
+            self.vx, self.vy = dx*self.moveSpeed, dy*self.moveSpeed
         end
     end
     if self.moveType == "leftRight" then

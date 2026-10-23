@@ -365,7 +365,56 @@ local function getQuadraticBezierPoint(p0, p1, p2, t)
     
     return x, y
 end
+---@param self instance.entity
+function Entity:updateChains()
+    local chains = self.chains
+    for chain in pairs(chains) do
+        local a, b = chain.a, chain.b
+        local dx, dy = b.x - a.x, b.y - a.y
+        local dist = math.sqrt(dx*dx + dy*dy)
+        local totalLength = chain.distance
+        local segments = chain.visual
+        local count = #segments
 
+        do
+
+            if dist > totalLength and dist > 0 then
+                local nx, ny = dx / dist, dy / dist
+                local excess = dist - totalLength
+
+                local outward = b.vx * nx + b.vy * ny
+                if outward > 0 then
+                    b.vx = b.vx - nx * outward
+                    b.vy = b.vy - ny * outward
+                end
+
+                b.x = b.x - nx * excess
+                b.y = b.y - ny * excess
+            end
+        end
+
+        local p0, p1, p2 = getCatenaryControlPoints(a, b, math.max(1-dist/totalLength, 0)*totalLength/2)
+        for i = 1, count do
+            local prev, next = segments[i-1] or a, segments[i+1] or b
+            local segment = segments[i]
+            local percentage = i/(count+1)
+            local targetX, targetY = getQuadraticBezierPoint(p0, p1, p2, percentage)
+            segment.x = targetX
+
+            segment.vy = segment.vy + 0.1
+            segment:physicsTick()
+            local dPrev, dNext = math.abs(prev.y-segment.y), math.abs(next.y-segment.y)
+            if dPrev > 16 then segment.y = prev.y end
+            if dNext > 16 then segment.y = next.y end
+            if segment.y > targetY then
+                segment.vy = segment.vy * 0.9
+                segment.y = targetY
+            end
+
+            segment:updateSprite()
+        end
+    end
+end
 ---@param self class.entity
 function Entity:updateAll()
     ---@type instance.entity[]
@@ -375,53 +424,7 @@ function Entity:updateAll()
         local ent = upd[entI]
         ent:onUpdate()
         ent:updateSprite()
-        local chains = ent.chains
-        for chain in pairs(chains) do
-            local a, b = chain.a, chain.b
-            local dx, dy = b.x - a.x, b.y - a.y
-            local dist = math.sqrt(dx*dx + dy*dy)
-            local totalLength = chain.distance
-            local segments = chain.visual
-            local count = #segments
-
-            do
-
-                if dist > totalLength and dist > 0 then
-                    local nx, ny = dx / dist, dy / dist
-                    local excess = dist - totalLength
-
-                    local outward = b.vx * nx + b.vy * ny
-                    if outward > 0 then
-                        b.vx = b.vx - nx * outward
-                        b.vy = b.vy - ny * outward
-                    end
-
-                    b.x = b.x - nx * excess
-                    b.y = b.y - ny * excess
-                end
-            end
-
-            local p0, p1, p2 = getCatenaryControlPoints(a, b, math.max(1-dist/totalLength, 0)*totalLength/2)
-            for i = 1, count do
-                local prev, next = segments[i-1] or a, segments[i+1] or b
-                local segment = segments[i]
-                local percentage = i/(count+1)
-                local targetX, targetY = getQuadraticBezierPoint(p0, p1, p2, percentage)
-                segment.x = targetX
-
-                segment.vy = segment.vy + 0.1
-                segment:physicsTick()
-                local dPrev, dNext = math.abs(prev.y-segment.y), math.abs(next.y-segment.y)
-                if dPrev > 16 then segment.y = prev.y end
-                if dNext > 16 then segment.y = next.y end
-                if segment.y > targetY then
-                    segment.vy = segment.vy * 0.9
-                    segment.y = targetY
-                end
-
-                segment:updateSprite()
-            end
-        end
+        ent:updateChains()
         local cols = ent:getCollisions()
         for col in pairs(cols) do col:onOverlapped(ent) end
     end
