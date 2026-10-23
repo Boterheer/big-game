@@ -3,7 +3,6 @@ local Katana = {}
 Katana.__index = Katana
 
 local katana = love.graphics.newImage("assets/katana.png")
-local Blood = require("src.entities.effects.blood")
 local glint = love.graphics.newImage("assets/particles/glint.png")
 local glow = love.graphics.newImage("assets/particles/glow.png")
 
@@ -124,8 +123,12 @@ function Katana:onHit(source, amount, unParryable)
 end
 local draw = love.graphics.draw
 ---@param self instance.katana
-function Katana:draw()
+---@param cycling boolean
+function Katana:draw(cycling)
     local ply = self.player
+    if cycling then
+        draw(katana, ply.x, ply.y-18, 0, ply.sx, ply.sy, 2, 32)
+    end
     if self.parried > 0 then
         local parryRad = self.parried/15 * math.pi*2
         local facing = math.sign(ply.sx)

@@ -29,6 +29,7 @@ function Item.new(x, y, r, sx, sy, width, height, image, subType)
     self.noCollect = 0
 
     self.pointToMouse = false
+    self.destroyCollect = false
 
     self.uses = 1
     self.spawnDust = 0
@@ -137,13 +138,19 @@ function Item:onUpdate()
         local cols = self:getCollisions()
         for col in pairs(cols) do
             if col.flags.player then
-                ---@diagnostic disable-next-line: undefined-field
-                col:collect(self)
-                ---@diagnostic disable-next-line: param-type-mismatch
-                self:onCollected(col)
-                self:enableHitbox(false)
-                self:enableUpdate(false)
-                self:enableVisible(false)
+                if self.destroyCollect then
+                    ---@diagnostic disable-next-line: param-type-mismatch
+                    self:onCollected(col)
+                    self:destroy(col)
+                else
+                    ---@diagnostic disable-next-line: undefined-field
+                    col:collect(self)
+                    ---@diagnostic disable-next-line: param-type-mismatch
+                    self:onCollected(col)
+                    self:enableHitbox(false)
+                    self:enableUpdate(false)
+                    self:enableVisible(false)
+                end
                 self:releaseContents()
                 self:triggerTriggers()
                 ---@diagnostic disable-next-line: param-type-mismatch

@@ -82,8 +82,8 @@ end
 function BomBot:onProjectileHit(ent)
     if not ent.flags.burning then return end
     self:fuse()
-    self.vx = math.sign(ent.vx) * 1.4
-    self.vy = -1
+    self.vx = math.sign(ent.vx) * 1.2
+    self.vy = -2
 end
 ---@param self instance.bomBot
 function BomBot:onStomp(ent)
@@ -93,6 +93,7 @@ function BomBot:onStomp(ent)
 end
 ---@param self instance.bomBot
 function BomBot:onHurt(source, amount)
+    Npc.onHurt(self, source, amount)
     self:fuse()
     return amount
 end

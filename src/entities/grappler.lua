@@ -42,6 +42,8 @@ end
 function Grappl:attach(ent)
     if self.freeze then return end
 
+    TRAIL_END(self)
+
     self.freeze = ent
     self.dx, self.dy = self.x-ent.x, self.y-ent.y
 

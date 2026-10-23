@@ -7,5 +7,7 @@ Awesome music:
 - Camellia - Flamewall
 - Creo - Flow
 - Syd Dale - Convenience Store
+- Relaxed Scene - James Clarke
+- Happy go Lively - Laurie Johnson
 
 Js don't steal ts it's officially licensed

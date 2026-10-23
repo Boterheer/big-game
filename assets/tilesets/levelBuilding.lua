@@ -5,7 +5,8 @@ return {
     tileWidth = 16, tileHeight = 16, tileGap = 2,
     tiles = {
         "levelBuilding.ground", "levelBuilding.slope",
-        "levelBuilding.breakableBlock", "levelBuilding.foliage"
+        "levelBuilding.breakableBlock", "levelBuilding.foliage",
+        "craftingBench"
     },
     specialCase = {
         { "levelBuilding.tree", 52, 16 }

@@ -449,6 +449,7 @@ function Entity:postUpdateAll()
         ent.healthBarVisible = ent.healthBarVisible - 1
         ent.hideHealthBar = ent.hideHealthBar - 1
         if ent.healthBarVisible == 0 then ent.hideHealthBar = 20 end
+        if (ent.healthBarVisible <= 0) and (ent.hideHealthBar <= 0) then ent:destroyHealthBar() end
         ent.healthBarAnimation = ent.healthBarAnimation - 1
         local filled = ent.health/ent.maxHealth
         ent.healthBarTarget = filled
@@ -467,6 +468,10 @@ function Entity:showHealthbar()
     if self.healthBarVisible <= 0 then self.healthBarAnimation = 20 end
     self.healthBarVisible = 120
     self.hideHealthBar = 0
+end
+---@param self instance.entity
+function Entity:destroyHealthBar()
+    healthBars[self] = nil
 end
 ---@param self instance.entity
 ---@return boolean

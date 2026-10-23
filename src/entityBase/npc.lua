@@ -251,6 +251,7 @@ function Npc:despawn()
     self:enableUpdate(false)
     self:enableHitbox(false)
     self:enableVisible(false)
+    self:destroyHealthBar()
     self.spawned = false
 
     local stack = self.stackUp

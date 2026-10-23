@@ -5,7 +5,7 @@ return {
     tileWidth = 16, tileHeight = 16, tileGap = 2,
     tiles = {
         "items.heart", "items.jumpcoil", "items.fireCannon",
-        "items.material"
+        "items.material", "items.sword"
     },
     specialCase = {}
 }

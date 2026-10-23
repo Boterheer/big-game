@@ -1,5 +1,3 @@
-local Katana = require("src.swords.katana")
-
 local image = Entity.constructImg("assets/characters/8bit.png", {
     { x = 10*0, y = 0, width = 8, height = 8 },
     { x = 10*1, y = 0, width = 8, height = 8 },
@@ -25,7 +23,7 @@ function Character.new(x, y, r, sx, sy, subType)
         left = "a", right = "d", up = "w", down = "s",
         jump = "space", run = "lshift", sword = "mouse1", item = "mouse2",
         nextItem = "wheelup", prevItem = "wheeldown", dropItem = "q",
-        craft = "f", grapple = "mouse3"
+        craft = "f", grapple = "mouse3", cycleSword = "c"
     }, {
         baseAcceleration = 10000,
         airAcceleration = 10000,
@@ -94,8 +92,6 @@ function Character.new(x, y, r, sx, sy, subType)
         crawlidle = 1,
         crawl = { frames = {1, 2}, speed = 0.08 }
     }, subType), Character)
-    ---@type instance.rapier | instance.katana
-    self.sword = Katana.new(self)
 
     self.sprOffY = -1
     CAMERA_POSITION.x, CAMERA_POSITION.y = self.x, self.y

@@ -28,6 +28,7 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field dropItem inputId
 ---@field craft inputId
 ---@field grapple inputId
+---@field cycleSword inputId
 
 ---@class player.stats
 ---@
@@ -132,9 +133,11 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.damage = 150
 
     self.dashTime = 0
-    ---@type instance.rapier | instance.katana
-    self.sword = nil
+    self.swords = {}
+    self.sword = 0
     self.invincible = 0
+
+    self.grappling = false
 
     self.flags.player = true
 
@@ -159,6 +162,8 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.craftHeld = false
     self.grapplePressed = false
     self.grappleHeld = false
+    self.cycleSwordPressed = false
+    self.cycleSwordHeld = false
 
     self.sliding = false
     self.crawling = false
@@ -234,24 +239,28 @@ function Player:elementTick(element)
 end
 ---@param self instance.player
 function Player:onUpdate()
-    self.xInput = INPUT_AXIS(self.controls.left, self.controls.right)
-    self.yInput = INPUT_AXIS(self.controls.up, self.controls.down)
-    self.cycleItem = INPUT_AXIS(self.controls.prevItem, self.controls.nextItem)
+    local controls = self.controls
 
-    self.jumpPressed = INPUT_CHECK_PRESSED(self.controls.jump)
-    self.jumpHeld = INPUT_CHECK(self.controls.jump)
-    self.runPressed = INPUT_CHECK_PRESSED(self.controls.run)
-    self.runHeld = INPUT_CHECK(self.controls.run)
-    self.swordPressed = INPUT_CHECK_PRESSED(self.controls.sword)
-    self.swordHeld = INPUT_CHECK(self.controls.sword)
-    self.itemPressed = INPUT_CHECK_PRESSED(self.controls.item)
-    self.itemHeld = INPUT_CHECK(self.controls.item)
-    self.dropItemPressed = INPUT_CHECK_PRESSED(self.controls.dropItem)
-    self.dropItemHeld = INPUT_CHECK(self.controls.dropItem)
-    self.craftPressed = INPUT_CHECK_PRESSED(self.controls.craft)
-    self.craftHeld = INPUT_CHECK(self.controls.craft)
-    self.grapplePressed = INPUT_CHECK_PRESSED(self.controls.grapple)
-    self.grappleHeld = INPUT_CHECK(self.controls.grapple)
+    self.xInput = INPUT_AXIS(controls.left, controls.right)
+    self.yInput = INPUT_AXIS(controls.up, controls.down)
+    self.cycleItem = INPUT_AXIS(controls.prevItem, controls.nextItem)
+
+    self.jumpPressed = INPUT_CHECK_PRESSED(controls.jump)
+    self.jumpHeld = INPUT_CHECK(controls.jump)
+    self.runPressed = INPUT_CHECK_PRESSED(controls.run)
+    self.runHeld = INPUT_CHECK(controls.run)
+    self.swordPressed = INPUT_CHECK_PRESSED(controls.sword)
+    self.swordHeld = INPUT_CHECK(controls.sword)
+    self.itemPressed = INPUT_CHECK_PRESSED(controls.item)
+    self.itemHeld = INPUT_CHECK(controls.item)
+    self.dropItemPressed = INPUT_CHECK_PRESSED(controls.dropItem)
+    self.dropItemHeld = INPUT_CHECK(controls.dropItem)
+    self.craftPressed = INPUT_CHECK_PRESSED(controls.craft)
+    self.craftHeld = INPUT_CHECK(controls.craft)
+    self.grapplePressed = INPUT_CHECK_PRESSED(controls.grapple)
+    self.grappleHeld = INPUT_CHECK(controls.grapple)
+    self.cycleSwordPressed = INPUT_CHECK_PRESSED(controls.cycleSword)
+    self.cycleSwordHeld = INPUT_CHECK(controls.cycleSword)
 
     self.value = self
     self:triggerTriggers()
@@ -282,21 +291,19 @@ function Player:onUpdate()
             local craft = self.crafting[self.craftIndex]
             local ingredients = craft.ingredients
             local result = craft.result
-            for i = #self.hotbar, 1, -1 do
-                local items = self.hotbar[i]
-                local item = items[#items]
-                local ingredient = false
-                for iI = 1, #ingredients do
-                    local ingredientData = ingredients[iI]
-                    if (ingredientData[1] == getmetatable(item).name) and (ingredientData[2] == item.subType) then ingredient = true break end
-                end
-                if ingredient then
-                    table.remove(items)
-                    item:destroy()
-                    if #items == 0 then
-                        table.remove(self.hotbar, i)
-                        if self.equipped == i then self.equipped = -1
-                        elseif self.equipped > i then self.equipped = self.equipped - 1
+            for iI = 1, #ingredients do
+                local ingredientData = ingredients[iI]
+                for i = #self.hotbar, 1, -1 do
+                    local items = self.hotbar[i]
+                    local item = items[#items]
+                    if (ingredientData[1] == getmetatable(item).name) and (ingredientData[2] == item.subType) then
+                        table.remove(items)
+                        item:destroy()
+                        if #items == 0 then
+                            table.remove(self.hotbar, i)
+                            if self.equipped == i then self.equipped = -1
+                            elseif self.equipped > i then self.equipped = self.equipped - 1
+                            end
                         end
                     end
                 end
@@ -305,15 +312,24 @@ function Player:onUpdate()
                 local resultData = result[i]
                 ---@diagnostic disable-next-line: missing-parameter
                 local item = Item.registered[resultData[1]].new(self.x, self.y, 0, 1, 1, resultData[2])
-                item:enableHitbox(false)
-                item:enableUpdate(false)
-                item:enableVisible(false)
-                self:collect(item, true)
+                if item.destroyCollect then
+                    item:destroy(self)
+                else
+                    item:enableHitbox(false)
+                    item:enableUpdate(false)
+                    item:enableVisible(false)
+                    self:collect(item, true)
+                end
+                item:onCollected(self)
             end
             self:poof()
         end
     end
-    if (self.cycleItem ~= 0) and (#self.hotbar > 0) then self.equipped = (self.equipped + self.cycleItem - 1) % #self.hotbar + 1 end
+    if self.cycleSwordHeld then
+        if (self.cycleItem ~= 0) and (#self.swords > 0) then self.sword = (self.sword + self.cycleItem - 1) % #self.swords + 1 end
+    else
+        if (self.cycleItem ~= 0) and (#self.hotbar > 0) then self.equipped = (self.equipped + self.cycleItem - 1) % #self.hotbar + 1 end
+    end
     local equipped = self.hotbar[self.equipped]
     if equipped then
         local item = equipped[1]
@@ -348,9 +364,10 @@ function Player:onUpdate()
             item:playerHold()
         end
     end
-    if self.sword then
-        self.sword:onUpdate()
-        if self.swordPressed then self.sword:attack() end
+    local sword = self.swords[self.sword]
+    if sword then
+        sword:onUpdate()
+        if self.swordPressed then sword:attack() end
     end
 
     self.invincible = self.invincible - 1
@@ -377,7 +394,7 @@ function Player:onUpdate()
             self.enableTrail = true
             self.y = self.y + overlap - 1
             self.groundLevel = self.y
-            if self.sword then self.sword:recharge("enemy") end
+            if sword then sword:recharge("enemy") end
             ---@diagnostic disable-next-line: undefined-field
             ent:onStomp(self)
             for _ = 1, 6 do
@@ -415,6 +432,21 @@ function Player:onExploded(by, damage)
     self.enableTrail = true
     self.falling = false
 end
+local swordTypes = {
+    require("src.swords.katana"),
+    require("src.swords.rapier")
+}
+---@param self instance.player
+---@param sword instance.sword
+function Player:collectSword(sword)
+    local swords = self.swords
+    local swordType = swordTypes[sword.subType]
+    for i = 1, #swords do if swordType == getmetatable(swords[i]) then return end end
+    local new = swordType.new(self)
+    local id = #self.swords+1
+    self.swords[id] = new
+    self.sword = id
+end
 local arrow = love.graphics.newImage("assets/arrow.png")
 local lgDraw = love.graphics.draw
 local lgPrint = love.graphics.print
@@ -440,7 +472,7 @@ function Player:draw()
                 lgDraw(img.image, q.quad, x, y, 0, 0.5, 0.5, q.width/2, q.height/2)
                 lgPrint(ingredientAmt[img], x + 2*self.craftAnim, y + 2*self.craftAnim, 0, 0.5, 0.5)
             end
-            if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim), (selfY-24*self.craftAnim-i*16*self.craftAnim), 0, GAME_SCALE, GAME_SCALE, 4, 4) end
+            if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim), (selfY-24*self.craftAnim-i*16*self.craftAnim), 0, 1, 1, 4, 4) end
             local result = recipe.result
             local resultAmt = {}
             local resultUnique = {}
@@ -457,7 +489,7 @@ function Player:draw()
                 lgDraw(img.image, q.quad, x, y, 0, 0.5, 0.5, q.width/2, q.height/2)
                 lgPrint(resultAmt[img], x + 2*self.craftAnim, y + 2*self.craftAnim, 0, 0.5, 0.5)
             end
-            lgDraw(arrow, self.x, (selfY-24*self.craftAnim-i*16*self.craftAnim), 0, GAME_SCALE, GAME_SCALE, 4, 4)
+            lgDraw(arrow, self.x, (selfY-24*self.craftAnim-i*16*self.craftAnim), 0, 1, 1, 4, 4)
         end
     end
     if self.invincible > 0 then
@@ -466,7 +498,8 @@ function Player:draw()
     Entity.draw(self, nil, selfY, nil, self.sx, self.sy)
     local equipped = self.hotbar[self.equipped]
     if equipped then equipped[1]:playerDraw() end
-    if self.sword then self.sword:draw() end
+    local sword = self.swords[self.sword]
+    if sword then sword:draw(self.cycleSwordHeld) end
 end
 ---@param self instance.player
 function Player:onDestroy(source)
@@ -505,7 +538,8 @@ end
 ---@param self instance.player
 ---@param unParryable boolean?
 function Player:onHurt(source, amount, unParryable)
-    amount = self.sword and self.sword:onHit(source, amount, unParryable) or amount
+    local sword = self.swords[self.sword]
+    amount = sword and sword:onHit(source, amount, unParryable) or amount
     if (not self.sword) and source.flags.projectile then source:destroy(self) end
     if amount > 0 then
         self.invincible = 120
@@ -547,11 +581,9 @@ function Player:hurt(source, amount, unParryable)
     end
 end
 local recipes = {
-    require("assets.recipes.makeFirecannon"),
-    require("assets.recipes.dupeHeart"),
-    require("assets.recipes.dupeJumpcoil"),
-    require("assets.recipes.dupeFirecannon"),
-    require("assets.recipes.silverHeart")
+    require("assets.recipes.silverHeart"),
+    require("assets.recipes.makeKatana"),
+    require("assets.recipes.makeRapier")
 }
 ---@param self instance.player
 function Player:onPhysicalCollision(with, dir)
@@ -587,6 +619,7 @@ end
 Player.states = {}
 ---@param self instance.player
 function Player.states:free()
+    local sword = self.swords[self.sword]
     local stats = self.stats
     local anims = self.animations
 
@@ -650,7 +683,7 @@ function Player.states:free()
         self.wallClimbing = false
         self.groundLevel = self.y
         self.enableTrail = false
-        if self.sword then self.sword:recharge("ground") end
+        if sword then sword:recharge("ground") end
         if self.jumpHeld and (self.jumpBuffer > 0) then
             self.airTime = math.huge
             self.falling = false
@@ -735,7 +768,7 @@ function Player.states:free()
     end
 
     if self.sliding and (self.onWall ~= 0) then
-        if self.sword then self.sword:recharge("wall") end
+        if sword then sword:recharge("wall") end
         self.vx = self.onWall * (impact - stats.slideWallLoss)
         if self.vx * self.onWall < 0 then self.vx = 0 end
         if not self:isOnGround() then self.vy = self.vy - stats.slideWallBoostUp end
@@ -749,7 +782,7 @@ function Player.states:free()
         self.onWall = 0
     end
     if (not self:isOnGround()) and (self.onWall ~= 0) then
-        if self.sword then self.sword:recharge("wall") end
+        if sword then sword:recharge("wall") end
         local onSameWall = (self.lastWalljump ~= false) and (math.abs(self.lastWalljump-self.x)<stats.wallJumpMargin)
         self.state = "wallrun"
         self.crawling = false
@@ -765,6 +798,7 @@ function Player.states:free()
 end
 ---@param self instance.player
 function Player.states:wallrun()
+    local sword = self.swords[self.sword]
     self.enableTrail = false
 
     local stats = self.stats
@@ -809,7 +843,7 @@ function Player.states:wallrun()
         self.wallClimbing = true
         self.rotation = 0
 
-        if self.sword then self.sword:recharge("wallJump") end
+        if sword then sword:recharge("wallJump") end
 
         for _ = 1, 6 do
             PARTICLE_SPAWN(self.x-self.onWall*8, self.y, 0, 1, 1, dust, { 1,1,1 }, false, 2, 2, {
@@ -860,6 +894,7 @@ function Player.states:wallrun()
 end
 ---@param self instance.player
 function Player.states:gonnaWalljump()
+    local sword = self.swords[self.sword]
     local stats = self.stats
 
     self.gonnaWalljump = self.gonnaWalljump - 1
@@ -902,7 +937,7 @@ function Player.states:gonnaWalljump()
             })
         end
 
-        if self.sword then self.sword:recharge("wallJump") end
+        if sword then sword:recharge("wallJump") end
 
         self.gonnaWalljump = -1
         self.vy = -stats.wallJumpForce
@@ -923,6 +958,7 @@ function Player.states:gonnaWalljump()
 end
 ---@param self instance.player
 function Player.states:grapple()
+    self.grappling = true
     self.enableTrail = true
     self.flags.chainConstrainable = true
     self.flags.chainMoveable = true
@@ -934,6 +970,7 @@ function Player.states:grapple()
     self.vy = self.vy + 0.05
 
     if self.jumpPressed then
+        self.grappling = false
         self.airTime = math.huge
         self.grappler:unGrapple()
         self.grappler = nil
@@ -946,6 +983,14 @@ function Player.states:grapple()
     self:physicsTick()
 end
 ---@param self instance.player
+function Player:exitDash()
+    if self.grappling then
+        self.state = "grapple" self.states.grapple(self)
+    else
+        self.state = "free" self.states.free(self)
+    end
+end
+---@param self instance.player
 function Player.states:dash()
     self:physicsTick()
 
@@ -955,6 +1000,8 @@ function Player.states:dash()
     self.quad = 4
 
     self.dashTime = self.dashTime - 1
-    if self.dashTime < 0 then self.state = "free" self.states.free(self) end
+    if self.dashTime < 0 then
+        self:exitDash()
+    end
 end
 function Player.states:sword() end

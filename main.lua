@@ -96,7 +96,8 @@ local background = {
 local songs = {
     ["assets/music/convenience_store.mp3"] = 0.4, --- Best song ever btw, character's favorite song to listen to
     ["assets/music/flow.mp3"] = 0.13, --- Flow is a great song :)
-    ["assets/music/happy_go_lively.mp3"] = 0.3
+    ["assets/music/happy_go_lively.mp3"] = 0.3,
+    ["assets/music/relaxed_scene.mp3"] = 2
 }
 
 local playlist = {}

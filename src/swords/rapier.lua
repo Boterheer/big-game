@@ -46,7 +46,7 @@ end
 function Rapier:onUpdate()
     local ply = self.player
     if ply.state == "dash" then
-        if not ply.swordHeld then ply.state = "free" ply.states.free(ply) end
+        if not ply.swordHeld then ply:exitDash() end
 
         local cols = Entity:getEntitiesInRect(ply.x + math.sign(ply.sx)*24, ply.y, 32, 12)
         for ent in pairs(cols) do
@@ -89,7 +89,7 @@ function Rapier:onUpdate()
 
     if not attacking.spawned then
         ply.invincible = 30
-        ply.state = "free"
+        ply:exitDash()
         ply.falling = false
         ply.lastWalljump = false
         ply.wallClimbing = false
@@ -120,7 +120,7 @@ function Rapier:onUpdate()
     if attacking:isDestroyed() then
         FreezeFrames = 10
         ply.invincible = 30
-        ply.state = "free"
+        ply:exitDash()
         ply.falling = false
         ply.lastWalljump = false
         ply.wallClimbing = false
@@ -137,7 +137,7 @@ function Rapier:onUpdate()
         attacking.vx = math.sign(ply.sx) * self.attackCombo / 4
         attacking.vy = -1.2
         attacking.sx = -math.sign(ply.sx) * math.abs(attacking.sx)
-        ply.state = "free"
+        ply:exitDash()
         ply.falling = false
         ply.lastWalljump = false
         ply.wallClimbing = false
@@ -196,8 +196,12 @@ function Rapier:onHit(source, amount, unParryable)
 end
 local draw = love.graphics.draw
 ---@param self instance.rapier
-function Rapier:draw()
+---@param cycling boolean
+function Rapier:draw(cycling)
     local ply = self.player
+    if cycling then
+        draw(rapier, ply.x, ply.y-18, 0, ply.sx, ply.sy, 5, 32)
+    end
     if ply.state == "sword" then
         local atk01 = self.rapierAttack/self.rapierAttackMax
         draw(rapier, (ply.x + math.sign(ply.sx) * atk01*8), (ply.y+self.rapierY*atk01), math.pi/2*math.sign(ply.sx) + math.atan(self.rapierY/8*math.sign(ply.sx)), ply.sx, ply.sy, 5, 32)
