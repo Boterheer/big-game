@@ -131,6 +131,7 @@ function Flamewall:onDestroy(source)
     ---@diagnostic disable-next-line: undefined-field
     SONG_OVERRIDE.song:stop()
     SONG_OVERRIDE = nil
+    Item.registered.material.new(self.x, self.y, 0, 1, 1, 3)
     local totalScale = glowScale + SMOOTHED_SONGPULSE * 0.2
     PARTICLE_SPAWN(self.x, self.y, 0, math.abs(self.sx)*totalScale, math.abs(self.sy)*totalScale, glow, { 0.9,0.2,0.1 }, true, 128, 128, {
         scaleStartVx = -0.03, scaleStartVy = -0.03,

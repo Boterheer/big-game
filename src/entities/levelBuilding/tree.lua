@@ -1,6 +1,9 @@
 local images = {
     Entity.constructImg("assets/trees/oak.png", {
         { x = 0, y = 0, width = 48, height = 80 }
+    }, 52, 84, 1),
+    Entity.constructImg("assets/trees/birch.png", {
+        { x = 0, y = 0, width = 48, height = 80 }
     }, 52, 84, 1)
 }
 

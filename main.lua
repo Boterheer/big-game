@@ -63,7 +63,8 @@ function LOAD_SONG(path)
     return { song=song, data=data, peak=peak, rate=data:getSampleRate(), channels=channels, sampleCount=sampleCount }
 end
 
-FONT = love.graphics.newImageFont("assets/font.png", "'*=/I1234567890+-.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?,:()[]{} ")
+local glyphs = "'*=/í1234567890+-.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?,:()[]{} "
+FONT = love.graphics.newImageFont("assets/font.png", glyphs)
 GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }
 GAME_SCALE = 4
 GAME_SIZE = { WIDTH = GAME_RESOLUTION.WIDTH/GAME_SCALE, HEIGHT = GAME_RESOLUTION.HEIGHT/GAME_SCALE }

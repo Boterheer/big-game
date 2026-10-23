@@ -177,7 +177,7 @@ local function saveLevel()
         local trigger = ""
         local triggers = ent.trigger
         for tI = 1, #triggers do trigger = trigger..triggers[tI].uid.."," end
-        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",h="..ent.h..",s="..ent.s..",v="..ent.v..",a="..ent.a..",brush={\""..ent.brush[1].."\","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."},value="..ent.value..",textValue=\""..ent.textValue.."\"},"
+        file=file.."{x="..ent.x..",y="..ent.y..",r="..ent.r..",sx="..ent.sx..",sy="..ent.sy..",h="..ent.h..",s="..ent.s..",v="..ent.v..",a="..ent.a..",brush={\""..ent.brush[1].."\","..ent.brush[2]..","..ent.brush[3].."},uid="..ent.uid..",inContent="..((ent.inContent) and (ent.inContent.uid) or "nil")..",content={},trigger={"..trigger.."},value="..ent.value..",textValue=[["..ent.textValue.."]]},"
     end
     file = file.."}"
     save(campaignName.."/"..levelName, file)

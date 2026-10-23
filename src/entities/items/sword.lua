@@ -22,7 +22,7 @@ Sword.name = "sword"
 ---@param subType number
 function Sword.new(x, y, r, sx, sy, subType)
     ---@class instance.sword: class.sword
-    local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, images[subType], subType), Sword)
+    local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 24, images[subType], subType), Sword)
 
     self.destroyCollect = true
     self.heal = 0

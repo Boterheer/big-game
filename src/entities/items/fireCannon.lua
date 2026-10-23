@@ -24,7 +24,7 @@ function FireCannon.new(x, y, r, sx, sy, subType)
     self.heal = 0
     self.pointToMouse = true
 
-    self.uses = 6
+    self.uses = -1
 
     return self
 end

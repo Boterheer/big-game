@@ -339,7 +339,7 @@ function Player:onUpdate()
                 item:destroy(self)
                 self:unequipHeld()
             else
-                SCREEN_LOG("used "..item.name.." ("..((item.uses >= 0) and item.uses or "I")..")", { 1,0,0 })
+                SCREEN_LOG("used "..item.name.." ("..((item.uses >= 0) and item.uses or "í")..")", { 1,0,0 })
             end
         end
         if self.dropItemPressed then
@@ -582,6 +582,7 @@ function Player:hurt(source, amount, unParryable)
 end
 local recipes = {
     require("assets.recipes.silverHeart"),
+    require("assets.recipes.makeFireCannon"),
     require("assets.recipes.makeKatana"),
     require("assets.recipes.makeRapier")
 }

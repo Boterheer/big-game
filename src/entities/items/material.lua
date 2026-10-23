@@ -3,16 +3,24 @@ local Material = setmetatable({}, Item)
 Material.__index = Material
 
 local images = {
-    Entity.constructImg("assets/items/wood.png", {
+    Entity.constructImg("assets/items/materials/wood.png", {
         { x = 0, y = 0, width = 16, height = 16 }
     }, 24, 24, 60),
-    Entity.constructImg("assets/items/silver.png", {
+    Entity.constructImg("assets/items/materials/silver.png", {
+        { x = 0, y = 0, width = 16, height = 16 }
+    }, 24, 24, 60),
+    Entity.constructImg("assets/items/materials/shatteredFire.png", {
+        { x = 0, y = 0, width = 16, height = 16 }
+    }, 24, 24, 60),
+    Entity.constructImg("assets/items/materials/iron.png", {
         { x = 0, y = 0, width = 16, height = 16 }
     }, 24, 24, 60)
 }
 local names = {
     "wood",
-    "silver"
+    "silver",
+    "shattered fire",
+    "iron"
 }
 
 Material.editorImages = images
