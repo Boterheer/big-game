@@ -113,6 +113,7 @@ function Entity.new(transform, collisionBox, image, subType)
     self.hitboxEnabled = false
     self.visible = false
     self.uid = uid
+    self.rotateFromChain = nil
 
     self.oldHealthBarFilled = 1
     self.healthBarVisible = 0
@@ -366,6 +367,12 @@ local function getQuadraticBezierPoint(p0, p1, p2, t)
     return x, y
 end
 ---@param self instance.entity
+---@param material particleProcessMaterial
+function Entity:spawnParticle(material)
+    local q = self.imageData.quads[self.quad]
+    PARTICLE_SPAWN(self.x, self.y, self.rotation, self.sx, self.sy, self.image, self.color, self.additive, q.width/2, q.height/2, material)
+end
+---@param self instance.entity
 function Entity:updateChains()
     local chains = self.chains
     for chain in pairs(chains) do
@@ -377,6 +384,10 @@ function Entity:updateChains()
         local count = #segments
 
         do
+
+            if b.rotateFromChain then
+                b.rotation = math.atan2(dy, dx)+b.rotateFromChain
+            end
 
             if dist > totalLength and dist > 0 then
                 local nx, ny = dx / dist, dy / dist
