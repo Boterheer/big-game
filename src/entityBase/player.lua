@@ -579,6 +579,8 @@ function Player:hurt(source, amount, unParryable)
         self:destroy(source)
         return
     end
+    ---@diagnostic disable-next-line: undefined-field
+    if source.flags.npc then source:onHurtPlayer(self) end
 end
 local recipes = {
     require("assets.recipes.silverHeart"),
@@ -1005,4 +1007,5 @@ function Player.states:dash()
         self:exitDash()
     end
 end
+function Player.states.custom() end
 function Player.states:sword() end

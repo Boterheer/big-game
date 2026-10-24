@@ -298,6 +298,9 @@ function Npc:despawn()
     end
 end
 ---@param self instance.npc
+---@param ply instance.player
+function Npc:onHurtPlayer(ply) end
+---@param self instance.npc
 function Npc:onPhysicalCollision(with, dir, impact)
     if self.flags.burning then with:enableElemental("burning") end
 end

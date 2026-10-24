@@ -82,6 +82,8 @@ function Entity.new(transform, collisionBox, image, subType)
     self.sprOffX, self.sprOffY = 0, 0
     self.vx, self.vy = 0, 0
     self.timeSpawned = TIME
+    self.bounceX, self.bounceY = 0, 0
+    self.bounceChain = 0
     self.visibleWidth, self.visibleHeight = image.width, image.height
     self.width, self.height = collisionBox.width, collisionBox.height
     ---@type { left: instance.blood?, right: instance.blood?, top: instance.blood?, bottom: instance.blood? }
@@ -305,6 +307,7 @@ function Entity:explode(size, damage)
     self:destroy(self)
     local ents = Entity:getEntitiesInRect(self.x, self.y, size, size)
     for ent in pairs(ents) do
+        if ent.flags.explosionResistance then goto continue end
         local dx, dy = ent.x-self.x, ent.y-self.y
         local dist = math.sqrt(dx*dx+dy*dy)
         if dist <= size then
@@ -314,6 +317,7 @@ function Entity:explode(size, damage)
             ent:enableElemental("burning")
             ent:onExploded(self, damage)
         end
+        ::continue::
     end
 end
 
@@ -395,8 +399,12 @@ function Entity:updateChains()
 
                 local outward = b.vx * nx + b.vy * ny
                 if outward > 0 then
+                    local bounce = math.sqrt(b.vx*b.vx + b.vy*b.vy) * b.bounceChain
+
                     b.vx = b.vx - nx * outward
                     b.vy = b.vy - ny * outward
+
+                    b.vx, b.vy = b.vx - nx * bounce, b.vy - ny * bounce
                 end
 
                 b.x = b.x - nx * excess
@@ -415,8 +423,9 @@ function Entity:updateChains()
             segment.vy = segment.vy + 0.1
             segment:physicsTick()
             local dPrev, dNext = math.abs(prev.y-segment.y), math.abs(next.y-segment.y)
-            if dPrev > 16 then segment.y = prev.y end
-            if dNext > 16 then segment.y = next.y end
+            if (dPrev > 16) and (dNext > 16) then segment.y = (prev.y+next.y)/2
+            elseif dPrev > 16 then segment.y = prev.y
+            elseif dNext > 16 then segment.y = next.y end
             if segment.y > targetY then
                 segment.vy = segment.vy * 0.9
                 segment.y = targetY
@@ -1131,7 +1140,7 @@ function Entity:physicsTick()
         if startVel > 0 then self.x = math.min(self.x, self.x+overlap)
         else self.x = math.max(self.x, self.x+overlap) end
 
-        self.vx = 0
+        self.vx = startVel * -self.bounceX
         self.onWall = -math.sign(startVel)
         local diffY = (bounds.top-0.01)-myBounds.bottom
         if diffY >= -self.ledgeClimbHeight then
@@ -1221,7 +1230,7 @@ function Entity:physicsTick()
         if startVel > 0 then self.y = math.min(self.y, self.y+overlap)
         else self.y = math.max(self.y, self.y+overlap) end
 
-        self.vy = 0
+        self.vy = startVel * -self.bounceY
 
         if startVel < 0 then
             self.onCeil = true
@@ -1316,7 +1325,7 @@ function Entity:physicsTick()
         local tar = bounds.bottom - self.height/2 - slopeY*col.height
         if self.y > tar then
             self.y = tar
-            self.vy = math.min(self.vy, col.height/col.width * self.vx * ((col.slope == "leftup") and 1 or -1))
+            self.vy = startVy * -self.bounceY + math.min(self.vy, col.height/col.width * self.vx * ((col.slope == "leftup") and 1 or -1))
             self.airTime = 0
             self.onGround = true
             self.groundSlope = col.height/col.width * ((col.slope == "leftup") and -1 or 1)

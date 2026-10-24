@@ -35,6 +35,10 @@ function PiranhaBot.new(x, y, r, sx, sy, subType)
     self.maxHealth = 50
     self.damage = 100
 
+    self.bounceChain = 0.7
+    self.bounceX = 0.5
+    self.bounceY = 0.5
+
     self.moveSpeed = 2
     self.acceleration = 0.1
     self.friction = 0.3
@@ -42,6 +46,11 @@ function PiranhaBot.new(x, y, r, sx, sy, subType)
 
     self.flags.diesToProjectile = true
     self.flags.hurts = true
+    self.damage = 30
+    ---@type instance.player
+    self.attacking = nil
+
+    self.stopAttack = 0
 
     self.rotateFromChain = math.pi/2
 
@@ -55,9 +64,43 @@ function PiranhaBot:onUpdate()
     self.idleAnim = (self.idleAnim + 0.1) % 2
     self.quad = math.floor(self.idleAnim)+1
 
+    local ply = self.attacking
+    if ply then
+        self.quad = 2
+        self.vx = self.vx * 1.02
+        self.vy = self.vy * 1.02
+        ply.x, ply.y = self.x, self.y
+        self.stopAttack = self.stopAttack - 1
+        if ply.jumpPressed then
+            self.stopAttack = self.stopAttack + 60
+            self.vx, self.vy = self.vx * 0.8, self.vy * 0.8
+        end
+        if self.stopAttack > 60*10 then
+            self.attacking = nil
+            self.dontHit = 240
+            self.moveType = "chase"
+            ply:exitDash()
+            ply.vx = 0
+            ply.vy = 0
+            self.stopAttack = 0
+        end
+    end
+
     self.stump.vy = self.stump.vy + 0.1
     self.stump:physicsTick()
     self.stump:updateChains()
+end
+---@param self instance.piranhaBot
+function PiranhaBot:onHurtPlayer(ply)
+    if self.attacking then
+        self.vy = self.vy + 0.6
+        self.vx = self.vx * 1.1
+    end
+    self.vy = self.vy - 1
+    self.vx = self.vx * 2
+    self.attacking = ply
+    ply.state = "custom"
+    self.moveType = "custom"
 end
 ---@param self instance.piranhaBot
 function PiranhaBot:draw(x, y, r, sx, sy, ox, oy)
@@ -66,6 +109,12 @@ function PiranhaBot:draw(x, y, r, sx, sy, ox, oy)
 end
 ---@param self instance.piranhaBot
 function PiranhaBot:onDestroy(source)
+    local ply = self.attacking
+    if ply then
+        ply:exitDash()
+        ply.vx = 0
+        ply.vy = 0
+    end
     for destroyChain in pairs(self.stump.chains) do
         for i = 1, #destroyChain.visual do
             local segment = destroyChain.visual[i]
