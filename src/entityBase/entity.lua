@@ -72,6 +72,7 @@ end
 function Entity.new(transform, collisionBox, image, subType)
     ---@class instance.entity: class.entity
     local self = setmetatable({}, Entity)
+    self.parent = nil
     self.subType = subType
     self.health = 100
     self.maxHealth = 100
@@ -142,6 +143,7 @@ function Entity.new(transform, collisionBox, image, subType)
 
     ---@type {[entity.chain]: true}
     self.chains = {}
+    self.chainOffX, self.chainOffY = 0, 0
 
     local rowMin, rowMax = math.floor((self.x-self.width/2)/self.ROW_WIDTH), math.floor((self.x+self.width/2)/self.ROW_WIDTH)
     ---@type [number, number]
@@ -151,6 +153,13 @@ function Entity.new(transform, collisionBox, image, subType)
     uid = uid + 1
     self.entities[self] = true
     return self
+end
+---@param self instance.entity
+function Entity:removeFromRows()
+    for i = 1, 2 do
+        local row = self.myRows[i]
+        rows[row][self] = nil
+    end
 end
 ---@param self instance.entity
 ---@param segments number
@@ -381,7 +390,8 @@ function Entity:updateChains()
     local chains = self.chains
     for chain in pairs(chains) do
         local a, b = chain.a, chain.b
-        local dx, dy = b.x - a.x, b.y - a.y
+        local anchorX, anchorY = a.x+a.chainOffX, a.y+a.chainOffY
+        local dx, dy = b.x - anchorX, b.y - anchorY
         local dist = math.sqrt(dx*dx + dy*dy)
         local totalLength = chain.distance
         local segments = chain.visual
@@ -412,7 +422,7 @@ function Entity:updateChains()
             end
         end
 
-        local p0, p1, p2 = getCatenaryControlPoints(a, b, math.max(1-dist/totalLength, 0)*totalLength/2)
+        local p0, p1, p2 = getCatenaryControlPoints({x = anchorX, y = anchorY}, b, math.max(1-dist/totalLength, 0)*totalLength/2)
         for i = 1, count do
             local prev, next = segments[i-1] or a, segments[i+1] or b
             local segment = segments[i]

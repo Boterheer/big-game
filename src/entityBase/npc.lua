@@ -30,7 +30,7 @@ function Npc.new(x, y, r, sx, sy, width, height, image, subType)
     ---@type instance.player?
     self.closestPlayer = nil
 
-    ---@type "idle"|"leftRight"
+    ---@type "idle"|"leftRight"|"chase"|"custom"
     self.moveType = "idle"
     self.moveSpeed = 0.6
     self.friction = 0.03
@@ -75,6 +75,7 @@ function Npc:onProjectileHit(ent) self:hurt(ent) end
 function Npc:onStomp(ent) self:hurt(ent) end
 ---@param self instance.npc
 function Npc:onStackNpcs()
+    if self.parent then return end
     if not self.canStack then return end
     if self.inContainer then return end
 
@@ -83,7 +84,7 @@ function Npc:onStackNpcs()
     local cols = self:getCollisions()
     for ent in pairs(cols) do
         ---@diagnostic disable-next-line: undefined-field
-        if ent.flags.npc and ent.canBeStackedOn and (not ent.inContainer) then
+        if ent.flags.npc and ent.canBeStackedOn and (not ent.inContainer) and (not ent.parent) then
             if bottom < ent:getBounds().top then
                 ---@diagnostic disable-next-line: assign-type-mismatch
                 self.stackDown = ent
@@ -111,7 +112,7 @@ function Npc:animateWalk()
     self.walkFrame = ((self.walkFrame-1)%#self.animations.walk.frames)+1
 end
 ---@param self instance.npc
-function Npc:onUpdate()
+function Npc:processNearestPlayer()
     self.closestPlayer = nil
     local near = math.huge
     for ply in pairs(Player.players) do
@@ -122,15 +123,15 @@ function Npc:onUpdate()
             near = dist
         end
     end
-
+end
+---@param self instance.npc
+function Npc:processMovement()
     self.dontHit = self.dontHit - 1
 
     if self.roll then
         local radius = (self.width+self.height)/4
         self.rotation = self.rotation + self.vx/radius
     end
-
-    if self.stackDown then return end
 
     self.sprOffX = 0
 
@@ -203,7 +204,10 @@ function Npc:onUpdate()
             })
         end
     end
-
+end
+function Npc:onSpawned() end
+---@param self instance.npc
+function Npc:processAnimations()
     if self.animations then
         if self.vx == 0 then
             self.quad = self.animations.idle
@@ -212,7 +216,9 @@ function Npc:onUpdate()
             self.quad = self.animations.walk.frames[math.floor(self.walkFrame)]
         end
     end
-
+end
+---@param self instance.npc
+function Npc:processStack()
     local i = 1
     local stack = self.stackUp
     while stack do
@@ -242,6 +248,16 @@ function Npc:onUpdate()
         stack = stack.stackUp
         i = i + 1
     end
+end
+---@param self instance.npc
+function Npc:onUpdate()
+    self:processNearestPlayer()
+
+    if self.stackDown then return end
+
+    self:processMovement()
+    self:processAnimations()
+    self:processStack()
 
     if math.abs(self.x-CAMERA_POSITION.x)-GAME_SIZE.WIDTH/2 > 256 then self:despawn() end
     if self.y > 0 then self:despawn() end
@@ -264,14 +280,19 @@ function Npc:onLoadingZoneEntered()
     self:enableUpdate(true)
     self:enableHitbox(true)
     self:enableVisible(true)
+    self:onSpawned()
 
     local stack = self.stackUp
     while stack do
         stack:enableHitbox(true)
         stack:enableVisible(true)
         stack.spawned = true
+        stack:onSpawned()
         stack = stack.stackUp
     end
+end
+function Npc:onDespawned()
+    
 end
 ---@param self instance.npc
 function Npc:despawn()
@@ -284,6 +305,7 @@ function Npc:despawn()
     self:enableVisible(false)
     self:destroyHealthBar()
     self.spawned = false
+    self:onDespawned()
 
     local stack = self.stackUp
     while stack do
@@ -294,6 +316,7 @@ function Npc:despawn()
         stack.sx, stack.sy = stack.startSx, stack.startSy
         stack.vx, stack.vy = 0, 0
         stack.spawned = false
+        stack:onDespawned()
         stack = stack.stackUp
     end
 end
