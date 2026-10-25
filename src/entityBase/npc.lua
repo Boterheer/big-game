@@ -291,9 +291,7 @@ function Npc:onLoadingZoneEntered()
         stack = stack.stackUp
     end
 end
-function Npc:onDespawned()
-    
-end
+function Npc:onDespawned() end
 ---@param self instance.npc
 function Npc:despawn()
     self.x, self.y = self.startX, self.startY

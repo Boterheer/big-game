@@ -13,9 +13,32 @@ local chain = Entity.constructImg("assets/chains/bot.png", {
 
 PiranhaBot.editorImages = { image }
 
-local function piranhaDestroy(chomp, source)
-    if source ~= chomp.stump then chomp.stump:destroy(chomp) end
+function PiranhaBot:onDestroy(source)
+    Npc.onDestroy(self, source)
     if not source then return end
+
+    local ply = self.attacking
+    if ply then
+        ply:exitDash()
+        ply.vx = 0
+        ply.vy = 0
+    end
+    for destroyChain in pairs(self.chains) do
+        for i = 1, #destroyChain.visual do
+            local segment = destroyChain.visual[i]
+            segment:spawnParticle({
+                startVx = math.randomfloat(-1, 1),
+                startVy = -1.4,
+                gravity = 0.1
+            })
+        end
+    end
+end
+---@param self instance.piranhaBot
+function PiranhaBot:onPostDestroy(source)
+    self:destroy(source);
+    ---@diagnostic disable-next-line: undefined-field
+    (self.chomp or self.stump):destroy(source)
 end
 ---@param x number
 ---@param y number
@@ -31,9 +54,11 @@ function PiranhaBot.new(x, y, r, sx, sy, subType)
 
     self.quad = 3
 
+    self.moveType = "idle"
+
     local chomp = Npc.new(x, y, r, sx, sy, 14, 14, image, 1)
     chomp.parent = self
-    chomp.onDestroy = piranhaDestroy
+    chomp.onPostDestroy = self.onPostDestroy
     chomp:removeFromRows()
     chomp.onHurtPlayer = self.onHurtPlayer
     ---@diagnostic disable-next-line: inject-field
@@ -44,7 +69,7 @@ function PiranhaBot.new(x, y, r, sx, sy, subType)
     chomp.bloodColor = { 0,0,0, 1 }
     chomp.health = 50
     chomp.maxHealth = 50
-    chomp.damage = 30
+    chomp.damage = 50
 
     chomp.bounceChain = 0.7
     chomp.bounceX = 0.5
@@ -67,12 +92,17 @@ function PiranhaBot.new(x, y, r, sx, sy, subType)
     return self
 end
 ---@param self instance.piranhaBot
+function PiranhaBot:onHurt(source, amount)
+    return 0
+end
+---@param self instance.piranhaBot
 function PiranhaBot:onSpawned()
+    self.chomp.x, self.chomp.y = self.x, self.y
     self.chomp:enableHitbox(true)
     self.chomp:enableVisible(true)
 end
 ---@param self instance.piranhaBot
-function PiranhaBot:onDeSpawned()
+function PiranhaBot:onDespawned()
     self.chomp:enableHitbox(false)
     self.chomp:enableVisible(false)
 end
@@ -109,9 +139,8 @@ function PiranhaBot:onUpdate()
         end
     end
 
-    self.vy = self.vy + 0.1
-    self:physicsTick()
     self:updateChains()
+    chomp:updateSprite()
 end
 ---@param self instance.piranhaBot
 function PiranhaBot:onHurtPlayer(ply)
@@ -126,31 +155,6 @@ function PiranhaBot:onHurtPlayer(ply)
     stump.attacking = ply
     ply.state = "custom"
     self.moveType = "custom"
-end
----@param self instance.piranhaBot
-function PiranhaBot:draw(x, y, r, sx, sy, ox, oy)
-    Npc.draw(self, x, y, r, sx, sy, ox, oy)
-end
----@param self instance.piranhaBot
-function PiranhaBot:onDestroy(source)
-    if source ~= self.chomp then self.chomp:destroy(self) end
-    if not source then return end
-    local ply = self.attacking
-    if ply then
-        ply:exitDash()
-        ply.vx = 0
-        ply.vy = 0
-    end
-    for destroyChain in pairs(self.chains) do
-        for i = 1, #destroyChain.visual do
-            local segment = destroyChain.visual[i]
-            segment:spawnParticle({
-                startVx = math.randomfloat(-1, 1),
-                startVy = -1.4,
-                gravity = 0.1
-            })
-        end
-    end
 end
 
 return PiranhaBot

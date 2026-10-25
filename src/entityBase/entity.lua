@@ -517,6 +517,10 @@ end
 function Entity:onDestroy(source) end
 ---@param self instance.entity
 ---@param source instance.entity?
+---@return true?
+function Entity:onPostDestroy(source) end
+---@param self instance.entity
+---@param source instance.entity?
 function Entity:destroy(source)
     if self:isDestroyed() then return end
     if self:onDestroy(source) then return end
@@ -550,6 +554,8 @@ function Entity:destroy(source)
     TRAIL_END(self)
     rows[self.myRows[1]][self], rows[self.myRows[2]][self] = nil, nil
     self.inLoadingZone[self] = nil
+
+    self:onPostDestroy(source)
 end
 ---@param self instance.entity
 ---@param by instance.entity
@@ -998,6 +1004,15 @@ function Entity:drawAll()
         ent:drawHealthBar()
     end
 end
+---@param self instance.entity
+function Entity:drawChains()
+    for chain in pairs(self.chains) do
+        local segments = chain.visual
+        for i = 1, #segments do
+            segments[i]:draw()
+        end
+    end
+end
 local draw = love.graphics.draw
 local rect = love.graphics.rectangle
 local setColor = love.graphics.setColor
@@ -1010,6 +1025,7 @@ local setColor = love.graphics.setColor
 ---@param ox number?
 ---@param oy number?
 function Entity:draw(x, y, r, sx, sy, ox, oy)
+    self:drawChains()
     local q = self.quads[self.quad]
     local diff = TIME-self.damageFlash
     local constt = 30

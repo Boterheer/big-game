@@ -12,7 +12,6 @@ function Chain.new(x, y, image)
     self.flags.chain = true
     self.ledgeClimbHeight = 0
     self.cornerWrapLength = 0
-    self:enableVisible(true)
 
     return self
 end

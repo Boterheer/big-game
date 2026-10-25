@@ -51,12 +51,12 @@ function BomBot:onUpdate()
     Npc.onUpdate(self)
     if not self.spawned then return end
 
-    for col in pairs(cols) do if col.flags.player then
-        self.vx = math.sign(col.sx) * 1.4
-        self.vy = -1
-    end end
-
     if self.fuseTime > 0 then
+        for col in pairs(cols) do if col.flags.player then
+            self.vx = math.sign(col.sx) * 1.4
+            self.vy = -1
+        end end
+
         self.fuseTime = self.fuseTime - 1
         self.quad = ((self.fuseTime % 20) < 10) and 2 or 3
         if self.fuseTime == 0 then
@@ -69,11 +69,11 @@ function BomBot:onUpdate()
 end
 ---@param self instance.bomBot
 function BomBot:elementTick(element)
+    if self.fuseTime > 0 then return end
     if element == "burning" then self:fuse() end
 end
 ---@param self instance.bomBot
 function BomBot:fuse()
-    if self.fuseTime > 0 then return end
     self.fuseTime = 240
     self.moveType = "idle"
     self.flags.hurts = nil
@@ -81,12 +81,14 @@ end
 ---@param self instance.bomBot
 function BomBot:onProjectileHit(ent)
     if not ent.flags.burning then return end
+    if self.fuseTime > 0 then return end
     self:fuse()
     self.vx = math.sign(ent.vx) * 1.2
     self.vy = -2
 end
 ---@param self instance.bomBot
 function BomBot:onStomp(ent)
+    if self.fuseTime > 0 then return end
     self:fuse()
     self.vx = math.sign(ent.sx) * 1.4
     self.vy = -1
@@ -94,6 +96,7 @@ end
 ---@param self instance.bomBot
 function BomBot:onHurt(source, amount)
     Npc.onHurt(self, source, amount)
+    if self.fuseTime > 0 then return amount end
     self:fuse()
     return amount
 end
