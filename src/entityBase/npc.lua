@@ -260,7 +260,13 @@ function Npc:onUpdate()
     self:processStack()
 
     if math.abs(self.x-CAMERA_POSITION.x)-GAME_SIZE.WIDTH/2 > 256 then self:despawn() end
-    if self.y > 0 then self:despawn() end
+    local despawnAbyss = true
+    local stackup = self
+    while stackup do
+        if stackup.y < 0 then despawnAbyss = false break end
+        stackup = stackup.stackUp
+    end
+    if despawnAbyss then self:despawn() end
 end
 ---@param self instance.npc
 function Npc:releaseFromContainer(container)
