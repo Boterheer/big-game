@@ -587,6 +587,7 @@ end
 local recipes = {
     require("assets.recipes.silverHeart"),
     require("assets.recipes.makeFireCannon"),
+    require("assets.recipes.makePickaxe"),
     require("assets.recipes.makeKatana"),
     require("assets.recipes.makeRapier")
 }
