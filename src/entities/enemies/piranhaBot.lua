@@ -98,11 +98,13 @@ end
 ---@param self instance.piranhaBot
 function PiranhaBot:onSpawned()
     self.chomp.x, self.chomp.y = self.x, self.y
+    self.chomp.spawned = true
     self.chomp:enableHitbox(true)
     self.chomp:enableVisible(true)
 end
 ---@param self instance.piranhaBot
 function PiranhaBot:onDespawned()
+    self.chomp.spawned = false
     self.chomp:enableHitbox(false)
     self.chomp:enableVisible(false)
 end

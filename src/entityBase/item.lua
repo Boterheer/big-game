@@ -33,6 +33,9 @@ function Item.new(x, y, r, sx, sy, width, height, image, subType)
 
     self.uses = 1
     self.spawnDust = 0
+    self.changeCursor = nil
+
+    self.logUses = true
 
     self.useable = true
 

@@ -80,11 +80,11 @@ function BomBot:fuse()
 end
 ---@param self instance.bomBot
 function BomBot:onProjectileHit(ent)
+    self.vx = math.sign(ent.vx) * 1.2
+    self.vy = -2
     if not ent.flags.burning then return end
     if self.fuseTime > 0 then return end
     self:fuse()
-    self.vx = math.sign(ent.vx) * 1.2
-    self.vy = -2
 end
 ---@param self instance.bomBot
 function BomBot:onStomp(ent)

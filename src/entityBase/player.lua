@@ -239,6 +239,7 @@ function Player:elementTick(element)
 end
 ---@param self instance.player
 function Player:onUpdate()
+    Cursor = "grapple"
     local controls = self.controls
 
     self.xInput = INPUT_AXIS(controls.left, controls.right)
@@ -333,12 +334,13 @@ function Player:onUpdate()
     local equipped = self.hotbar[self.equipped]
     if equipped then
         local item = equipped[1]
+        Cursor = item.changeCursor or Cursor
         if self.itemPressed and (not item:onUsed(self)) then
             item.uses = item.uses - 1
             if item.uses == 0 then
                 item:destroy(self)
                 self:unequipHeld()
-            else
+            elseif item.logUses then
                 SCREEN_LOG("used "..item.name.." ("..((item.uses >= 0) and item.uses or "í")..")", { 1,0,0 })
             end
         end
@@ -361,7 +363,7 @@ function Player:onUpdate()
             else
                 item.x, item.y = self.x + self.sx*self.width/2, self.y
             end
-            item:playerHold()
+            item:playerHold(self)
         end
     end
     local sword = self.swords[self.sword]
@@ -497,7 +499,7 @@ function Player:draw()
     end
     Entity.draw(self, nil, selfY, nil, self.sx, self.sy)
     local equipped = self.hotbar[self.equipped]
-    if equipped then equipped[1]:playerDraw() end
+    if equipped then equipped[1]:playerDraw(self) end
     local sword = self.swords[self.sword]
     if sword then sword:draw(self.cycleSwordHeld) end
 end

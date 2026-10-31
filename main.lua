@@ -1,5 +1,15 @@
 love.graphics.setDefaultFilter("nearest", "nearest")
 love.graphics.setLineStyle("rough")
+love.mouse.setVisible(false)
+
+local cursorImg = love.graphics.newImage("assets/cursor.png")
+local cursors = {
+    default = love.graphics.newQuad(2, 2, 12, 12, cursorImg),
+    shoot = love.graphics.newQuad(2+14, 2, 12, 12, cursorImg),
+    grapple = love.graphics.newQuad(2, 2+14, 12, 12, cursorImg),
+    mine = love.graphics.newQuad(2+14, 2+14, 12, 12, cursorImg)
+}
+Cursor = "default"
 
 ---Returns the sign of `x`.
 ---@param x number
@@ -302,6 +312,7 @@ function love.load()
 end
 local restart = 0
 local function update()
+    Cursor = "default"
     WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y = MOUSE_POSITION.X+CAMERA_POSITION.x, MOUSE_POSITION.Y+CAMERA_POSITION.y
 
     local change = (INPUT_CHECK_PRESSED("f5") and 1 or 0)-(INPUT_CHECK_PRESSED("f6") and 1 or 0)
@@ -438,6 +449,7 @@ local function uiRender()
     end
     setColor(1, 1, 1)
     lgPrint("min: "..tpsMin.." max: "..tpsMax.." avg: "..((tpsMin+tpsMax)/2).." tps: "..tps, -GAME_SIZE.WIDTH/2 + 6, -GAME_SIZE.HEIGHT/2 + 6, 0, 1, 1)
+    draw(cursorImg, cursors[Cursor], MOUSE_POSITION.X+0.5, MOUSE_POSITION.Y+0.5, 0, 1, 1, 6, 6)
 end
 local accum = 0
 FPS = 120

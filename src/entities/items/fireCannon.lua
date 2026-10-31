@@ -21,8 +21,10 @@ function FireCannon.new(x, y, r, sx, sy, subType)
     ---@class instance.fireCannon: class.fireCannon
     local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image, subType), FireCannon)
 
+    self.logUses = false
     self.heal = 0
     self.pointToMouse = true
+    self.changeCursor = "shoot"
 
     self.uses = -1
 

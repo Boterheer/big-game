@@ -59,6 +59,7 @@ function Grappl:onUpdate()
         ---@diagnostic disable-next-line: undefined-field
         if self.freeze:isDestroyed() or (self.freeze.spawned == false) then
             self.player.state = "free"
+            self.player.grappler = nil
             self:destroy()
         end
         self.x, self.y = self.freeze.x + self.dx, self.freeze.y + self.dy
