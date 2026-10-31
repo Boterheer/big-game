@@ -7,7 +7,10 @@ local images = {
     }, 8, 8, 10),
     Entity.constructImg("assets/decos/flower2.png", {
         { x = 0, y = 0, width = 3, height = 3 }
-    }, 8, 8, 10)
+    }, 8, 8, 10),
+    Entity.constructImg("assets/decos/verity.png", {
+        { x = 0, y = 0, width = 16, height = 16 }
+    }, 24, 24, 10)
 }
 
 ---@class class.foliage: instance.deco

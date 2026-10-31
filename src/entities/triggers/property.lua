@@ -42,7 +42,7 @@ function Property:onTriggered(by)
     if self.mode == 1 then
         if not txt then return end
         self.value = (type(triggerObj.value) == "table") and triggerObj.value[txt] or triggerObj[txt]
-        if self.value == true then self.value = 1 elseif self.value == false then self.value = 0 end
+        if self.value == true then self.value = 1 elseif (self.value == false) or (self.value == nil) then self.value = 0 end
         self:triggerTriggers()
     elseif self.mode == 2 then
         Trigger.onTriggered(self, by)
