@@ -814,8 +814,7 @@ function Player.states:wallrun()
         self.walkFrame = (self.walkFrame - 1) % #anims.wallrun.frames + 1
         self.vy = self.vy + stats.wallSlideGravity
         if self.falling then self.vy = self.vy + stats.fallingWallSlideGravityAdd end
-    end
-    if self.vy > 0 then
+    else
         self.vy = self.vy + stats.downwardsWallSlideGravity
         if self.vy > stats.wallSlideSpeed then
             self.vy = self.vy - stats.wallSlideDeceleration

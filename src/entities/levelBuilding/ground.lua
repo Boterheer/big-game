@@ -10,6 +10,9 @@ local images = {
     }, 24, 24, 0),
     Entity.constructImg("assets/blocks/grass.png", {
         { x = 18, y = 18, width = 16, height = 16 }
+    }, 24, 24, 0),
+    Entity.constructImg("assets/blocks/squarity.png", {
+        { x = 0, y = 0, width = 16, height = 16 }
     }, 24, 24, 0)
 }
 
