@@ -8,7 +8,7 @@ return {
         "triggers.property", "triggers.extract", "triggers.pulse",
         "triggers.area", "triggers.onScreenDetector", "triggers.query",
         "triggers.ticker", "triggers.node", "triggers.trash",
-        "triggers.eye", "triggers.scrollStop"
+        "triggers.eye", "triggers.scrollStop", "triggers.recycle"
     },
     specialCase = {}
 }

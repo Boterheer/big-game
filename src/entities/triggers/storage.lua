@@ -27,7 +27,7 @@ function Number.new(x, y, r, sx, sy, subType)
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Number)
     if subType == 1 then self.flags.numberTrigger = true
     elseif subType == 2 then self.flags.textTrigger = true
-    end
+    else self.flags.boxTrigger = true end
     return self
 end
 ---@param self instance.number
