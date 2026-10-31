@@ -100,7 +100,7 @@ end
 ---@param self instance.character
 function Character:onUpdate()
     Player.onUpdate(self)
-    CAMERA_POSITION.x, CAMERA_POSITION.y = self.x, self.y
+    NEXT_CAMERA_POSITION.x, NEXT_CAMERA_POSITION.y = self.x, self.y
 end
 
 return Character

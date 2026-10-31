@@ -2,11 +2,13 @@
 local Extract = setmetatable({}, Trigger)
 Extract.__index = Extract
 
-local image = Entity.constructImg("assets/triggers/extract.png", {
-    { x=0, y=0, width=16, height=16 }
-}, 24, 24, 250)
+local images = {
+    Entity.constructImg("assets/triggers/extract.png", {
+        { x=0, y=0, width=16, height=16 }
+    }, 24, 24, 250)
+}
 
-Extract.editorImages = { image }
+Extract.editorImages = images
 
 ---@param x number
 ---@param y number
@@ -16,17 +18,16 @@ Extract.editorImages = { image }
 ---@param subType number
 function Extract.new(x, y, r, sx, sy, subType)
     ---@class instance.extract: class.extract
-    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), Extract)
+    local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, images[subType], subType), Extract)
     return self
 end
 ---@param self instance.extract
 function Extract:onLevelStarted()
+    Trigger.onLevelStarted(self)
     for i = 1, #self.triggeredBy do
         self.value = self.triggeredBy[i]
         self:triggerTriggers()
     end
 end
----@param self instance.extract
-function Extract:onTriggered(by) end
 
 return Extract

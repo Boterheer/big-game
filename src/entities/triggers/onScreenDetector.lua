@@ -17,7 +17,7 @@ OnScreenDetector.editorImages = { image }
 function OnScreenDetector.new(x, y, r, sx, sy, subType)
     ---@class instance.onScreenDetector: class.onScreenDetector
     local self = setmetatable(Trigger.new(x, y, r, sx, sy, 16, 16, image, subType), OnScreenDetector)
-    self.ent = nil
+    self:enableVisible(true)
     return self
 end
 ---@param self instance.onScreenDetector
@@ -27,7 +27,6 @@ function OnScreenDetector:onUpdate()
 end
 ---@param self instance.onScreenDetector
 function OnScreenDetector:draw(x, y, r, sx, sy, ox, oy)
-    Trigger.draw(self, x, y, r, sx, sy, ox, oy)
     self:enableUpdate(true)
 end
 

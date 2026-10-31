@@ -115,6 +115,12 @@ current.song:play()
 
 ---@type { x: number, y: number }
 CAMERA_POSITION = { x = 0, y = -256 }
+---@type number?
+CamMin = nil
+---@type number?
+CamMax = nil
+---@type { x: number?, y: number? }
+NEXT_CAMERA_POSITION = {}
 ---@type { red: number, green: number, blue: number }
 BACKGROUND_COLOR = { red = 80/255, green = 160/255, blue = 245/255}
 ---@type { X: number, Y: number }
@@ -344,8 +350,10 @@ local function update()
     else
         FreezeFrames = FreezeFrames - 1
         if FreezeFrames < 0 then
+            CamMin = nil
+            CamMax = nil
+            NEXT_CAMERA_POSITION = {}
             Entity:updateAll()
-            if CAMERA_POSITION.y > -256 then CAMERA_POSITION.y = -256 end
             Boss:updateAll()
             Entity:postUpdateAll()
             particles.update()
@@ -367,8 +375,15 @@ local function update()
                 log.life = log.life - 1
                 if log.life < 0 then table.remove(logs, i) end
             end
+
+            if NEXT_CAMERA_POSITION.x then CAMERA_POSITION.x = NEXT_CAMERA_POSITION.x end
+            if NEXT_CAMERA_POSITION.y then CAMERA_POSITION.y = NEXT_CAMERA_POSITION.y end
             CAMERA_POSITION.x = CAMERA_POSITION.x + curShakeX
             CAMERA_POSITION.y = CAMERA_POSITION.y + curShakeY
+
+            if CAMERA_POSITION.y > -256 then CAMERA_POSITION.y = -256 end
+            if CamMin and (CAMERA_POSITION.x < CamMin) then CAMERA_POSITION.x = CamMin end
+            if CamMax and (CAMERA_POSITION.x > CamMax) then CAMERA_POSITION.x = CamMax end
 
             local alive = false
             for _ in pairs(Player.players) do alive = true break end

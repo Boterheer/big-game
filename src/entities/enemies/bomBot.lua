@@ -88,10 +88,10 @@ function BomBot:onProjectileHit(ent)
 end
 ---@param self instance.bomBot
 function BomBot:onStomp(ent)
-    if self.fuseTime > 0 then return end
-    self:fuse()
     self.vx = math.sign(ent.sx) * 1.4
     self.vy = -1
+    if self.fuseTime > 0 then return end
+    self:fuse()
 end
 ---@param self instance.bomBot
 function BomBot:onHurt(source, amount)

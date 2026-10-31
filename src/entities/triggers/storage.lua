@@ -32,6 +32,7 @@ function Number.new(x, y, r, sx, sy, subType)
 end
 ---@param self instance.number
 function Number:onLevelStarted()
+    Trigger.onLevelStarted(self)
     self.visibleWidth = FONT:getWidth(self.textValue) + 8
     self:updateSprite()
 end
