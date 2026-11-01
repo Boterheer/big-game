@@ -319,8 +319,8 @@ function Entity:explode(size, damage)
         if ent.flags.explosionResistance then goto continue end
         local dx, dy = ent.x-self.x, ent.y-self.y
         local dist = math.sqrt(dx*dx+dy*dy)
-        if dist <= size then
-            local invDist = 1-(dist/size)
+        if dist <= (size/2) then
+            local invDist = 1-(dist/size/2)
             local ndx, ndy = dx/dist, dy/dist
             ent.vx, ent.vy = ndx*invDist*6, ndy*invDist*6
             ent:enableElemental("burning")

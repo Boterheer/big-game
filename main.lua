@@ -387,8 +387,9 @@ local function update()
                 if log.life < 0 then table.remove(logs, i) end
             end
 
-            if NEXT_CAMERA_POSITION.x then CAMERA_POSITION.x = NEXT_CAMERA_POSITION.x end
-            if NEXT_CAMERA_POSITION.y then CAMERA_POSITION.y = NEXT_CAMERA_POSITION.y end
+            local cx, cy = NEXT_CAMERA_POSITION.x, NEXT_CAMERA_POSITION.y
+            if cx then CAMERA_POSITION.x = cx end
+            if cy then CAMERA_POSITION.y = cy end
             CAMERA_POSITION.x = CAMERA_POSITION.x + curShakeX
             CAMERA_POSITION.y = CAMERA_POSITION.y + curShakeY
 
