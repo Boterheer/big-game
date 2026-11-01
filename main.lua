@@ -360,6 +360,7 @@ local function update()
 
         TIME = TIME + 1
     elseif UI_ISOPEN() then
+        UI_UPDATE()
         if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
 
         updateInput()
@@ -369,7 +370,6 @@ local function update()
             if log.life < 0 then table.remove(logs, i) end
         end
 
-        UI_UPDATE()
     else
         FreezeFrames = FreezeFrames - 1
         if FreezeFrames < 0 then

@@ -123,6 +123,9 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
 
     self.inventory = UI_CREATE(inventoryUi)
     self.inventory.closeKey = "r"
+    function self.inventory.itemClick(item)
+        
+    end
 
     self.crafting = {}
     self.craftingVisual = self.crafting
@@ -525,24 +528,9 @@ end
 ---@param item instance.item
 function Player:collect(item, noNotify)
     local notify = not (noNotify or false)
-    local hotbar = self.hotbar
-    local name = item.name
-    for i = 1, #hotbar do
-        local equip = hotbar[i]
-        if equip[1].name == name then
-            equip[#equip+1] = item
-            if notify then
-                local txt = "+"..name.." ("..#equip..")"
-                SCREEN_LOG(txt, { 0,1,0 })
-            end
-            return
-        end
-    end
-    local equip = {}
-    equip[#equip+1] = item
-    hotbar[#hotbar + 1] = equip
+    self.inventory:add(item)
     if notify then
-        local txt = "+"..name.." (1)"
+        local txt = "+"..item.name.." (1)"
         SCREEN_LOG(txt, { 0,1,0 })
     end
 end

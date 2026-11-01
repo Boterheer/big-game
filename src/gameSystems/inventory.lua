@@ -1,38 +1,94 @@
 local openedUi = {}
 
----@param element uiInstance
+---@param element ui.instance
 local function updateUi(element)
+    if INPUT_CHECK_PRESSED("mouse1") then
+        local mx, my = MOUSE_POSITION.X, MOUSE_POSITION.Y
+        local w, h = (GAME_SIZE.WIDTH-64)*element.scale, (GAME_SIZE.HEIGHT-64)*element.scale
+        local tlX, tlY = -w/2, -h/2
+        local slots = element.slots
+        for y = 1, #slots do
+            local row = slots[y]
+            for i = 1, #row do
+                local slot = row[i]
+                local slx, sly = tlX+2+i*18, tlY+20+y*28
+                local l, r, t, b = slx-8, slx+8, sly-8, sly+8
+                if (mx > l) and (mx < r) and (my > t) and (my < b) then
+                    element.itemClick(slot)
+                    table.remove(row, i)
+                    UI_CLOSE()
+                    return
+                end
+            end
+        end
+    end
+
     if INPUT_CHECK_PRESSED(element.closeKey) then
         UI_CLOSE()
     end
 end
----@param element uiInstance
+local lgPrint = love.graphics.print
+local setColor = love.graphics.setColor
+local rect = love.graphics.rectangle
+---@param element ui.instance
 local function drawUi(element)
-    
+    setColor(unpack(element.color))
+    local w, h = (GAME_SIZE.WIDTH-64)*element.scale, (GAME_SIZE.HEIGHT-64)*element.scale
+    local tlX, tlY = -w/2, -h/2
+    rect("fill", tlX, tlY, w, h)
+    setColor(1, 1, 1, 1)
+    lgPrint(element.uiBase.title, tlX+8, tlY+8)
+
+    local slots = element.slots
+    for y = 1, #slots do
+        local row = slots[y]
+        lgPrint(row.name, tlX+8, tlY+2+y*28)
+        for i = 1, #row do
+            local slot = row[i]
+            slot:inventoryDraw(tlX+2+i*18, tlY+20+y*28)
+        end
+    end
+end
+
+---@class ui.class
+local mt = {}
+mt.__index = mt
+
+---@param self ui.instance
+---@param item instance.item
+function mt:add(item)
+    local slots = self.slots
+    local row = slots[item.category]
+    row[#row+1] = item
 end
 
 ---@param from table
----@return uiInstance
+---@return ui.instance
 function UI_CREATE(from)
-    ---@class uiInstance
-    local self = {}
+    ---@class ui.instance: ui.class
+    local self = setmetatable({}, mt)
     self.uiBase = from
 
     local slotIds = {}
     local slots = {}
 
     for i = 1, #from do
-        slots[#slots+1] = {}
-        slotIds[from[i].name] = #slots
+        local name = from[i].name
+        slots[#slots+1] = { name = name }
+        slotIds[name] = #slots
     end
 
     self.slotIds = slotIds
     self.slots = slots
     self.closeKey = "NONE"
+    self.scale = from.scale
+    self.color = from.color
+    ---@type fun(item: instance.item)
+    self.itemClick = function (item) end
 
     return self
 end
----@param ui uiInstance
+---@param ui ui.instance
 function UI_OPEN(ui)
     openedUi[#openedUi+1] = ui
 end

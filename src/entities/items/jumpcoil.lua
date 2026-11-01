@@ -22,6 +22,7 @@ function Jumpcoil.new(x, y, r, sx, sy, subType)
     ---@class instance.jumpcoil: class.jumpcoil
     local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, image, subType), Jumpcoil)
 
+    self.category = 3
     self.heal = 0
     self.friction = 0.4
 

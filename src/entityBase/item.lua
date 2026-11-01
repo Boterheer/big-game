@@ -26,6 +26,7 @@ function Item.new(x, y, r, sx, sy, width, height, image, subType)
     self.heal = 50
     self.increaseMaxHealth = 0
 
+    self.category = 1
     self.noCollect = 0
 
     self.pointToMouse = false
@@ -85,6 +86,10 @@ function Item:playerHold(ply) end
 ---@param self instance.item
 ---@param ply instance.player
 function Item:playerDraw(ply) self:draw(nil, nil, nil, self.sx/2, self.sy/2) end
+---@param self instance.item
+function Item:inventoryDraw(x, y)
+    self:draw(x, y)
+end
 ---@param self instance.item
 function Item:releaseFromContainer(container)
     Entity.releaseFromContainer(self, container)

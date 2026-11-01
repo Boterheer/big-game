@@ -25,6 +25,7 @@ Heart.name = "heart"
 function Heart.new(x, y, r, sx, sy, subType)
     ---@class instance.heart: class.heart
     local self = setmetatable(Item.new(x, y, r, sx, sy, 14, 14, images[subType], subType), Heart)
+    self.category = 3
     if subType == 2 then
         self.increaseMaxHealth = 1
         self.name = "silver heart"

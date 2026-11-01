@@ -26,6 +26,8 @@ function FireCannon.new(x, y, r, sx, sy, subType)
     self.pointToMouse = true
     self.changeCursor = "shoot"
 
+    self.category = 2
+
     self.uses = -1
 
     return self
