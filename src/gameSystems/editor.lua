@@ -116,6 +116,7 @@ function EDITOR_SWITCH()
         PARTICLE_CLEAR()
         TRAIL_CLEAR()
         CLEAR_SCREEN_LOG()
+        UI_CLEAR()
         for i = 1, #placed do
             addToPlacedQuad(placed[i])
         end

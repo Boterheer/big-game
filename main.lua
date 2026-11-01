@@ -79,6 +79,7 @@ GAME_RESOLUTION = { WIDTH = 1920, HEIGHT = 1080 }
 GAME_SCALE = 4
 GAME_SIZE = { WIDTH = GAME_RESOLUTION.WIDTH/GAME_SCALE, HEIGHT = GAME_RESOLUTION.HEIGHT/GAME_SCALE }
 
+require("src.gameSystems.inventory")
 local updateInput = require("src.gameSystems.input")
 local particles = require("src.gameSystems.particle")
 local trails = require("src.gameSystems.trail")
@@ -358,6 +359,17 @@ local function update()
         updateInput()
 
         TIME = TIME + 1
+    elseif UI_ISOPEN() then
+        if INPUT_CHECK_PRESSED("e") then EDITOR_SWITCH() end
+
+        updateInput()
+        for i = #logs, 1, -1 do
+            local log = logs[i]
+            log.life = log.life - 1
+            if log.life < 0 then table.remove(logs, i) end
+        end
+
+        UI_UPDATE()
     else
         FreezeFrames = FreezeFrames - 1
         if FreezeFrames < 0 then
@@ -443,6 +455,7 @@ local function uiRender()
     if IS_EDITOR_ACTIVE() then
         editor.uiDraw()
     end
+    UI_DRAW()
     for i = #logs, 1, -1 do
         local log = logs[i]
         setColor(log.color[1], log.color[2], log.color[3], log.life/60)

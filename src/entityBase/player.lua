@@ -1,3 +1,5 @@
+local inventoryUi = require("assets.inventories.playerInventory")
+
 ---@class class.player: instance.entity
 Player = setmetatable({}, Entity)
 Player.__index = Player
@@ -118,6 +120,9 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     local self = setmetatable(Entity.new(Entity.constructTr(x, y, r, sx, sy), Entity.constructCol(width, height), image, subType), Player)
 
     self.baseHeight = height
+
+    self.inventory = UI_CREATE(inventoryUi)
+    self.inventory.closeKey = "r"
 
     self.crafting = {}
     self.craftingVisual = self.crafting
@@ -427,6 +432,10 @@ function Player:onUpdate()
     if self.crawling or self.sliding then self.height = self.height / 2 end
     local heightDiff = heightBef-self.height
     self.y = self.y + heightDiff/2
+
+    if INPUT_CHECK_PRESSED("r") then
+        UI_OPEN(self.inventory)
+    end
 end
 ---@param self instance.player
 function Player:onExploded(by, damage)

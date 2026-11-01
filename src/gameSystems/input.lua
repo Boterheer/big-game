@@ -133,6 +133,7 @@
 ---| "mouse5"
 ---| "wheelup"
 ---| "wheeldown"
+---| "NONE"
 
 local down = {}
 local pressed = {}
