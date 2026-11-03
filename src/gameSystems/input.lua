@@ -194,6 +194,10 @@ end
 function INPUT_AXIS(neg, pos)
     return ((down[pos] or pressed[pos]) and 1 or 0)-((down[neg] or pressed[neg]) and 1 or 0)
 end
+---@return {[inputId]:true}
+function INPUT_PRESSED_KEYS()
+    return pressed
+end
 
 return function ()
     pressed = {}

@@ -71,6 +71,7 @@ function Item:dropped(by)
         self.vy = by.vy - 1
         self.vx = math.sign(by.sx) * 1.4 + by.vx
     end
+    self.x, self.y = by.x, by.y
     self.rotation = math.sign(by.sx)*1.8
     self.noCollect = 30
     self.onGround = false
@@ -88,7 +89,7 @@ function Item:playerHold(ply) end
 function Item:playerDraw(ply) self:draw(nil, nil, nil, self.sx/2, self.sy/2) end
 ---@param self instance.item
 function Item:inventoryDraw(x, y)
-    self:draw(x, y)
+    self:draw(x, y, 0, 1, 1)
 end
 ---@param self instance.item
 function Item:releaseFromContainer(container)

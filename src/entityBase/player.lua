@@ -123,8 +123,19 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
 
     self.inventory = UI_CREATE(inventoryUi)
     self.inventory.closeKey = "r"
-    function self.inventory.itemClick(item)
-        
+    function self.inventory.itemClick(item, input)
+        if input["mouse1"] then
+            self.inventory:remove(item)
+            if self.equipped then self.inventory:add(self.equipped) end
+            self.equipped = item
+
+            return true
+        end
+        if input[self.controls.dropItem] then
+            self.inventory:remove(item)
+            item:dropped(self)
+        end
+        return false
     end
 
     self.crafting = {}
@@ -152,7 +163,7 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.showHealth = showHp
 
     self.hotbar = {}
-    self.equipped = 0
+    self.equipped = nil
 
     self.xInput = 0
     self.yInput = 0
@@ -219,15 +230,6 @@ function Player:onTriggered(by)
     self.wallClimbing = false
     self.groundLevel = self.y
     self.enableTrail = true
-end
----@param self instance.player
-function Player:unequipHeld()
-    local equipped = self.hotbar[self.equipped]
-    if not equipped then return end
-    local item = table.remove(equipped, 1)
-    local txt = "-"..item.name.." ("..#equipped..")"
-    SCREEN_LOG(txt, { 1,0,0 })
-    if #equipped == 0 then table.remove(self.hotbar, self.equipped) self.equipped = -1 end
 end
 ---@param self instance.player
 function Player:elementTick(element)
@@ -336,42 +338,38 @@ function Player:onUpdate()
     end
     if self.cycleSwordHeld then
         if (self.cycleItem ~= 0) and (#self.swords > 0) then self.sword = (self.sword + self.cycleItem - 1) % #self.swords + 1 end
-    else
-        if (self.cycleItem ~= 0) and (#self.hotbar > 0) then self.equipped = (self.equipped + self.cycleItem - 1) % #self.hotbar + 1 end
     end
-    local equipped = self.hotbar[self.equipped]
+    local equipped = self.equipped
     if equipped then
-        local item = equipped[1]
-        Cursor = item.changeCursor or Cursor
-        if self.itemPressed and (not item:onUsed(self)) then
-            item.uses = item.uses - 1
-            if item.uses == 0 then
-                item:destroy(self)
-                self:unequipHeld()
-            elseif item.logUses then
-                SCREEN_LOG("used "..item.name.." ("..((item.uses >= 0) and item.uses or "í")..")", { 1,0,0 })
+        Cursor = equipped.changeCursor or Cursor
+        if self.itemPressed and (not equipped:onUsed(self)) then
+            equipped.uses = equipped.uses - 1
+            if equipped.uses == 0 then
+                equipped:destroy(self)
+                self.equipped = nil
+            elseif equipped.logUses then
+                SCREEN_LOG("used "..equipped.name.." ("..((equipped.uses >= 0) and equipped.uses or "í")..")", { 1,0,0 })
             end
         end
         if self.dropItemPressed then
-            item:dropped(self)
-            self:unequipHeld()
+            equipped:dropped(self)
+            self.equipped = nil
         end
-        equipped = self.hotbar[self.equipped]
+        equipped = self.equipped
         if equipped then
-            item = equipped[1]
-            if item.pointToMouse then
+            if equipped.pointToMouse then
                 local mx, my = WORLD_MOUSE_POSITION.X, WORLD_MOUSE_POSITION.Y
                 local dx, dy = mx-self.x, my-self.y
                 local len = math.sqrt(dx*dx + dy*dy)
                 local ndx, ndy = dx/len, dy/len
-                item.sx = math.abs(item.sx)
-                item.x, item.y = self.x+ndx*self.width/2, self.y+ndy*self.height/2
-                if dx ~= 0 then item.sy = math.sign(dx)*math.abs(item.sy) end
-                item.rotation = math.atan2(dy, dx)
+                equipped.sx = math.abs(equipped.sx)
+                equipped.x, equipped.y = self.x+ndx*self.width/2, self.y+ndy*self.height/2
+                if dx ~= 0 then equipped.sy = math.sign(dx)*math.abs(equipped.sy) end
+                equipped.rotation = math.atan2(dy, dx)
             else
-                item.x, item.y = self.x + self.sx*self.width/2, self.y
+                equipped.x, equipped.y = self.x + self.sx*self.width/2, self.y
             end
-            item:playerHold(self)
+            equipped:playerHold(self)
         end
     end
     local sword = self.swords[self.sword]
@@ -510,8 +508,8 @@ function Player:draw()
         if self.invincible%30 > 15 then return end
     end
     Entity.draw(self, nil, selfY, nil, self.sx, self.sy)
-    local equipped = self.hotbar[self.equipped]
-    if equipped then equipped[1]:playerDraw(self) end
+    local equipped = self.equipped
+    if equipped then equipped:playerDraw(self) end
     local sword = self.swords[self.sword]
     if sword then sword:draw(self.cycleSwordHeld) end
 end
@@ -528,7 +526,8 @@ end
 ---@param item instance.item
 function Player:collect(item, noNotify)
     local notify = not (noNotify or false)
-    self.inventory:add(item)
+    if self.equipped then self.inventory:add(self.equipped) end
+    self.equipped = item
     if notify then
         local txt = "+"..item.name.." (1)"
         SCREEN_LOG(txt, { 0,1,0 })

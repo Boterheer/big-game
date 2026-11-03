@@ -2,7 +2,10 @@ local openedUi = {}
 
 ---@param element ui.instance
 local function updateUi(element)
-    if INPUT_CHECK_PRESSED("mouse1") then
+    local pressed = INPUT_PRESSED_KEYS()
+    local anyInput = false
+    for _ in pairs(pressed) do anyInput = true break end
+    if anyInput then
         local mx, my = MOUSE_POSITION.X, MOUSE_POSITION.Y
         local w, h = (GAME_SIZE.WIDTH-64)*element.scale, (GAME_SIZE.HEIGHT-64)*element.scale
         local tlX, tlY = -w/2, -h/2
@@ -14,10 +17,10 @@ local function updateUi(element)
                 local slx, sly = tlX+2+i*18, tlY+20+y*28
                 local l, r, t, b = slx-8, slx+8, sly-8, sly+8
                 if (mx > l) and (mx < r) and (my > t) and (my < b) then
-                    element.itemClick(slot)
-                    table.remove(row, i)
-                    UI_CLOSE()
-                    return
+                    if element.itemClick(slot[1], pressed) then
+                        UI_CLOSE()
+                        return
+                    end
                 end
             end
         end
@@ -44,7 +47,7 @@ local function drawUi(element)
         local row = slots[y]
         lgPrint(row.name, tlX+8, tlY+2+y*28)
         for i = 1, #row do
-            local slot = row[i]
+            local slot = row[i][1]
             slot:inventoryDraw(tlX+2+i*18, tlY+20+y*28)
         end
     end
@@ -59,7 +62,32 @@ mt.__index = mt
 function mt:add(item)
     local slots = self.slots
     local row = slots[item.category]
-    row[#row+1] = item
+    if not row then return end
+    for i = 1, #row do
+        local r = row[i]
+        local it = r[1]
+        if it.name == item.name then
+            r[#r+1] = item
+            return
+        end
+    end
+    row[#row+1] = {item}
+end
+---@param self ui.instance
+---@param item instance.item
+function mt:remove(item)
+    local row = self.slots[item.category]
+    if not row then return end
+    local rowI, itemI
+    for i = 1, #row do
+        for j = 1, #row[i] do
+            if row[i][j] == item then rowI = i itemI = j end
+        end
+    end
+    if not rowI then return end
+
+    table.remove(row[rowI], itemI)
+    if #row[rowI] == 0 then table.remove(row, rowI) end
 end
 
 ---@param from table
@@ -83,8 +111,8 @@ function UI_CREATE(from)
     self.closeKey = "NONE"
     self.scale = from.scale
     self.color = from.color
-    ---@type fun(item: instance.item)
-    self.itemClick = function (item) end
+    ---@type fun(item: instance.item, input: {[inputId]:true}): boolean
+    self.itemClick = function (item, input) return false end
 
     return self
 end
