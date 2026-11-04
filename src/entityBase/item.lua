@@ -88,8 +88,12 @@ function Item:playerHold(ply) end
 ---@param ply instance.player
 function Item:playerDraw(ply) self:draw(nil, nil, nil, self.sx/2, self.sy/2) end
 ---@param self instance.item
-function Item:inventoryDraw(x, y)
-    self:draw(x, y, 0, 1, 1)
+---@param x number
+---@param y number
+---@param sx number
+---@param sy number
+function Item:inventoryDraw(x, y, sx, sy)
+    self:draw(x, y, 0, sx, sy)
 end
 ---@param self instance.item
 function Item:releaseFromContainer(container)

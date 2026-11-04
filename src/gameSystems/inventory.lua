@@ -5,24 +5,34 @@ local function updateUi(element)
     local pressed = INPUT_PRESSED_KEYS()
     local anyInput = false
     for _ in pairs(pressed) do anyInput = true break end
-    if anyInput then
-        local mx, my = MOUSE_POSITION.X, MOUSE_POSITION.Y
-        local w, h = (GAME_SIZE.WIDTH-64)*element.scale, (GAME_SIZE.HEIGHT-64)*element.scale
-        local tlX, tlY = -w/2, -h/2
-        local slots = element.slots
-        for y = 1, #slots do
-            local row = slots[y]
-            for i = 1, #row do
-                local slot = row[i]
-                local slx, sly = tlX+2+i*18, tlY+20+y*28
-                local l, r, t, b = slx-8, slx+8, sly-8, sly+8
-                if (mx > l) and (mx < r) and (my > t) and (my < b) then
-                    if element.itemClick(slot[1], pressed) then
-                        UI_CLOSE()
-                        return
-                    end
-                end
+    local hoveringId = {}
+    local hovering = {}
+    local mx, my = MOUSE_POSITION.X, MOUSE_POSITION.Y
+    local w, h = (GAME_SIZE.WIDTH-64)*element.scale, (GAME_SIZE.HEIGHT-64)*element.scale
+    local tlX, tlY = -w/2, -h/2
+    local slots = element.slots
+    for y = 1, #slots do
+        local row = slots[y]
+        for i = 1, #row do
+            local slot = row[i]
+            local slx, sly = tlX+2+i*18, tlY+20+y*28
+            local l, r, t, b = slx-8, slx+8, sly-8, sly+8
+            if (mx > l) and (mx < r) and (my > t) and (my < b) then
+                hoveringId[y..","..i] = true
+                hovering[#hovering+1] = slot
             end
+        end
+    end
+    element.hoveredId = hoveringId
+    if anyInput then
+        for i = 1, #hovering do
+            local slot = hovering[i]
+            element.itemClick(slot[1], pressed)
+        end
+    else
+        for i = 1, #hovering do
+            local slot = hovering[i]
+            element.itemHover(slot[1])
         end
     end
 
@@ -48,7 +58,8 @@ local function drawUi(element)
         lgPrint(row.name, tlX+8, tlY+2+y*28)
         for i = 1, #row do
             local slot = row[i][1]
-            slot:inventoryDraw(tlX+2+i*18, tlY+20+y*28)
+            local hov = element.hoveredId[y..","..i] and 1.5 or 1
+            slot:inventoryDraw(tlX+2+i*18, tlY+20+y*28, hov, hov)
         end
     end
 end
@@ -106,6 +117,7 @@ function UI_CREATE(from)
         slotIds[name] = #slots
     end
 
+    self.hoveredId = {}
     self.slotIds = slotIds
     self.slots = slots
     self.closeKey = "NONE"
@@ -113,6 +125,8 @@ function UI_CREATE(from)
     self.color = from.color
     ---@type fun(item: instance.item, input: {[inputId]:true}): boolean
     self.itemClick = function (item, input) return false end
+    ---@type fun(item: instance.item)
+    self.itemHover = function (item) end
 
     return self
 end
