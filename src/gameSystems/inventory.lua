@@ -24,7 +24,19 @@ local function updateUi(element)
         end
     end
     element.hoveredId = hoveringId
-    if anyInput then
+    local y = INPUT_AXIS("wheelup", "wheeldown")
+    if y ~= 0 then
+        for i = 1, #hovering do
+            local slot = hovering[i]
+            if y == 1 then
+                table.insert(slot, 1, slot[#slot])
+                table.remove(slot)
+            else
+                table.insert(slot, slot[1])
+                table.remove(slot, 1)
+            end
+        end
+    elseif anyInput then
         for i = 1, #hovering do
             local slot = hovering[i]
             element.itemClick(slot[1], pressed)
@@ -40,9 +52,28 @@ local function updateUi(element)
         UI_CLOSE()
     end
 end
+local heartIcon = love.graphics.newImage("assets/particles/heart.png")
 local lgPrint = love.graphics.print
 local setColor = love.graphics.setColor
+local draw = love.graphics.draw
 local rect = love.graphics.rectangle
+local function drawInfoBox(item, x, y)
+    local text1 = item.name
+    local text2 = item.health.."/"..item.maxHealth
+
+    local w1 = FONT:getWidth(text1)
+    local w2 = FONT:getWidth(text2)+12
+    local fontH = FONT:getHeight()
+    local h = (fontH+2)*2
+
+    setColor(0, 0, 0)
+    rect("fill", x, y, math.max(w1, w2) + 4, h+2)
+    setColor(1, 1, 1)
+
+    lgPrint(text1, x+2, y+2)
+    lgPrint(text2, x+2, y+4+fontH)
+    draw(heartIcon, x-8+w2, y+3+fontH, 0, 2, 2)
+end
 ---@param element ui.instance
 local function drawUi(element)
     setColor(unpack(element.color))
@@ -58,9 +89,22 @@ local function drawUi(element)
         lgPrint(row.name, tlX+8, tlY+2+y*28)
         for i = 1, #row do
             local slot = row[i][1]
-            local hov = element.hoveredId[y..","..i] and 1.5 or 1
-            slot:inventoryDraw(tlX+2+i*18, tlY+20+y*28, hov, hov)
+            local hov = element.hoveredId[y..","..i]
+            local size = hov and 1.5 or 1
+            slot:inventoryDraw(tlX+2+i*18, tlY+20+y*28, size, size)
         end
+    end
+    for k in pairs(element.hoveredId) do
+        local y, i = k:match("^(%d+),(%d+)$")
+        y, i = tonumber(y), tonumber(i)
+        local row = slots[y]
+        if not row then goto continue end
+        local col = row[i]
+        if not col then goto continue end
+        local item = col[1]
+        if not item then goto continue end
+        drawInfoBox(item, MOUSE_POSITION.X, MOUSE_POSITION.Y)
+        ::continue::
     end
 end
 
