@@ -29,7 +29,7 @@ function Character.new(x, y, r, sx, sy, subType)
         left = "a", right = "d", up = "w", down = "s",
         jump = "space", run = "lshift", sword = "mouse1", item = "mouse2",
         nextItem = "wheelup", prevItem = "wheeldown", dropItem = "q",
-        craft = "f", grapple = "mouse3", cycleSword = "c"
+        grapple = "mouse3", cycleSword = "c"
     }, {
         baseAcceleration = 0.02,
         airAcceleration = 0.04,

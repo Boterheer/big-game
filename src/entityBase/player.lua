@@ -28,7 +28,6 @@ local dust = love.graphics.newImage("assets/particles/dust.png")
 ---@field nextItem inputId
 ---@field prevItem inputId
 ---@field dropItem inputId
----@field craft inputId
 ---@field grapple inputId
 ---@field cycleSword inputId
 
@@ -138,11 +137,6 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
         return false
     end
 
-    self.crafting = {}
-    self.craftingVisual = self.crafting
-    self.craftIndex = 1
-    self.craftAnim = 0
-
     self.shoot = nil
     ---@type instance.grappler?
     self.grappler = nil
@@ -177,8 +171,6 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.itemHeld = false
     self.dropItemPressed = false
     self.dropItemHeld = false
-    self.craftPressed = false
-    self.craftHeld = false
     self.grapplePressed = false
     self.grappleHeld = false
     self.cycleSwordPressed = false
@@ -193,6 +185,7 @@ function Player.new(x, y, r, sx, sy, width, height, image, controls, stats, anim
     self.canWalljump = false
     self.gonnaWalljumpX = 0
 
+    self.onCrafting = false
     self.spawnDust = 0
 
     self.controls = controls
@@ -247,6 +240,13 @@ function Player:elementTick(element)
         return
     end
 end
+local recipes = {
+    require("assets.recipes.silverHeart"),
+    require("assets.recipes.makeFireCannon"),
+    require("assets.recipes.makePickaxe"),
+    require("assets.recipes.makeKatana"),
+    require("assets.recipes.makeRapier")
+}
 ---@param self instance.player
 function Player:onUpdate()
     Cursor = "grapple"
@@ -266,8 +266,6 @@ function Player:onUpdate()
     self.itemHeld = INPUT_CHECK(controls.item)
     self.dropItemPressed = INPUT_CHECK_PRESSED(controls.dropItem)
     self.dropItemHeld = INPUT_CHECK(controls.dropItem)
-    self.craftPressed = INPUT_CHECK_PRESSED(controls.craft)
-    self.craftHeld = INPUT_CHECK(controls.craft)
     self.grapplePressed = INPUT_CHECK_PRESSED(controls.grapple)
     self.grappleHeld = INPUT_CHECK(controls.grapple)
     self.cycleSwordPressed = INPUT_CHECK_PRESSED(controls.cycleSword)
@@ -278,12 +276,10 @@ function Player:onUpdate()
 
     local stats = self.stats
 
-    self.craftAnim = self.craftAnim - 0.1
-    if self.craftAnim < 0 then self.craftAnim = 0 end
-    self.crafting = {}
     self.jumpBuffer = self.jumpBuffer - 1
     if self.jumpPressed then self.jumpBuffer = stats.jumpBuffer end
     self.flags.chainMoveable = nil
+    self.onCrafting = false
     self.states[self.state](self)
     if self.grapplePressed and (not self.grappler) then
         local dx, dy = WORLD_MOUSE_POSITION.X-self.x, WORLD_MOUSE_POSITION.Y-self.y
@@ -293,48 +289,6 @@ function Player:onUpdate()
     end
     if self.shoot and self.runPressed then
         self.shoot.new(self.x, self.y, math.sign(self.sx), self)
-    end
-    if #self.crafting > 0 then
-        self.craftAnim = self.craftAnim + 0.2
-        if self.craftAnim > 1 then self.craftAnim = 1 end
-        self.craftIndex = (self.craftIndex + self.cycleItem-1)%#self.crafting + 1
-        if self.craftPressed then
-            local craft = self.crafting[self.craftIndex]
-            local ingredients = craft.ingredients
-            local result = craft.result
-            for iI = 1, #ingredients do
-                local ingredientData = ingredients[iI]
-                for i = #self.hotbar, 1, -1 do
-                    local items = self.hotbar[i]
-                    local item = items[#items]
-                    if (ingredientData[1] == getmetatable(item).name) and (ingredientData[2] == item.subType) then
-                        table.remove(items)
-                        item:destroy()
-                        if #items == 0 then
-                            table.remove(self.hotbar, i)
-                            if self.equipped == i then self.equipped = -1
-                            elseif self.equipped > i then self.equipped = self.equipped - 1
-                            end
-                        end
-                    end
-                end
-            end
-            for i = 1, #result do
-                local resultData = result[i]
-                ---@diagnostic disable-next-line: missing-parameter
-                local item = Item.registered[resultData[1]].new(self.x, self.y, 0, 1, 1, resultData[2])
-                if item.destroyCollect then
-                    item:destroy(self)
-                else
-                    item:enableHitbox(false)
-                    item:enableUpdate(false)
-                    item:enableVisible(false)
-                    self:collect(item, true)
-                end
-                item:onCollected(self)
-            end
-            self:poof()
-        end
     end
     if self.cycleSwordHeld then
         if (self.cycleItem ~= 0) and (#self.swords > 0) then self.sword = (self.sword + self.cycleItem - 1) % #self.swords + 1 end
@@ -435,6 +389,9 @@ function Player:onUpdate()
     self.y = self.y + heightDiff/2
 
     if INPUT_CHECK_PRESSED("r") then
+        if self.onCrafting then
+            print("Craft!")
+        end
         UI_OPEN(self.inventory)
     end
 end
@@ -459,51 +416,9 @@ function Player:collectSword(sword)
     self.swords[id] = new
     self.sword = id
 end
-local arrow = love.graphics.newImage("assets/arrow.png")
-local lgDraw = love.graphics.draw
-local lgPrint = love.graphics.print
 ---@param self instance.player
 function Player:draw()
     local selfY = self.y - ((self.crawling or self.sliding) and self.height/2 or 0)
-    if self.craftAnim > 0 then
-        for i = 1, #self.craftingVisual do
-            local recipe = self.craftingVisual[i]
-            local ingredients = recipe.ingredients
-            local ingredientAmt = {}
-            local ingredientUnique = {}
-            for iI = 1, #ingredients do
-                local ingredientData = ingredients[iI]
-                local ingredient = Item.registered[ingredientData[1]].editorImages[ingredientData[2]]
-                if not ingredientAmt[ingredient] then ingredientUnique[#ingredientUnique+1] = ingredient end
-                ingredientAmt[ingredient] = ingredientAmt[ingredient] and ingredientAmt[ingredient] + 1 or 1
-            end
-            for iI = 1, #ingredientUnique do
-                local img = ingredientUnique[iI]
-                local q = img.quads[1]
-                local x, y = (self.x-8*self.craftAnim-iI*12*self.craftAnim), (selfY-24*self.craftAnim-i*16*self.craftAnim)
-                lgDraw(img.image, q.quad, x, y, 0, 0.5, 0.5, q.width/2, q.height/2)
-                lgPrint(ingredientAmt[img], x + 2*self.craftAnim, y + 2*self.craftAnim, 0, 0.5, 0.5)
-            end
-            if i == self.craftIndex then lgDraw(arrow, (self.x-24*self.craftAnim-#ingredientUnique*12*self.craftAnim), (selfY-24*self.craftAnim-i*16*self.craftAnim), 0, 1, 1, 4, 4) end
-            local result = recipe.result
-            local resultAmt = {}
-            local resultUnique = {}
-            for iI = 1, #result do
-                local resultData = result[iI]
-                local resultItem = Item.registered[resultData[1]].editorImages[resultData[2]]
-                if not resultAmt[resultItem] then resultUnique[#resultUnique+1] = resultItem end
-                resultAmt[resultItem] = resultAmt[resultItem] and resultAmt[resultItem] + 1 or 1
-            end
-            for iI = 1, #resultUnique do
-                local img = resultUnique[iI]
-                local q = img.quads[1]
-                local x, y = (self.x+8*self.craftAnim+iI*12*self.craftAnim), (selfY-24*self.craftAnim-i*16*self.craftAnim)
-                lgDraw(img.image, q.quad, x, y, 0, 0.5, 0.5, q.width/2, q.height/2)
-                lgPrint(resultAmt[img], x + 2*self.craftAnim, y + 2*self.craftAnim, 0, 0.5, 0.5)
-            end
-            lgDraw(arrow, self.x, (selfY-24*self.craftAnim-i*16*self.craftAnim), 0, 1, 1, 4, 4)
-        end
-    end
     if self.invincible > 0 then
         if self.invincible%30 > 15 then return end
     end
@@ -580,38 +495,14 @@ function Player:hurt(source, amount, unParryable)
     ---@diagnostic disable-next-line: undefined-field
     if source.flags.npc then source:onHurtPlayer(self) end
 end
-local recipes = {
-    require("assets.recipes.silverHeart"),
-    require("assets.recipes.makeFireCannon"),
-    require("assets.recipes.makePickaxe"),
-    require("assets.recipes.makeKatana"),
-    require("assets.recipes.makeRapier")
-}
 ---@param self instance.player
 function Player:onPhysicalCollision(with, dir)
     if with.flags.block and (dir.y == -1) then
         ---@diagnostic disable-next-line: undefined-field
         with:onHit(self, dir)
     end
-    if with.flags.craftingBench and self.crawling then
-        local canCraft = {}
-        for rI = 1, #recipes do
-            local recipe = recipes[rI]
-            local ingredients = recipe.ingredients
-            local success = true
-            for iI = 1, #ingredients do
-                local hasIngredient = false
-                for hI = 1, #self.hotbar do
-                    local item = self.hotbar[hI][1]
-                    local ingredientData = ingredients[iI]
-                    if (getmetatable(item).name == ingredientData[1]) and (item.subType == ingredientData[2]) then hasIngredient = true break end
-                end
-                if not hasIngredient then success = false break end
-            end
-            if success then canCraft[#canCraft+1] = recipe end
-        end
-        self.crafting = canCraft
-        self.craftingVisual = self.crafting
+    if with.flags.craftingBench and (dir.y == 1) then
+        self.onCrafting = true
     end
 end
 ---@param self instance.player
