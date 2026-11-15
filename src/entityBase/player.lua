@@ -389,10 +389,7 @@ function Player:onUpdate()
     self.y = self.y + heightDiff/2
 
     if INPUT_CHECK_PRESSED("r") then
-        if self.onCrafting then
-            print("Craft!")
-        end
-        UI_OPEN(self.inventory)
+        UI_OPEN(self.inventory, self.onCrafting and recipes or nil)
     end
 end
 ---@param self instance.player
